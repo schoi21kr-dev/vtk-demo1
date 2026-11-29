@@ -113,7 +113,11 @@
   .mode-btn:hover { background: #E7EDF5; }
   .mode-btn.active[data-mode="demo"] { background: var(--amber); color: var(--navy-dark); border-color: var(--amber); }
   .mode-btn.active[data-mode="security"] { background: var(--blue-dark); color: #fff; border-color: var(--blue-dark); }
-  .mode-btn.active[data-mode="register-demo"] { background: #6D28D9; color: #fff; border-color: #6D28D9; }
+  /* 계정 선택 배지 2개(demo-user / manager) — 선택된 계정 강조 */
+  .acct-btns { display: inline-flex; gap: 6px; }
+  .acct-btn { padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: bold; cursor: pointer; font-family: 'Consolas', monospace; background: #F1F5F9; color: var(--text-mid); border: 1px solid #CBD5E1; }
+  .acct-btn:hover { background: #E7EDF5; }
+  .acct-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
   .acct-status { font-size: 12.5px; color: var(--text-muted); font-family: 'Consolas', monospace; }
   .acct-status .lk { color: var(--red); font-weight: bold; }
   /* 인증 이벤트 로그 */
@@ -180,8 +184,10 @@
   <div class="admin-bar">
     <div class="admin-grp">
       <label data-i18n="acctLabel">계정</label>
-      <input id="acctInput" value="demo-user" spellcheck="false" autocomplete="off">
-      <button class="mini-btn ghost" id="acctApply" data-i18n="acctApply">적용</button>
+      <div class="acct-btns" id="acctBtns">
+        <button class="acct-btn" data-acct="demo-user">demo-user</button>
+        <button class="acct-btn" data-acct="manager">manager</button>
+      </div>
       <span class="acct-status" id="acctStatus"></span>
     </div>
     <div class="admin-grp">
@@ -189,7 +195,6 @@
       <div class="mode-btns" id="modeBtns">
         <button class="mode-btn" data-mode="demo" data-i18n="modeDemo">체험</button>
         <button class="mode-btn" data-mode="security" data-i18n="modeSecurity">보안</button>
-        <button class="mode-btn" data-mode="register-demo" data-i18n="modeRegister">등록 체험</button>
       </div>
     </div>
     <div class="admin-grp">
@@ -453,11 +458,10 @@ async function refreshAcctStatus() {
     el.innerHTML = t('acctRegDevices') + ' ' + d.deviceCount + lock;
   } catch (_) { el.textContent = ''; }
 }
-// 계정 적용 → 상태 갱신 + 새 세션(QR)로 전환
-function applyAccount() {
-  const v = (document.getElementById('acctInput').value || '').trim();
-  if (!v) return;
-  account = v;
+// 계정 선택(배지) → 상태 갱신 + 새 세션(QR)로 전환
+function selectAccount(acct) {
+  account = acct;
+  document.querySelectorAll('#acctBtns .acct-btn').forEach(b => b.classList.toggle('active', b.dataset.acct === acct));
   refreshAcctStatus();
   renewToQr();
 }
@@ -822,8 +826,7 @@ socket.on('connect', () => {
 setInterval(() => { if (currentSid) socket.emit('session-keepalive', { sid: currentSid }); }, 10 * 60 * 1000);
 
 // 관리 바 이벤트 바인딩
-document.getElementById('acctApply').onclick = applyAccount;
-document.getElementById('acctInput').addEventListener('keydown', e => { if (e.key === 'Enter') applyAccount(); });
+document.querySelectorAll('#acctBtns .acct-btn').forEach(b => { b.onclick = () => { if (b.dataset.acct !== account) selectAccount(b.dataset.acct); }; });
 document.querySelectorAll('#modeBtns .mode-btn').forEach(b => { b.onclick = () => { if (b.dataset.mode !== currentMode) changeMode(b.dataset.mode); }; });
 document.getElementById('unlockBtn').onclick = unlockAccount;
 document.getElementById('regQrBtn').onclick = openRegModal;
@@ -832,7 +835,8 @@ document.getElementById('regModal').addEventListener('click', e => { if (e.targe
 
 applyLanguage();
 log('logReady', 'system');
-account = (document.getElementById('acctInput').value || 'demo-user').trim();
+account = 'demo-user';
+document.querySelector('#acctBtns .acct-btn[data-acct="demo-user"]').classList.add('active');
 refreshMode();
 refreshAcctStatus();
 startSession();

@@ -40,14 +40,30 @@ const MAX_FAILS = 5;               // 연속 실패 잠금 임계값
 // 모드·계정(비밀번호 커밋먼트·등록 공개키·실패횟수·잠금)을 저장.
 // ※ Render 재배포 시 파일이 초기화될 수 있음 — 영구 보존이 필요하면 외부 DB로 교체.
 const DATA_FILE = path.join(__dirname, 'data.json');
-let store = { mode: 'demo', accounts: {} };   // mode: 'demo' | 'security' | 'register-demo'
+let store = { mode: 'demo', accounts: {} };   // mode: 'demo' | 'security'
+// 시드 계정: 각 계정의 비밀번호를 고정 등록(화면엔 **** 마스킹).
+//  - demo-user : 1357   - manager : 2468
+const SEED_ACCOUNTS = { 'demo-user': '1357', 'manager': '2468' };
 function loadStore() {
   try {
     if (fs.existsSync(DATA_FILE)) {
       const j = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
       if (j && typeof j === 'object') { store.mode = j.mode || 'demo'; store.accounts = j.accounts || {}; }
+      if (!['demo', 'security'].includes(store.mode)) store.mode = 'demo';   // 과거 register-demo 등 무효값 보정
     }
   } catch (e) { console.error('[Store] load 실패', e.message); }
+}
+// 시드 계정 비밀번호를 항상 보장(등록 기기·잠금 상태는 보존). 재배포로 저장소가 비어도 복원됨.
+function seedAccounts() {
+  for (const [id, pw] of Object.entries(SEED_ACCOUNTS)) {
+    const ex = store.accounts[id];
+    const salt = (ex && ex.salt) || generateSalt();
+    store.accounts[id] = {
+      salt, commitment: sha256(pw + salt),
+      creds: (ex && ex.creds) || [], failCount: (ex && ex.failCount) || 0, locked: (ex && ex.locked) || false
+    };
+  }
+  saveStore();
 }
 let saveTimer = null;
 function saveStore() {
@@ -58,6 +74,7 @@ function saveStore() {
   }, 150);
 }
 loadStore();
+seedAccounts();   // demo-user=1357, manager=2468 비밀번호 고정 보장
 
 // 계정 조회/생성 — 새 계정은 기본 비밀번호(2468)로 자동 생성
 function getAccount(id, createIfMissing) {
@@ -165,7 +182,7 @@ app.get('/register', (req, res) => res.sendFile(path.join(__dirname, 'public', '
 app.get('/api/mode', (req, res) => res.json({ mode: store.mode }));
 app.post('/admin/mode', (req, res) => {
   const { mode } = req.body;
-  if (!['demo', 'security', 'register-demo'].includes(mode)) return res.status(400).json({ error: '잘못된 모드' });
+  if (!['demo', 'security'].includes(mode)) return res.status(400).json({ error: '잘못된 모드' });
   store.mode = mode; saveStore();
   io.emit('mode-changed', { mode });   // 모든 화면에 모드 변경 통지
   console.log(`[Mode] → ${mode}`);
@@ -224,7 +241,7 @@ app.post('/auth/start', (req, res) => {
   const account = (req.body.userId || req.body.account || '').trim();
   if (!account) return res.status(400).json({ error: '계정 필요' });
   getAccount(account, true);   // 없으면 기본 비밀번호로 생성
-  const requireDevice = (store.mode === 'security' || store.mode === 'register-demo');
+  const requireDevice = (store.mode === 'security');
   const sid = generateSessionId();
   const pi = generatePi();
   const nonce = crypto.randomBytes(8).toString('hex');

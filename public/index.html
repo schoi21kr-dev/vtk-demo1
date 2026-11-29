@@ -795,7 +795,8 @@ function clearFailAlert() { ['failAlert1', 'failAlert2'].forEach(id => { const e
 socket.on('pc-log', ({ kind, extra }) => {
   const e = pcLogText(kind, extra);
   if (e) pushEvent(e.cls, e.text);
-  if (kind === 'password-mismatch' || kind === 'locked' || kind === 'device-rejected') showFailAlert(kind, extra);
+  // 비밀번호 불일치는 하단 배너로만 표시(중복 방지). 배지 옆 알림은 미등록 거절·잠금에만.
+  if (kind === 'locked' || kind === 'device-rejected') showFailAlert(kind, extra);
   if (kind === 'success' || kind === 'device-ok') clearFailAlert();
   if (kind === 'locked' || kind === 'password-mismatch' || kind === 'success') refreshAcctStatus();
 });

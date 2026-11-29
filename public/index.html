@@ -201,6 +201,7 @@
     </div>
     <div class="admin-grp">
       <button class="mini-btn amber" id="regQrBtn" data-i18n="regQrBtn">기기 등록 QR</button>
+      <button class="mini-btn ghost" id="clearDevBtn" data-i18n="clearDevBtn">기기 등록 해제</button>
       <button class="mini-btn ghost" id="unlockBtn" data-i18n="unlockBtn">잠금 해제</button>
     </div>
   </div>
@@ -314,6 +315,8 @@ const I18N = {
     acctLabel: '계정',
     acctApply: '적용',
     unlockBtn: '잠금 해제',
+    clearDevBtn: '기기 등록 해제',
+    devCleared: '등록 기기 해제됨',
     regQrBtn: '기기 등록 QR',
     regQrTitle: '이 QR을 휴대폰으로 스캔해 기기를 등록하세요',
     regQrClose: '닫기',
@@ -378,6 +381,8 @@ const I18N = {
     acctLabel: 'Account',
     acctApply: 'Apply',
     unlockBtn: 'Unlock',
+    clearDevBtn: 'Remove device(s)',
+    devCleared: 'devices removed',
     regQrBtn: 'Device-registration QR',
     regQrTitle: 'Scan this QR with your phone to register the device',
     regQrClose: 'Close',
@@ -472,14 +477,25 @@ async function refreshMode() {
 async function refreshAcctStatus() {
   const el = document.getElementById('acctStatus');
   const ub = document.getElementById('unlockBtn');
+  const cb = document.getElementById('clearDevBtn');
   if (!el) return;
   try {
     const d = await fetch('/api/account/' + encodeURIComponent(account)).then(r => r.json());
-    if (ub) ub.disabled = !d.locked;   // 잠금 해제는 잠긴 계정에서만 활성화
+    if (ub) ub.disabled = !d.locked;                         // 잠금 해제는 잠긴 계정에서만
+    if (cb) cb.disabled = !(d.exists && d.deviceCount > 0);  // 기기 등록 해제는 등록 기기 있을 때만
     if (!d.exists) { el.innerHTML = t('acctNone'); return; }
     const lock = d.locked ? ' · <span class="lk">' + t('acctLocked') + '</span>' : ' · ' + t('acctNormal');
     el.innerHTML = t('acctRegDevices') + ' ' + d.deviceCount + lock;
-  } catch (_) { el.textContent = ''; if (ub) ub.disabled = true; }
+  } catch (_) { el.textContent = ''; if (ub) ub.disabled = true; if (cb) cb.disabled = true; }
+}
+// 기기 등록 해제 — 현재 계정의 등록 기기 전체 삭제 + 확인 표시
+async function clearDevices() {
+  try {
+    await fetch('/admin/clear-devices', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ account }) });
+    const el = document.getElementById('acctStatus');
+    if (el) el.innerHTML = '<span style="color:#166534;font-weight:bold">✓ ' + account + ' ' + t('devCleared') + '</span>';
+    setTimeout(refreshAcctStatus, 2000);
+  } catch (_) {}
 }
 // 계정 선택(배지) → 해당 계정 모드로 자동 전환 + 새 세션(QR)로 전환
 function selectAccount(acct) {
@@ -881,6 +897,7 @@ setInterval(() => { if (currentSid) socket.emit('session-keepalive', { sid: curr
 // 관리 바 이벤트 바인딩
 document.querySelectorAll('#acctBtns .acct-btn').forEach(b => { b.onclick = () => { if (b.dataset.acct !== account) selectAccount(b.dataset.acct); }; });
 document.getElementById('unlockBtn').onclick = unlockAccount;
+document.getElementById('clearDevBtn').onclick = clearDevices;
 document.getElementById('regQrBtn').onclick = openRegModal;
 document.getElementById('regModalClose').onclick = closeRegModal;
 document.getElementById('regModal').addEventListener('click', e => { if (e.target.id === 'regModal') closeRegModal(); });

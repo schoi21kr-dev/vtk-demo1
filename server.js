@@ -195,6 +195,14 @@ app.post('/admin/unlock', (req, res) => {
   console.log(`[Unlock] ${req.body.account}`);
   res.json({ ok: true });
 });
+// 기기 등록 해제 — 해당 계정의 등록 기기(패스키) 전체 삭제
+app.post('/admin/clear-devices', (req, res) => {
+  const a = getAccount(req.body.account, false);
+  if (!a) return res.status(404).json({ error: '계정 없음' });
+  const n = a.creds.length; a.creds = []; saveStore();
+  console.log(`[ClearDevices] ${req.body.account} (${n}개 해제)`);
+  res.json({ ok: true, removed: n });
+});
 // 계정 상태(등록 기기 수·잠금 등) 조회 — PC 관리 패널용
 app.get('/api/account/:id', (req, res) => {
   const a = store.accounts[req.params.id];

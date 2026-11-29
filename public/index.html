@@ -616,7 +616,12 @@ socket.on('admin-auth-result', ({ ok, pi, action }) => {
     return;
   }
   if (action === 'clear-devices') { closeAdminModal(); flashStatus(t('devCleared')); refreshAcctStatus(); }
-  else { stopAdminCountdown(); document.getElementById('adminNote').textContent = t('adminRegVerified'); document.getElementById('adminErr').style.display = 'none'; }   // 등록: 휴대폰이 패스키 등록 진행(타이머 정지)
+  else {   // 등록 인증됨 → VNK 숨김(비밀번호 위치 노출 방지) + 휴대폰 등록 안내
+    stopAdminCountdown();
+    document.getElementById('adminVnkCol').style.display = 'none';
+    document.getElementById('adminErr').style.display = 'none';
+    document.getElementById('adminNote').textContent = t('adminRegVerified');
+  }
 });
 
 // ── 인증 이벤트 로그 (미등록 거절 / 비밀번호 불일치 / 잠금 / 성공 구분) ──

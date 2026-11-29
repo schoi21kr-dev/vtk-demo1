@@ -195,12 +195,15 @@ app.post('/admin/unlock', (req, res) => {
   console.log(`[Unlock] ${req.body.account}`);
   res.json({ ok: true });
 });
-// 기기 등록 해제 — 해당 계정의 등록 기기(패스키) 전체 삭제
+// 기기 등록 해제 — 계정 비밀번호 확인 후 해당 계정의 등록 기기(패스키) 전체 삭제
 app.post('/admin/clear-devices', (req, res) => {
   const a = getAccount(req.body.account, false);
   if (!a) return res.status(404).json({ error: '계정 없음' });
+  const pw = String(req.body.password || '');
+  if (sha256(pw + a.salt) !== a.commitment) return res.status(403).json({ ok: false, error: '비밀번호 불일치' });
   const n = a.creds.length; a.creds = []; saveStore();
   console.log(`[ClearDevices] ${req.body.account} (${n}개 해제)`);
+  io.emit('device-registered', { account: req.body.account, deviceCount: 0 });   // PC 등록 기기 수 갱신
   res.json({ ok: true, removed: n });
 });
 // 계정 상태(등록 기기 수·잠금 등) 조회 — PC 관리 패널용
@@ -240,6 +243,7 @@ app.post('/webauthn/register/verify', async (req, res) => {
     if (!a.creds.find(x => x.id === c.id)) a.creds.push({ id: c.id, publicKey: b64(c.publicKey), counter: c.counter || 0 });
     pendingReg.delete(account); saveStore();
     console.log(`[Register-Device] ${account} 등록 기기 수=${a.creds.length}`);
+    io.emit('device-registered', { account, deviceCount: a.creds.length });   // PC 화면 등록 기기 수 실시간 갱신
     res.json({ ok: true, deviceCount: a.creds.length });
   } catch (e) { console.error('[Register-Device] 오류', e.message); res.json({ ok: false, error: e.message }); }
 });

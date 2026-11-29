@@ -191,7 +191,7 @@ const I18N = {
     deviceCheckBtn: '기기 인증 (지문/얼굴)',
     deviceChecking: '기기 확인 중…',
     unregTitle: '등록되지 않은 기기입니다',
-    unregBody: '이 계정에 등록된 기기가 아니므로 접근이 거절되었습니다. 먼저 기기를 등록해 주세요.',
+    unregBody: '이 계정에 등록된 기기가 아니므로 접근이 거절되었습니다. 등록은 PC 관리자 화면에서만 가능합니다.',
     unregRegBtn: '이 기기 등록하기',
     regTitle: '기기 등록',
     regBody: '이 휴대폰을 아래 계정의 인증 기기로 등록합니다. 지문 또는 얼굴 인증을 1회 진행하세요.',
@@ -249,7 +249,7 @@ const I18N = {
     deviceCheckBtn: 'Verify device (fingerprint/face)',
     deviceChecking: 'Verifying device…',
     unregTitle: 'Unregistered device',
-    unregBody: 'This device is not registered to the account, so access was denied. Please register this device first.',
+    unregBody: 'This device is not registered to the account, so access was denied. Registration is only available from the PC admin screen.',
     unregRegBtn: 'Register this device',
     regTitle: 'Device registration',
     regBody: 'Register this phone as an authentication device for the account below. Complete fingerprint or face verification once.',
@@ -499,13 +499,12 @@ async function doDeviceAuth() {
 function showUnregistered() {
   deviceScreenShown = true;
   stopPhoneCountdown();
+  // 자가 등록 불가: 등록은 PC 관리자의 '기기 등록 QR'로만. 여기선 거절 + 재스캔만 제공.
   document.getElementById('content').innerHTML =
     `<div class="scan-guide deny"><div class="deny-icon">🚫</div><h2>${t('unregTitle')}</h2>` +
     (account ? `<div class="acct-chip"><small>${t('accountLabel')}</small>${account}</div>` : '') +
     `<p>${t('unregBody')}</p>` +
-    `<button class="guide-btn" id="unregReg">🔐 ${t('unregRegBtn')}</button>` +
-    `<br><button class="guide-btn ghost" id="unregScan">📷 ${t('regGoScan')}</button></div>`;
-  document.getElementById('unregReg').onclick = showRegister;
+    `<button class="guide-btn ghost" id="unregScan">📷 ${t('regGoScan')}</button></div>`;
   document.getElementById('unregScan').onclick = startCameraScan;
   setTimeout(fitToScreen, 0);
 }

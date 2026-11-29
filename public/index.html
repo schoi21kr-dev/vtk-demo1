@@ -150,11 +150,11 @@
   .modal-card .modal-btns { display: flex; gap: 10px; justify-content: center; }
   /* 관리자 인증 모달(VTK 2기기) */
   .modal-card.admin-card { max-width: 680px; }
-  .admin-cols { display: flex; gap: 22px; justify-content: center; align-items: flex-start; flex-wrap: wrap; margin: 6px 0 4px; }
+  .admin-cols { display: flex; gap: 26px; justify-content: center; align-items: center; flex-wrap: wrap; margin: 6px 0 4px; }
   .admin-col { display: flex; flex-direction: column; align-items: center; }
   .admin-sub { font-size: 13px; font-weight: bold; color: var(--navy); margin-bottom: 8px; }
-  .admin-col .pad-b { max-width: 240px; gap: 8px; }
-  .admin-col .b-cell { font-size: 24px; }
+  .admin-col .pad-b { max-width: 330px; gap: 10px; }
+  .admin-col .b-cell { font-size: 34px; }
   #adminQrBox canvas { display: block; border-radius: 8px; }
   @media (max-width: 720px) { .main-grid { grid-template-columns: 1fr; } }
   /* 휴대폰 세로: 헤더·여백 축소 */
@@ -576,7 +576,7 @@ async function openAdminAuth(action) {
     const box = document.getElementById('adminQrBox'); box.innerHTML = ''; box.dataset.qrUrl = url.toString();
     const canvas = document.createElement('canvas');
     QRCode.toCanvas(canvas, url.toString(), { width: 300, margin: 2, color: { dark: '#1E2761', light: '#ffffff' } }, function (err) {
-      if (!err) { canvas.style.cssText = 'display:block;border-radius:8px;width:240px;height:240px;max-width:70vw;'; box.appendChild(canvas); }
+      if (!err) { canvas.style.cssText = 'display:block;border-radius:8px;width:180px;height:180px;max-width:60vw;'; box.appendChild(canvas); }
     });
     socket.emit('join-admin-pc', { asid: adminAsid });
     document.getElementById('adminModal').style.display = '';

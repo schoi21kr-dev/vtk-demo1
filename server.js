@@ -42,8 +42,8 @@ const MAX_FAILS = 3;               // 연속 실패 잠금 임계값
 const DATA_FILE = path.join(__dirname, 'data.json');
 let store = { mode: 'demo', accounts: {} };   // mode: 'demo' | 'security'
 // 시드 계정: 각 계정의 비밀번호를 고정 등록(화면엔 **** 마스킹).
-//  - demo-user : 1357   - manager : 2468
-const SEED_ACCOUNTS = { 'demo-user': '1357', 'manager': '2468' };
+//  - demo-user : 1357   - admin : 2468
+const SEED_ACCOUNTS = { 'demo-user': '1357', 'admin': '2468' };
 function loadStore() {
   try {
     if (fs.existsSync(DATA_FILE)) {
@@ -74,7 +74,7 @@ function saveStore() {
   }, 150);
 }
 loadStore();
-seedAccounts();   // demo-user=1357, manager=2468 비밀번호 고정 보장
+seedAccounts();   // demo-user=1357, admin=2468 비밀번호 고정 보장
 
 // 계정 조회/생성 — 새 계정은 기본 비밀번호(2468)로 자동 생성
 function getAccount(id, createIfMissing) {
@@ -173,7 +173,21 @@ function generateSalt() { return crypto.randomBytes(16).toString('hex'); }
 function sha256(text) { return crypto.createHash('sha256').update(text).digest('hex'); }
 
 // PC 로그: 종류를 구분해 기록 (미등록 기기 거절 / 비밀번호 불일치 / 잠금 / 성공 등)
-function pcLog(sid, kind, extra) { if (sid) io.to(`pc-${sid}`).emit('pc-log', { kind, extra: extra || null, at: Date.now() }); }
+const PCLOG_TO_EVENT = { 'success': 'login-success', 'password-mismatch': 'login-fail', 'locked': 'locked', 'device-rejected': 'device-rejected' };
+function pcLog(sid, kind, extra) {
+  if (sid) io.to(`pc-${sid}`).emit('pc-log', { kind, extra: extra || null, at: Date.now() });
+  if (PCLOG_TO_EVENT[kind]) logEvent(PCLOG_TO_EVENT[kind], extra && extra.account, extra);   // 활동 로그 기록
+}
+
+// 활동 로그(로그인 성공·실패·거절·잠금·기기 등록/해제) — 메모리 보관(최신순, 최대 200)
+const authLog = [];
+function logEvent(type, account, extra) {
+  authLog.unshift({ at: Date.now(), type, account: account || null, extra: extra || null });
+  if (authLog.length > 200) authLog.pop();
+  io.emit('log-updated');
+}
+app.get('/api/log', (req, res) => res.json(authLog));
+app.post('/admin/log/clear', (req, res) => { authLog.length = 0; io.emit('log-updated'); res.json({ ok: true }); });
 
 app.get('/health', (req, res) => res.json({ status: 'ok', timestamp: Date.now() }));
 app.get('/hub', (req, res) => res.sendFile(path.join(__dirname, 'public', 'hub.html')));
@@ -195,6 +209,7 @@ app.post('/admin/unlock', (req, res) => {
   if (!a) return res.status(404).json({ error: '계정 없음' });
   a.failCount = 0; a.locked = false; saveStore();
   console.log(`[Unlock] ${req.body.account}`);
+  logEvent('unlocked', req.body.account);
   res.json({ ok: true });
 });
 // (기기 등록 해제는 /admin/auth (VTK 2기기 관리자 인증)로 처리 — 직접 비밀번호 엔드포인트 제거)
@@ -250,6 +265,7 @@ app.post('/admin/auth/submit', (req, res) => {
     const n = a.creds.length; a.creds = []; saveStore();
     io.emit('device-registered', { account: s.account, deviceCount: 0 });
     adminSessions.delete(asid);
+    logEvent('device-removed', s.account, { removed: n });
     console.log(`[AdminAuth] clear-devices 승인 — ${s.account} (${n}개 해제)`);
   } else {
     console.log(`[AdminAuth] register 승인 — ${s.account} (휴대폰 등록 진행)`);
@@ -289,6 +305,7 @@ app.post('/webauthn/register/verify', async (req, res) => {
     if (!a.creds.find(x => x.id === c.id)) a.creds.push({ id: c.id, publicKey: b64(c.publicKey), counter: c.counter || 0 });
     adminSessions.delete(asid); saveStore();
     console.log(`[Register-Device] ${s.account} 등록 기기 수=${a.creds.length}`);
+    logEvent('device-registered', s.account, { deviceCount: a.creds.length });
     io.emit('device-registered', { account: s.account, deviceCount: a.creds.length });   // PC 등록 기기 수 실시간 갱신
     res.json({ ok: true, deviceCount: a.creds.length });
   } catch (e) { console.error('[Register-Device] 오류', e.message); res.json({ ok: false, error: e.message }); }

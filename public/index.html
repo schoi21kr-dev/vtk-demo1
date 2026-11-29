@@ -20,6 +20,20 @@
   .header .badge { background: var(--amber); color: var(--navy-dark); padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: bold; letter-spacing: 2px; }
   .meta { text-align: center; padding: 10px 18px; margin-bottom: 12px; font-family: 'Consolas', monospace; font-size: 13px; color: var(--text-mid); }
   .header-right { display: flex; align-items: center; gap: 14px; }
+  .log-menu-btn { padding: 6px 14px; border: 1px solid rgba(255,255,255,0.35); background: transparent; color: #fff; border-radius: 6px; font-size: 13px; font-weight: bold; cursor: pointer; font-family: inherit; }
+  .log-menu-btn:hover { background: rgba(255,255,255,0.12); }
+  /* 로그인 로그 모달 */
+  .modal-card.log-card { max-width: 560px; width: 560px; }
+  .log-list { text-align: left; max-height: 50vh; overflow-y: auto; background: var(--navy-dark); border-radius: 10px; padding: 12px 14px; margin: 6px 0 14px; font-family: 'Consolas', monospace; font-size: 13px; line-height: 1.95; }
+  .log-list .lg-empty { color: #94A3B8; text-align: center; padding: 20px; }
+  .lg-line { color: #CBD5E1; white-space: nowrap; }
+  .lg-line .t { color: #64748B; }
+  .lg-line .ac { color: #93C5FD; }
+  .lg-line.ok { color: #86EFAC; }
+  .lg-line.fail { color: #FCD34D; }
+  .lg-line.reject, .lg-line.lock { color: #FCA5A5; }
+  .lg-line.reg { color: #93C5FD; }
+  .lg-line.sys { color: #C4B5FD; }
   .lang-switch { display: flex; gap: 4px; }
   .lang-switch button { padding: 5px 12px; border: 1px solid rgba(255,255,255,0.35); background: transparent; color: #fff; border-radius: 6px; font-size: 14.4px; font-weight: bold; cursor: pointer; font-family: inherit; letter-spacing: 1px; }
   .lang-switch button.on { background: var(--amber); border-color: var(--amber); color: var(--navy); }
@@ -194,6 +208,7 @@
   <div class="header">
     <h1 data-i18n="appTitle">VTK 데모 1</h1>
     <div class="header-right">
+      <button id="logMenuBtn" class="log-menu-btn" data-i18n="logMenuBtn">로그인 로그</button>
       <div class="lang-switch"><button id="langKo" class="on">KO</button><button id="langEn">EN</button><button id="btnHub" class="hub-btn" title="허브" aria-label="허브"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg></button></div>
     </div>
   </div>
@@ -204,7 +219,7 @@
       <label data-i18n="acctLabel">계정</label>
       <div class="acct-btns" id="acctBtns">
         <button class="acct-btn" data-acct="demo-user">demo-user</button>
-        <button class="acct-btn" data-acct="manager">manager</button>
+        <button class="acct-btn" data-acct="admin">admin</button>
       </div>
       <span class="acct-status" id="acctStatus"></span>
     </div>
@@ -262,6 +277,18 @@
     </div>
     <div class="modal-err" id="adminErr" style="display:none;"></div>
     <button class="close-btn ghost" id="adminCancel" data-i18n="clearCancel">취소</button>
+  </div>
+</div>
+
+<!-- 로그인 로그 모달 -->
+<div class="modal-mask" id="logModal" style="display:none;">
+  <div class="modal-card log-card">
+    <h3 data-i18n="logTitle">로그인 로그</h3>
+    <div class="log-list" id="logList"></div>
+    <div class="modal-btns">
+      <button class="close-btn ghost" id="logClear" data-i18n="logClearBtn">지우기</button>
+      <button class="close-btn" id="logClose" data-i18n="logCloseBtn">닫기</button>
+    </div>
   </div>
 </div>
 
@@ -346,6 +373,18 @@ const I18N = {
     adminVnkLabel: '② VNK · 숫자표시 (PC)',
     adminWrong: '비밀번호가 일치하지 않습니다. 다시 시도하세요.',
     adminRegVerified: '✓ 인증됨 — 휴대폰에서 등록을 진행하세요.',
+    logMenuBtn: '로그인 로그',
+    logTitle: '로그인 로그',
+    logEmpty: '기록이 없습니다.',
+    logClearBtn: '지우기',
+    logCloseBtn: '닫기',
+    lgLoginSuccess: '✓ 로그인 성공',
+    lgLoginFail: '✗ 비밀번호 불일치',
+    lgLocked: '🔒 계정 잠금',
+    lgDeviceRejected: '🚫 미등록 기기 거절',
+    lgDeviceRegistered: '🔑 기기 등록',
+    lgDeviceRemoved: '🗑 기기 등록 해제',
+    lgUnlocked: '🔓 잠금 해제',
     regQrBtn: '기기 등록 QR',
     regQrTitle: '이 QR을 휴대폰으로 스캔해 기기를 등록하세요',
     regQrClose: '닫기',
@@ -422,6 +461,18 @@ const I18N = {
     adminVnkLabel: '② VNK · Numbered (PC)',
     adminWrong: 'Password does not match. Please try again.',
     adminRegVerified: '✓ Verified — continue registration on your phone.',
+    logMenuBtn: 'Login log',
+    logTitle: 'Login log',
+    logEmpty: 'No records.',
+    logClearBtn: 'Clear',
+    logCloseBtn: 'Close',
+    lgLoginSuccess: '✓ Login success',
+    lgLoginFail: '✗ Wrong password',
+    lgLocked: '🔒 Account locked',
+    lgDeviceRejected: '🚫 Unregistered device denied',
+    lgDeviceRegistered: '🔑 Device registered',
+    lgDeviceRemoved: '🗑 Device(s) removed',
+    lgUnlocked: '🔓 Unlocked',
     regQrBtn: 'Device-registration QR',
     regQrTitle: 'Scan this QR with your phone to register the device',
     regQrClose: 'Close',
@@ -489,8 +540,8 @@ let account = 'demo-user';    // PC에서 지정한 계정(멀티 계정). 기�
 let currentMode = 'demo';     // 현재 서버 모드
 
 // ── 관리: 모드/계정/잠금 ──
-// 계정이 모드를 결정: demo-user → 체험, manager → 보안 (고정)
-const ACCOUNT_MODE = { 'demo-user': 'demo', 'manager': 'security' };
+// 계정이 모드를 결정: demo-user → 체험, admin → 보안 (고정)
+const ACCOUNT_MODE = { 'demo-user': 'demo', 'admin': 'security' };
 const MAX_FAILS_CLIENT = 3;   // 서버 MAX_FAILS와 동일(잠금 임계값)
 function setModeBadge(mode) {
   currentMode = mode;
@@ -575,6 +626,35 @@ function flashStatus(text) {
   const el = document.getElementById('acctStatus');
   if (el) { el.innerHTML = '<span style="color:#166534;font-weight:bold">✓ ' + account + ' ' + text + '</span>'; setTimeout(refreshAcctStatus, 2500); }
 }
+
+// ── 로그인 로그 메뉴 ──
+const LOG_META = {
+  'login-success': { cls: 'ok', key: 'lgLoginSuccess' },
+  'login-fail': { cls: 'fail', key: 'lgLoginFail', count: true },
+  'locked': { cls: 'lock', key: 'lgLocked' },
+  'device-rejected': { cls: 'reject', key: 'lgDeviceRejected' },
+  'device-registered': { cls: 'reg', key: 'lgDeviceRegistered' },
+  'device-removed': { cls: 'sys', key: 'lgDeviceRemoved' },
+  'unlocked': { cls: 'sys', key: 'lgUnlocked' }
+};
+let logOpen = false;
+function openLogModal() { logOpen = true; document.getElementById('logModal').style.display = ''; loadLog(); }
+function closeLogModal() { logOpen = false; document.getElementById('logModal').style.display = 'none'; }
+async function loadLog() { try { renderLogList(await fetch('/api/log').then(r => r.json())); } catch (_) {} }
+function renderLogList(entries) {
+  const box = document.getElementById('logList'); if (!box) return;
+  if (!entries || !entries.length) { box.innerHTML = '<div class="lg-empty">' + t('logEmpty') + '</div>'; return; }
+  box.innerHTML = entries.map(e => {
+    const m = LOG_META[e.type] || { cls: 'sys', key: null };
+    const time = new Date(e.at).toLocaleString(t('locale'));
+    let label = m.key ? t(m.key) : e.type;
+    if (m.count && e.extra && e.extra.failCount) label += ' (' + e.extra.failCount + '/' + MAX_FAILS_CLIENT + ')';
+    const acc = e.account ? ' <span class="ac">(' + e.account + ')</span>' : '';
+    return '<div class="lg-line ' + m.cls + '"><span class="t">[' + time + ']</span> ' + label + acc + '</div>';
+  }).join('');
+}
+async function clearLog() { try { await fetch('/admin/log/clear', { method: 'POST' }); loadLog(); } catch (_) {} }
+socket.on('log-updated', () => { if (logOpen) loadLog(); });
 async function openAdminAuth(action) {
   try {
     const d = await fetch('/admin/auth/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ account, action }) }).then(r => r.json());
@@ -985,6 +1065,10 @@ document.getElementById('regQrBtn').onclick = () => openAdminAuth('register');
 document.getElementById('clearDevBtn').onclick = () => openAdminAuth('clear-devices');
 document.getElementById('adminCancel').onclick = closeAdminModal;
 document.getElementById('adminModal').addEventListener('click', e => { if (e.target.id === 'adminModal') closeAdminModal(); });
+document.getElementById('logMenuBtn').onclick = openLogModal;
+document.getElementById('logClose').onclick = closeLogModal;
+document.getElementById('logClear').onclick = clearLog;
+document.getElementById('logModal').addEventListener('click', e => { if (e.target.id === 'logModal') closeLogModal(); });
 
 applyLanguage();
 log('logReady', 'system');

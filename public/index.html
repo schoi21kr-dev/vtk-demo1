@@ -496,11 +496,17 @@ async function changeMode(mode) {
 async function unlockAccount() {
   try {
     await fetch('/admin/unlock', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ account }) });
-    // 눈에 띄는 확인 표시: 상태 배지를 잠깐 '✓ 잠금 해제됨'으로 강조
-    const el = document.getElementById('acctStatus');
-    if (el) el.innerHTML = '<span style="color:#166534;font-weight:bold">✓ ' + account + ' ' + t('acctUnlocked') + '</span>';
+    refreshAcctStatus();
     clearFailAlert();
-    setTimeout(refreshAcctStatus, 2000);
+    // 하단 배너(잠금 안내 자리)에 '✓ 잠금 해제됨'을 1초만 표시 후 사라짐
+    const banner = document.getElementById('resultBanner');
+    if (banner) {
+      lastAuthSuccess = null; lastLocked = false; lastFailCount = null;
+      banner.innerHTML = '<div class="result-banner success">✓ ' + account + ' ' + t('acctUnlocked') + '</div>';
+      setTimeout(() => { if (banner && banner.querySelector('.success')) banner.innerHTML = ''; }, 1000);
+    }
+    // 이 세션의 휴대폰을 VIK 입력으로 자동 전환 + 타이머 1분 재시작(PC도)
+    if (currentSid) { socket.emit('unlock-phone', { sid: currentSid }); startQrCountdown(currentQrTtlMs || 60000); }
   } catch (_) {}
 }
 // 기기 등록 QR 모달
@@ -770,6 +776,7 @@ socket.on('user-registered', ({ userId }) => {
 
 // 새 π 수신 → 숫자판 B 갱신 (인증 성공 후 자동 재배치 / 휴대폰의 수동 재배치)
 socket.on('pi-updated', ({ pi, auto }) => {
+  currentPi = pi;                        // 최신 π 보관(재배치 반영)
   if (!successShownPC) renderPadB(pi);   // 성공 화면 표시 중에는 키패드 재배치를 숨김 유지
   log(auto ? 'logAutoReshuffle' : 'logManualReshuffle', 'system');
 });

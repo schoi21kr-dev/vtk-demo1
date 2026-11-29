@@ -747,6 +747,16 @@ socket.on('session-expired', () => { showExpired(); });
 // 인증 성공 후 서버가 자동 재배치한 새 π를 반영(휴대폰 패드는 무표시이므로 내부 상태만 갱신)
 socket.on('pi-updated', ({ pi: newPi }) => { if (newPi) pi = newPi; });
 
+// PC에서 잠금 해제됨 → VIK 입력으로 자동 전환 + 1분 타이머 재시작
+socket.on('account-unlocked', () => {
+  stopCamera();
+  successShown = false; expiredShown = false; cameraShown = false; scanGuideShown = false;
+  confirmShown = false; deviceScreenShown = false; authResult = null;
+  locked = false; userInput = [];
+  renderPadA();
+  startPhoneCountdown((pairData && pairData.qrTtlMs) || 60000);
+});
+
 // KO/EN은 같은 세션의 PC·휴대폰 양쪽을 동시에 전환 (버튼 누른 쪽 언어로 동기화)
 socket.on('set-lang', ({ lang }) => setLanguage(lang));
 document.getElementById('langKo').onclick = () => { setLanguage('ko'); socket.emit('set-lang', { sid: sid, lang: 'ko' }); };

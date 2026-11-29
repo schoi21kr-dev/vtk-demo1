@@ -401,6 +401,16 @@ io.on('connection', (socket) => {
   socket.on('confirm-login', ({ sid }) => { if (sid) { const s = sessions.get(sid); if (s) s.qrUsed = true; io.to(`pc-${sid}`).emit('mobile-paired'); } });
   socket.on('cancel-login', ({ sid }) => { if (sid) io.to(`pc-${sid}`).emit('renew-session'); });
   socket.on('request-new-session', ({ sid }) => { if (sid) { io.to(`pc-${sid}`).emit('renew-session'); } });
+  // PC가 잠금 해제 → 이 세션의 휴대폰을 VIK 입력으로 자동 전환 + 새 π로 재배치
+  socket.on('unlock-phone', ({ sid }) => {
+    const s = sessions.get(sid);
+    if (!s) return;
+    s.pi = generatePi();
+    io.to(`pc-${sid}`).emit('pi-updated', { pi: s.pi, auto: true });
+    io.to(`mobile-${sid}`).emit('pi-updated', { pi: s.pi, auto: true });
+    io.to(`mobile-${sid}`).emit('account-unlocked');
+    console.log(`[Unlock] session=${sid} → 휴대폰 VIK 재개`);
+  });
   socket.on('session-keepalive', ({ sid }) => { if (sid && sessions.has(sid)) sessions.get(sid).createdAt = Date.now(); });
   socket.on('mobile-input', ({ sid }) => { if (sid) io.to(`pc-${sid}`).emit('mobile-input'); });
   socket.on('session-expired', ({ sid }) => { if (sid) io.to(`mobile-${sid}`).emit('session-expired'); });

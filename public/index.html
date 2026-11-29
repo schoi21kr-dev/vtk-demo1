@@ -107,10 +107,13 @@
   .admin-grp .mini-btn { padding: 8px 14px; font-size: 13px; border: none; border-radius: 8px; background: var(--navy); color: #fff; font-weight: bold; cursor: pointer; font-family: inherit; }
   .admin-grp .mini-btn.amber { background: var(--amber); color: var(--navy-dark); }
   .admin-grp .mini-btn.ghost { background: #EEF2F7; color: var(--navy); border: 1px solid #CBD5E1; }
-  .mode-badge { padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: bold; letter-spacing: .5px; }
-  .mode-badge.demo { background: var(--amber-light); color: var(--amber-txt); border: 1px solid rgba(212,165,116,.5); }
-  .mode-badge.security { background: #E0ECFB; color: var(--blue-dark); border: 1px solid #A9CCEC; }
-  .mode-badge.register-demo { background: #EDE9FE; color: #5B21B6; border: 1px solid #C4B5FD; }
+  /* 모드 전환 버튼 3개(체험/보안/등록체험) — 현재 모드는 강조 */
+  .mode-btns { display: inline-flex; gap: 6px; }
+  .mode-btn { padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: bold; letter-spacing: .3px; cursor: pointer; font-family: inherit; background: #F1F5F9; color: var(--text-mid); border: 1px solid #CBD5E1; }
+  .mode-btn:hover { background: #E7EDF5; }
+  .mode-btn.active[data-mode="demo"] { background: var(--amber); color: var(--navy-dark); border-color: var(--amber); }
+  .mode-btn.active[data-mode="security"] { background: var(--blue-dark); color: #fff; border-color: var(--blue-dark); }
+  .mode-btn.active[data-mode="register-demo"] { background: #6D28D9; color: #fff; border-color: #6D28D9; }
   .acct-status { font-size: 12.5px; color: var(--text-muted); font-family: 'Consolas', monospace; }
   .acct-status .lk { color: var(--red); font-weight: bold; }
   /* 인증 이벤트 로그 */
@@ -183,12 +186,11 @@
     </div>
     <div class="admin-grp">
       <label data-i18n="modeLabel">모드</label>
-      <select id="modeSel">
-        <option value="demo" data-i18n="modeDemo">체험</option>
-        <option value="security" data-i18n="modeSecurity">보안</option>
-        <option value="register-demo" data-i18n="modeRegister">등록 체험</option>
-      </select>
-      <span class="mode-badge demo" id="modeBadge">체험</span>
+      <div class="mode-btns" id="modeBtns">
+        <button class="mode-btn" data-mode="demo" data-i18n="modeDemo">체험</button>
+        <button class="mode-btn" data-mode="security" data-i18n="modeSecurity">보안</button>
+        <button class="mode-btn" data-mode="register-demo" data-i18n="modeRegister">등록 체험</button>
+      </div>
     </div>
     <div class="admin-grp">
       <button class="mini-btn amber" id="regQrBtn" data-i18n="regQrBtn">기기 등록 QR</button>
@@ -437,9 +439,7 @@ let currentMode = 'demo';     // 현재 서버 모드
 // ── 관리: 모드/계정/잠금 ──
 function setModeBadge(mode) {
   currentMode = mode;
-  const b = document.getElementById('modeBadge');
-  if (b) { b.className = 'mode-badge ' + mode; b.textContent = t(mode === 'security' ? 'modeSecurity' : (mode === 'register-demo' ? 'modeRegister' : 'modeDemo')); }
-  const sel = document.getElementById('modeSel'); if (sel) sel.value = mode;
+  document.querySelectorAll('#modeBtns .mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
 }
 async function refreshMode() {
   try { const d = await fetch('/api/mode').then(r => r.json()); setModeBadge(d.mode || 'demo'); } catch (_) {}
@@ -824,7 +824,7 @@ setInterval(() => { if (currentSid) socket.emit('session-keepalive', { sid: curr
 // 관리 바 이벤트 바인딩
 document.getElementById('acctApply').onclick = applyAccount;
 document.getElementById('acctInput').addEventListener('keydown', e => { if (e.key === 'Enter') applyAccount(); });
-document.getElementById('modeSel').onchange = e => changeMode(e.target.value);
+document.querySelectorAll('#modeBtns .mode-btn').forEach(b => { b.onclick = () => { if (b.dataset.mode !== currentMode) changeMode(b.dataset.mode); }; });
 document.getElementById('unlockBtn').onclick = unlockAccount;
 document.getElementById('regQrBtn').onclick = openRegModal;
 document.getElementById('regModalClose').onclick = closeRegModal;

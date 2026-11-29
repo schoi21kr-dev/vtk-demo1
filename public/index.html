@@ -233,11 +233,6 @@
     </div>
   </div>
 
-  <!-- 인증 이벤트 로그: 미등록 기기 거절 / 비밀번호 불일치 / 잠금 / 성공 구분 표시 -->
-  <div class="event-panel">
-    <div class="event-title" data-i18n="eventLogTitle">인증 이벤트</div>
-    <div class="event-box" id="eventBox"></div>
-  </div>
 </div>
 
 <!-- 기기 등록 QR 모달 -->
@@ -307,7 +302,7 @@ const I18N = {
     logResult: '인증 결과 수신: ',
     resultOkWord: '성공', resultNgWord: '실패',
     bannerSuccess: '✓ 인증 성공',
-    bannerFailure: '✗ 인증 실패 — 다시 시도하세요',
+    bannerFailure: '✗ 인증 실패 ({n}/3) — 다시 시도하세요',
     locale: 'ko-KR',
     // 관리(모드/계정/잠금) · 인증 이벤트 로그
     modeLabel: '모드',
@@ -370,7 +365,7 @@ const I18N = {
     logResult: 'Authentication result received: ',
     resultOkWord: 'success', resultNgWord: 'failure',
     bannerSuccess: '✓ Authentication successful',
-    bannerFailure: '✗ Authentication failed — please try again',
+    bannerFailure: '✗ Authentication failed ({n}/3) — please try again',
     locale: 'en-US',
     modeLabel: 'Mode',
     modeDemo: 'Demo',
@@ -563,12 +558,13 @@ function renderLog() {
 
 // 결과 배너도 언어 전환 시 다시 그릴 수 있도록 상태로 보관
 let lastAuthSuccess = null;
+let lastFailCount = null;   // 실패 배너에 (n/3) 표시용
 function renderResultBanner() {
   const banner = document.getElementById('resultBanner');
   if (!banner || lastAuthSuccess === null) return;
   banner.innerHTML = lastAuthSuccess
     ? '<div class="result-banner success">' + t('bannerSuccess') + '</div>'
-    : '<div class="result-banner failure">' + t('bannerFailure') + '</div>';
+    : '<div class="result-banner failure">' + t('bannerFailure').replace('{n}', (lastFailCount != null ? lastFailCount : '?')) + '</div>';
 }
 
 // 휴대폰 페어링 완료(스캔) 시 QR 창 제거 → VNK 창만 가운데 표시
@@ -770,8 +766,9 @@ socket.on('pi-updated', ({ pi, auto }) => {
   log(auto ? 'logAutoReshuffle' : 'logManualReshuffle', 'system');
 });
 
-socket.on('auth-result', ({ success }) => {
+socket.on('auth-result', ({ success, failCount }) => {
   lastAuthSuccess = success;
+  if (failCount != null) lastFailCount = failCount;
   if (success) {
     stopQrCountdown();   // 인증 성공 → 세션 수명 카운트다운 종료(VNK 더 이상 사용 불가)
     clearTimeout(successRenewTimer);
@@ -788,6 +785,7 @@ function showFailAlert(kind, extra) {
   const time = new Date().toLocaleTimeString(t('locale'));
   let cls, txt;
   if (kind === 'locked') { cls = 'lock'; txt = t('evLocked') + ' · ' + time; }
+  else if (kind === 'device-rejected') { cls = 'lock'; txt = t('evDeviceRejected') + ' · ' + time; }
   else { cls = 'mismatch'; txt = t('evPwMismatch') + ' (' + (extra && extra.failCount || '?') + '/' + MAX_FAILS_CLIENT + ') · ' + time; }
   ['failAlert1', 'failAlert2'].forEach(id => { const el = document.getElementById(id); if (el) { el.className = 'fail-alert ' + cls; el.textContent = txt; el.style.display = ''; } });
 }
@@ -797,8 +795,8 @@ function clearFailAlert() { ['failAlert1', 'failAlert2'].forEach(id => { const e
 socket.on('pc-log', ({ kind, extra }) => {
   const e = pcLogText(kind, extra);
   if (e) pushEvent(e.cls, e.text);
-  if (kind === 'password-mismatch' || kind === 'locked') showFailAlert(kind, extra);
-  if (kind === 'success') clearFailAlert();
+  if (kind === 'password-mismatch' || kind === 'locked' || kind === 'device-rejected') showFailAlert(kind, extra);
+  if (kind === 'success' || kind === 'device-ok') clearFailAlert();
   if (kind === 'locked' || kind === 'password-mismatch' || kind === 'success') refreshAcctStatus();
 });
 // 다른 화면에서 모드가 바뀌면 배지 동기화

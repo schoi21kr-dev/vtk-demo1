@@ -107,12 +107,11 @@
   .admin-grp .mini-btn { padding: 8px 14px; font-size: 13px; border: none; border-radius: 8px; background: var(--navy); color: #fff; font-weight: bold; cursor: pointer; font-family: inherit; }
   .admin-grp .mini-btn.amber { background: var(--amber); color: var(--navy-dark); }
   .admin-grp .mini-btn.ghost { background: #EEF2F7; color: var(--navy); border: 1px solid #CBD5E1; }
-  /* 모드 전환 버튼 3개(체험/보안/등록체험) — 현재 모드는 강조 */
-  .mode-btns { display: inline-flex; gap: 6px; }
-  .mode-btn { padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: bold; letter-spacing: .3px; cursor: pointer; font-family: inherit; background: #F1F5F9; color: var(--text-mid); border: 1px solid #CBD5E1; }
-  .mode-btn:hover { background: #E7EDF5; }
-  .mode-btn.active[data-mode="demo"] { background: var(--amber); color: var(--navy-dark); border-color: var(--amber); }
-  .mode-btn.active[data-mode="security"] { background: var(--blue-dark); color: #fff; border-color: var(--blue-dark); }
+  /* 모드 표시(읽기 전용) — 계정에 따라 자동 결정 */
+  .mode-pill { padding: 7px 16px; border-radius: 999px; font-size: 13px; font-weight: bold; letter-spacing: .5px; }
+  .mode-pill.demo { background: var(--amber-light); color: var(--amber-txt); border: 1px solid rgba(212,165,116,.5); }
+  .mode-pill.security { background: #E0ECFB; color: var(--blue-dark); border: 1px solid #A9CCEC; }
+  .mode-auto-note { font-size: 11.5px; color: var(--text-muted); }
   /* 계정 선택 배지 2개(demo-user / manager) — 선택된 계정 강조 */
   .acct-btns { display: inline-flex; gap: 6px; }
   .acct-btn { padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: bold; cursor: pointer; font-family: 'Consolas', monospace; background: #F1F5F9; color: var(--text-mid); border: 1px solid #CBD5E1; }
@@ -192,10 +191,8 @@
     </div>
     <div class="admin-grp">
       <label data-i18n="modeLabel">모드</label>
-      <div class="mode-btns" id="modeBtns">
-        <button class="mode-btn" data-mode="demo" data-i18n="modeDemo">체험</button>
-        <button class="mode-btn" data-mode="security" data-i18n="modeSecurity">보안</button>
-      </div>
+      <span class="mode-pill demo" id="modeIndicator">체험</span>
+      <span class="mode-auto-note" data-i18n="modeAutoNote">(계정에 따라 자동)</span>
     </div>
     <div class="admin-grp">
       <button class="mini-btn amber" id="regQrBtn" data-i18n="regQrBtn">기기 등록 QR</button>
@@ -312,6 +309,7 @@ const I18N = {
     modeDemo: '체험',
     modeSecurity: '보안',
     modeRegister: '등록 체험',
+    modeAutoNote: '(계정에 따라 자동)',
     acctLabel: '계정',
     acctApply: '적용',
     unlockBtn: '잠금 해제',
@@ -373,6 +371,7 @@ const I18N = {
     modeDemo: 'Demo',
     modeSecurity: 'Security',
     modeRegister: 'Register demo',
+    modeAutoNote: '(auto by account)',
     acctLabel: 'Account',
     acctApply: 'Apply',
     unlockBtn: 'Unlock',
@@ -442,9 +441,22 @@ let account = 'demo-user';    // PC에서 지정한 계정(멀티 계정). 기�
 let currentMode = 'demo';     // 현재 서버 모드
 
 // ── 관리: 모드/계정/잠금 ──
+// 계정이 모드를 결정: demo-user → 체험, manager → 보안 (고정)
+const ACCOUNT_MODE = { 'demo-user': 'demo', 'manager': 'security' };
 function setModeBadge(mode) {
   currentMode = mode;
-  document.querySelectorAll('#modeBtns .mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+  const el = document.getElementById('modeIndicator');
+  if (el) { el.className = 'mode-pill ' + mode; el.textContent = t(mode === 'security' ? 'modeSecurity' : 'modeDemo'); }
+}
+// 선택된 계정에 맞는 모드를 서버에 동기화 후 새 세션 발급(startAfter=true면 최초 시작)
+async function syncAccountMode(startAfter) {
+  const mode = ACCOUNT_MODE[account] || 'demo';
+  const changed = (mode !== currentMode);
+  try { await fetch('/admin/mode', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode }) }); } catch (_) {}
+  setModeBadge(mode);
+  if (changed) pushEvent('sys', t('evModeChanged') + t(mode === 'security' ? 'modeSecurity' : 'modeDemo'));
+  refreshAcctStatus();
+  if (startAfter) startSession(); else renewToQr();
 }
 async function refreshMode() {
   try { const d = await fetch('/api/mode').then(r => r.json()); setModeBadge(d.mode || 'demo'); } catch (_) {}
@@ -458,12 +470,11 @@ async function refreshAcctStatus() {
     el.innerHTML = t('acctRegDevices') + ' ' + d.deviceCount + lock;
   } catch (_) { el.textContent = ''; }
 }
-// 계정 선택(배지) → 상태 갱신 + 새 세션(QR)로 전환
+// 계정 선택(배지) → 해당 계정 모드로 자동 전환 + 새 세션(QR)로 전환
 function selectAccount(acct) {
   account = acct;
   document.querySelectorAll('#acctBtns .acct-btn').forEach(b => b.classList.toggle('active', b.dataset.acct === acct));
-  refreshAcctStatus();
-  renewToQr();
+  syncAccountMode(false);   // demo-user→체험, manager→보안 자동 적용
 }
 // 모드 변경 → 서버 저장 + 새 세션(요구 기기확인 반영)
 async function changeMode(mode) {
@@ -827,7 +838,6 @@ setInterval(() => { if (currentSid) socket.emit('session-keepalive', { sid: curr
 
 // 관리 바 이벤트 바인딩
 document.querySelectorAll('#acctBtns .acct-btn').forEach(b => { b.onclick = () => { if (b.dataset.acct !== account) selectAccount(b.dataset.acct); }; });
-document.querySelectorAll('#modeBtns .mode-btn').forEach(b => { b.onclick = () => { if (b.dataset.mode !== currentMode) changeMode(b.dataset.mode); }; });
 document.getElementById('unlockBtn').onclick = unlockAccount;
 document.getElementById('regQrBtn').onclick = openRegModal;
 document.getElementById('regModalClose').onclick = closeRegModal;
@@ -837,9 +847,7 @@ applyLanguage();
 log('logReady', 'system');
 account = 'demo-user';
 document.querySelector('#acctBtns .acct-btn[data-acct="demo-user"]').classList.add('active');
-refreshMode();
-refreshAcctStatus();
-startSession();
+syncAccountMode(true);   // 최초: demo-user → 체험 모드로 동기화 후 세션 시작
 </script>
 </body>
 </html>

@@ -153,8 +153,9 @@
   .admin-cols { display: flex; gap: 26px; justify-content: center; align-items: center; flex-wrap: wrap; margin: 6px 0 4px; }
   .admin-col { display: flex; flex-direction: column; align-items: center; }
   .admin-sub { font-size: 13px; font-weight: bold; color: var(--navy); margin-bottom: 8px; }
-  .admin-col .pad-b { max-width: 330px; gap: 10px; }
-  .admin-col .b-cell { font-size: 34px; }
+  .admin-col .pad-b { max-width: 360px; gap: 12px; }
+  .admin-col .b-cell { font-size: 36px; border-radius: 16px; }
+  .admin-col .qr-ttl { font-size: 16px; }
   #adminQrBox canvas { display: block; border-radius: 8px; }
   @media (max-width: 720px) { .main-grid { grid-template-columns: 1fr; } }
   /* 휴대폰 세로: 헤더·여백 축소 */
@@ -257,7 +258,7 @@
     <p class="modal-note" id="adminNote"></p>
     <div class="admin-cols">
       <div class="admin-col" id="adminQrCol"><div class="admin-sub" data-i18n="adminQrLabel">① 휴대폰으로 스캔</div><div id="adminQrBox"></div></div>
-      <div class="admin-col" id="adminVnkCol" style="display:none;"><div class="admin-sub" data-i18n="adminVnkLabel">② VNK · 숫자표시</div><div id="adminPad"></div></div>
+      <div class="admin-col" id="adminVnkCol" style="display:none;"><div class="admin-sub" data-i18n="adminVnkLabel">② VNK · 숫자표시 (PC)</div><div id="adminPad"></div><div class="qr-ttl" id="adminTtl" style="display:none; margin-top:14px;"></div></div>
     </div>
     <div class="modal-err" id="adminErr" style="display:none;"></div>
     <button class="close-btn ghost" id="adminCancel" data-i18n="clearCancel">취소</button>
@@ -342,7 +343,7 @@ const I18N = {
     adminNote: '아래 QR을 휴대폰으로 스캔하면 VNK가 나타납니다.',
     adminNote2: 'VNK에서 비밀번호 위치를 확인하고, 휴대폰에서 그 위치를 입력하세요.',
     adminQrLabel: '① 휴대폰으로 스캔',
-    adminVnkLabel: '② VNK · 숫자표시',
+    adminVnkLabel: '② VNK · 숫자표시 (PC)',
     adminWrong: '비밀번호가 일치하지 않습니다. 다시 시도하세요.',
     adminRegVerified: '✓ 인증됨 — 휴대폰에서 등록을 진행하세요.',
     regQrBtn: '기기 등록 QR',
@@ -418,7 +419,7 @@ const I18N = {
     adminNote: 'Scan the QR below with your phone and the VNK will appear.',
     adminNote2: 'Find your password positions on the VNK, then enter them on your phone.',
     adminQrLabel: '① Scan with phone',
-    adminVnkLabel: '② VNK · Numbered',
+    adminVnkLabel: '② VNK · Numbered (PC)',
     adminWrong: 'Password does not match. Please try again.',
     adminRegVerified: '✓ Verified — continue registration on your phone.',
     regQrBtn: 'Device-registration QR',
@@ -559,7 +560,17 @@ async function unlockAccount() {
   } catch (_) {}
 }
 // ── 관리자 인증 모달 (VTK 2기기): 기기 등록/해제 공용 ──
-let adminAsid = null, adminActionCur = null, adminPi = null;
+let adminAsid = null, adminActionCur = null, adminPi = null, adminTtlMs = 60000;
+let adminTtlTimer = null, adminTtlDeadline = 0;
+function stopAdminCountdown() { if (adminTtlTimer) { clearInterval(adminTtlTimer); adminTtlTimer = null; } const el = document.getElementById('adminTtl'); if (el) el.style.display = 'none'; }
+function startAdminCountdown(ttlMs) {
+  stopAdminCountdown();
+  const el = document.getElementById('adminTtl'); if (!el) return;
+  adminTtlDeadline = Date.now() + (ttlMs || 60000);
+  el.style.display = '';
+  const tick = () => { const rem = adminTtlDeadline - Date.now(); el.textContent = qrTtlText(fmtMMSS(rem)); el.classList.toggle('ending', rem <= 20000); if (rem <= 0) closeAdminModal(); };
+  tick(); adminTtlTimer = setInterval(tick, 1000);
+}
 function flashStatus(text) {
   const el = document.getElementById('acctStatus');
   if (el) { el.innerHTML = '<span style="color:#166534;font-weight:bold">✓ ' + account + ' ' + text + '</span>'; setTimeout(refreshAcctStatus, 2500); }
@@ -568,7 +579,7 @@ async function openAdminAuth(action) {
   try {
     const d = await fetch('/admin/auth/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ account, action }) }).then(r => r.json());
     if (d.error) return;
-    adminAsid = d.asid; adminActionCur = action; adminPi = d.pi;
+    adminAsid = d.asid; adminActionCur = action; adminPi = d.pi; adminTtlMs = d.qrTtlMs || 60000;
     document.getElementById('adminTitle').textContent = t(action === 'register' ? 'adminRegTitle' : 'adminClearTitle');
     document.getElementById('adminAcct').textContent = t('acctLabel') + ': ' + account;
     document.getElementById('adminNote').textContent = t('adminNote');     // 1단계: QR 스캔 안내
@@ -585,7 +596,7 @@ async function openAdminAuth(action) {
     document.getElementById('adminModal').style.display = '';
   } catch (_) {}
 }
-function closeAdminModal() { document.getElementById('adminModal').style.display = 'none'; adminAsid = null; adminActionCur = null; adminPi = null; }
+function closeAdminModal() { stopAdminCountdown(); document.getElementById('adminModal').style.display = 'none'; adminAsid = null; adminActionCur = null; adminPi = null; }
 // 휴대폰이 QR을 스캔(페어링)하면 → QR 숨기고 VNK 표시(로그인 흐름과 동일)
 socket.on('admin-paired', ({ pi }) => {
   if (adminAsid == null) return;
@@ -594,6 +605,7 @@ socket.on('admin-paired', ({ pi }) => {
   document.getElementById('adminVnkCol').style.display = '';
   document.getElementById('adminPad').innerHTML = padBHtml(adminPi);
   document.getElementById('adminNote').textContent = t('adminNote2');
+  startAdminCountdown(adminTtlMs);   // VNK 등장 시점부터 1회용 만료 카운트다운
 });
 // 관리자 인증 결과(휴대폰 제출 → 서버 → PC)
 socket.on('admin-auth-result', ({ ok, pi, action }) => {
@@ -604,7 +616,7 @@ socket.on('admin-auth-result', ({ ok, pi, action }) => {
     return;
   }
   if (action === 'clear-devices') { closeAdminModal(); flashStatus(t('devCleared')); refreshAcctStatus(); }
-  else { document.getElementById('adminNote').textContent = t('adminRegVerified'); document.getElementById('adminErr').style.display = 'none'; }   // 등록: 휴대폰이 패스키 등록 진행
+  else { stopAdminCountdown(); document.getElementById('adminNote').textContent = t('adminRegVerified'); document.getElementById('adminErr').style.display = 'none'; }   // 등록: 휴대폰이 패스키 등록 진행(타이머 정지)
 });
 
 // ── 인증 이벤트 로그 (미등록 거절 / 비밀번호 불일치 / 잠금 / 성공 구분) ──

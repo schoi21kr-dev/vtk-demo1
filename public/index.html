@@ -485,6 +485,7 @@ async function refreshAcctStatus() {
 function selectAccount(acct) {
   account = acct;
   document.querySelectorAll('#acctBtns .acct-btn').forEach(b => b.classList.toggle('active', b.dataset.acct === acct));
+  try { const u = new URL(location.href); u.searchParams.set('acct', acct); history.replaceState(null, '', u); } catch (_) {}   // 새로고침·홈 시 계정 유지
   syncAccountMode(false);   // demo-user→체험, manager→보안 자동 적용
 }
 // 모드 변경 → 서버 저장 + 새 세션(요구 기기확인 반영)
@@ -860,8 +861,8 @@ socket.on('renew-session', () => { renewToQr(); });
 socket.on('set-lang', ({ lang }) => setLanguage(lang));
 document.getElementById('langKo').onclick = () => { setLanguage('ko'); socket.emit('set-lang', { sid: currentSid, lang: 'ko' }); };
 document.getElementById('langEn').onclick = () => { setLanguage('en'); socket.emit('set-lang', { sid: currentSid, lang: 'en' }); };
-document.getElementById('btnHub').onclick = () => { location.href = '/?lang=' + LANG; };   // 집(홈) → 계정 선택(첫) 화면으로 초기화
-socket.on('pc-to-hub', () => { location.href = '/?lang=' + LANG; });
+document.getElementById('btnHub').onclick = () => { location.href = '/?lang=' + LANG + '&acct=' + account; };   // 집(홈) → 현재 계정의 첫 화면으로
+socket.on('pc-to-hub', () => { location.href = '/?lang=' + LANG + '&acct=' + account; });
 
 // 서버 재시작 등으로 소켓이 끊겼다 다시 연결되면: 세션이 살아있으면 방에 재합류,
 // 사라졌으면 자동으로 새 세션·QR을 재발급 → 화면의 QR이 항상 유효하게 유지됨
@@ -886,9 +887,11 @@ document.getElementById('regModal').addEventListener('click', e => { if (e.targe
 
 applyLanguage();
 log('logReady', 'system');
-account = 'demo-user';
-document.querySelector('#acctBtns .acct-btn[data-acct="demo-user"]').classList.add('active');
-syncAccountMode(true);   // 최초: demo-user → 체험 모드로 동기화 후 세션 시작
+// ?acct= 가 있으면 그 계정으로 시작(홈/새로고침 시 현재 계정 유지), 없으면 demo-user
+const _acctParam = new URLSearchParams(location.search).get('acct');
+account = ACCOUNT_MODE[_acctParam] ? _acctParam : 'demo-user';
+document.querySelector('#acctBtns .acct-btn[data-acct="' + account + '"]').classList.add('active');
+syncAccountMode(true);   // 선택 계정의 모드로 동기화 후 세션 시작
 </script>
 </body>
 </html>

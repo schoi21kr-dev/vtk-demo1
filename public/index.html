@@ -767,7 +767,7 @@ socket.on('auth-result', ({ success }) => {
     stopQrCountdown();   // 인증 성공 → 세션 수명 카운트다운 종료(VNK 더 이상 사용 불가)
     clearTimeout(successRenewTimer);
     showPcSuccess();     // 휴대폰과 동일한 '인증 성공' 화면 표시(변경된 VNK 키패드는 숨김)
-    successRenewTimer = setTimeout(() => { location.href = '/hub?lang=' + LANG; }, 3000);   // 성공 3초 후 홈과 동일: 허브 첫 화면으로
+    successRenewTimer = setTimeout(() => { renewToQr(); }, 3000);   // 성공 3초 후: 같은 계정으로 새 QR(계정 선택 화면 유지)
   } else {
     renderResultBanner();
   }
@@ -819,8 +819,8 @@ socket.on('renew-session', () => { renewToQr(); });
 socket.on('set-lang', ({ lang }) => setLanguage(lang));
 document.getElementById('langKo').onclick = () => { setLanguage('ko'); socket.emit('set-lang', { sid: currentSid, lang: 'ko' }); };
 document.getElementById('langEn').onclick = () => { setLanguage('en'); socket.emit('set-lang', { sid: currentSid, lang: 'en' }); };
-document.getElementById('btnHub').onclick = () => { if (currentSid) socket.emit('home-hub', { sid: currentSid }); else location.href = '/hub?lang=' + LANG; };   // 집(홈) → 허브 첫 화면(/hub)으로, 짝 휴대폰은 '카메라로 스캔' 안내
-socket.on('pc-to-hub', () => { location.href = '/hub?lang=' + LANG; });
+document.getElementById('btnHub').onclick = () => { location.href = '/?lang=' + LANG; };   // 집(홈) → 계정 선택(첫) 화면으로 초기화
+socket.on('pc-to-hub', () => { location.href = '/?lang=' + LANG; });
 
 // 서버 재시작 등으로 소켓이 끊겼다 다시 연결되면: 세션이 살아있으면 방에 재합류,
 // 사라졌으면 자동으로 새 세션·QR을 재발급 → 화면의 QR이 항상 유효하게 유지됨

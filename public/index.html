@@ -303,6 +303,7 @@ const I18N = {
     resultOkWord: '성공', resultNgWord: '실패',
     bannerSuccess: '✓ 인증 성공',
     bannerFailure: '✗ 인증 실패 ({n}/3) — 다시 시도하세요',
+    bannerLocked: '🔒 계정 잠금 (3/3) — 관리자 잠금 해제 필요',
     locale: 'ko-KR',
     // 관리(모드/계정/잠금) · 인증 이벤트 로그
     modeLabel: '모드',
@@ -366,6 +367,7 @@ const I18N = {
     resultOkWord: 'success', resultNgWord: 'failure',
     bannerSuccess: '✓ Authentication successful',
     bannerFailure: '✗ Authentication failed ({n}/3) — please try again',
+    bannerLocked: '🔒 Account locked (3/3) — admin unlock required',
     locale: 'en-US',
     modeLabel: 'Mode',
     modeDemo: 'Demo',
@@ -559,12 +561,13 @@ function renderLog() {
 // 결과 배너도 언어 전환 시 다시 그릴 수 있도록 상태로 보관
 let lastAuthSuccess = null;
 let lastFailCount = null;   // 실패 배너에 (n/3) 표시용
+let lastLocked = false;     // 잠금 시 배너를 잠금 안내로 전환
 function renderResultBanner() {
   const banner = document.getElementById('resultBanner');
   if (!banner || lastAuthSuccess === null) return;
-  banner.innerHTML = lastAuthSuccess
-    ? '<div class="result-banner success">' + t('bannerSuccess') + '</div>'
-    : '<div class="result-banner failure">' + t('bannerFailure').replace('{n}', (lastFailCount != null ? lastFailCount : '?')) + '</div>';
+  if (lastAuthSuccess) { banner.innerHTML = '<div class="result-banner success">' + t('bannerSuccess') + '</div>'; return; }
+  const txt = lastLocked ? t('bannerLocked') : t('bannerFailure').replace('{n}', (lastFailCount != null ? lastFailCount : '?'));
+  banner.innerHTML = '<div class="result-banner failure">' + txt + '</div>';
 }
 
 // 휴대폰 페어링 완료(스캔) 시 QR 창 제거 → VNK 창만 가운데 표시
@@ -766,9 +769,10 @@ socket.on('pi-updated', ({ pi, auto }) => {
   log(auto ? 'logAutoReshuffle' : 'logManualReshuffle', 'system');
 });
 
-socket.on('auth-result', ({ success, failCount }) => {
+socket.on('auth-result', ({ success, failCount, locked }) => {
   lastAuthSuccess = success;
   if (failCount != null) lastFailCount = failCount;
+  lastLocked = !!locked;
   if (success) {
     stopQrCountdown();   // 인증 성공 → 세션 수명 카운트다운 종료(VNK 더 이상 사용 불가)
     clearTimeout(successRenewTimer);
@@ -795,8 +799,8 @@ function clearFailAlert() { ['failAlert1', 'failAlert2'].forEach(id => { const e
 socket.on('pc-log', ({ kind, extra }) => {
   const e = pcLogText(kind, extra);
   if (e) pushEvent(e.cls, e.text);
-  // 비밀번호 불일치는 하단 배너로만 표시(중복 방지). 배지 옆 알림은 미등록 거절·잠금에만.
-  if (kind === 'locked' || kind === 'device-rejected') showFailAlert(kind, extra);
+  // 비밀번호 불일치·잠금은 하단 배너로만 표시(중복 방지). 배지 옆 알림은 미등록 기기 거절에만.
+  if (kind === 'device-rejected') showFailAlert(kind, extra);
   if (kind === 'success' || kind === 'device-ok') clearFailAlert();
   if (kind === 'locked' || kind === 'password-mismatch' || kind === 'success') refreshAcctStatus();
 });
@@ -825,6 +829,7 @@ function renewToQr() {
   stage2Shown = false;
   successShownPC = false;
   lastAuthSuccess = null;
+  lastLocked = false; lastFailCount = null;
   const kv = document.getElementById('pcKeypadView'); if (kv) kv.style.display = '';
   const sv = document.getElementById('pcSuccessView'); if (sv) { sv.style.display = 'none'; sv.innerHTML = ''; }
   document.getElementById('mainGrid').classList.add('qr-only');

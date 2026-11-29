@@ -256,8 +256,8 @@
     <div class="acct-chip" id="adminAcct"></div>
     <p class="modal-note" id="adminNote"></p>
     <div class="admin-cols">
-      <div class="admin-col"><div class="admin-sub" data-i18n="adminVnkLabel">① VNK · 숫자표시</div><div id="adminPad"></div></div>
-      <div class="admin-col"><div class="admin-sub" data-i18n="adminQrLabel">② 휴대폰으로 스캔</div><div id="adminQrBox"></div></div>
+      <div class="admin-col" id="adminQrCol"><div class="admin-sub" data-i18n="adminQrLabel">① 휴대폰으로 스캔</div><div id="adminQrBox"></div></div>
+      <div class="admin-col" id="adminVnkCol" style="display:none;"><div class="admin-sub" data-i18n="adminVnkLabel">② VNK · 숫자표시</div><div id="adminPad"></div></div>
     </div>
     <div class="modal-err" id="adminErr" style="display:none;"></div>
     <button class="close-btn ghost" id="adminCancel" data-i18n="clearCancel">취소</button>
@@ -339,9 +339,10 @@ const I18N = {
     clearCancel: '취소',
     adminRegTitle: '기기 등록 — 관리자 인증',
     adminClearTitle: '기기 등록 해제 — 관리자 인증',
-    adminNote: 'VNK에서 비밀번호 위치를 확인하고, 아래 QR을 휴대폰으로 스캔해 그 위치를 입력하세요.',
-    adminVnkLabel: '① VNK · 숫자표시',
-    adminQrLabel: '② 휴대폰으로 스캔',
+    adminNote: '아래 QR을 휴대폰으로 스캔하면 VNK가 나타납니다.',
+    adminNote2: 'VNK에서 비밀번호 위치를 확인하고, 휴대폰에서 그 위치를 입력하세요.',
+    adminQrLabel: '① 휴대폰으로 스캔',
+    adminVnkLabel: '② VNK · 숫자표시',
     adminWrong: '비밀번호가 일치하지 않습니다. 다시 시도하세요.',
     adminRegVerified: '✓ 인증됨 — 휴대폰에서 등록을 진행하세요.',
     regQrBtn: '기기 등록 QR',
@@ -414,9 +415,10 @@ const I18N = {
     clearCancel: 'Cancel',
     adminRegTitle: 'Register device — admin auth',
     adminClearTitle: 'Remove device(s) — admin auth',
-    adminNote: 'Find your password positions on the VNK, then scan the QR with your phone and enter those positions.',
-    adminVnkLabel: '① VNK · Numbered',
-    adminQrLabel: '② Scan with phone',
+    adminNote: 'Scan the QR below with your phone and the VNK will appear.',
+    adminNote2: 'Find your password positions on the VNK, then enter them on your phone.',
+    adminQrLabel: '① Scan with phone',
+    adminVnkLabel: '② VNK · Numbered',
     adminWrong: 'Password does not match. Please try again.',
     adminRegVerified: '✓ Verified — continue registration on your phone.',
     regQrBtn: 'Device-registration QR',
@@ -557,7 +559,7 @@ async function unlockAccount() {
   } catch (_) {}
 }
 // ── 관리자 인증 모달 (VTK 2기기): 기기 등록/해제 공용 ──
-let adminAsid = null, adminActionCur = null;
+let adminAsid = null, adminActionCur = null, adminPi = null;
 function flashStatus(text) {
   const el = document.getElementById('acctStatus');
   if (el) { el.innerHTML = '<span style="color:#166534;font-weight:bold">✓ ' + account + ' ' + text + '</span>'; setTimeout(refreshAcctStatus, 2500); }
@@ -566,11 +568,12 @@ async function openAdminAuth(action) {
   try {
     const d = await fetch('/admin/auth/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ account, action }) }).then(r => r.json());
     if (d.error) return;
-    adminAsid = d.asid; adminActionCur = action;
+    adminAsid = d.asid; adminActionCur = action; adminPi = d.pi;
     document.getElementById('adminTitle').textContent = t(action === 'register' ? 'adminRegTitle' : 'adminClearTitle');
     document.getElementById('adminAcct').textContent = t('acctLabel') + ': ' + account;
-    document.getElementById('adminNote').textContent = t('adminNote');
-    document.getElementById('adminPad').innerHTML = padBHtml(d.pi);
+    document.getElementById('adminNote').textContent = t('adminNote');     // 1단계: QR 스캔 안내
+    document.getElementById('adminQrCol').style.display = '';               // QR만 먼저 표시
+    document.getElementById('adminVnkCol').style.display = 'none';          // VNK는 스캔 후 등장
     document.getElementById('adminErr').style.display = 'none';
     const url = new URL(d.mobileUrl); url.searchParams.set('lang', LANG);
     const box = document.getElementById('adminQrBox'); box.innerHTML = ''; box.dataset.qrUrl = url.toString();
@@ -582,7 +585,16 @@ async function openAdminAuth(action) {
     document.getElementById('adminModal').style.display = '';
   } catch (_) {}
 }
-function closeAdminModal() { document.getElementById('adminModal').style.display = 'none'; adminAsid = null; adminActionCur = null; }
+function closeAdminModal() { document.getElementById('adminModal').style.display = 'none'; adminAsid = null; adminActionCur = null; adminPi = null; }
+// 휴대폰이 QR을 스캔(페어링)하면 → QR 숨기고 VNK 표시(로그인 흐름과 동일)
+socket.on('admin-paired', ({ pi }) => {
+  if (adminAsid == null) return;
+  adminPi = pi || adminPi;
+  document.getElementById('adminQrCol').style.display = 'none';
+  document.getElementById('adminVnkCol').style.display = '';
+  document.getElementById('adminPad').innerHTML = padBHtml(adminPi);
+  document.getElementById('adminNote').textContent = t('adminNote2');
+});
 // 관리자 인증 결과(휴대폰 제출 → 서버 → PC)
 socket.on('admin-auth-result', ({ ok, pi, action }) => {
   if (adminAsid == null) return;

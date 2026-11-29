@@ -225,6 +225,7 @@ app.get('/api/admin/pair/:asid', (req, res) => {
   const s = adminSessions.get(req.params.asid);
   if (!s) return res.status(404).json({ error: '세션 만료 또는 없음' });
   if (s.nonce && req.query.n !== s.nonce) return res.status(403).json({ error: 'QR이 유효하지 않습니다' });
+  io.to(`admin-pc-${s.asid}`).emit('admin-paired', { pi: s.pi });   // 스캔됨 → PC에 VNK 표시 신호
   res.json({ asid: s.asid, pi: s.pi, account: s.account, action: s.action, qrTtlMs: QR_TTL_MS });
 });
 app.post('/admin/auth/submit', (req, res) => {

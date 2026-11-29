@@ -200,8 +200,8 @@ const I18N = {
     regDoneBody: '이제 PC의 QR을 스캔하여 인증할 수 있습니다.',
     regFail2: '✗ 등록 실패 — 다시 시도하세요',
     regGoScan: '카메라로 스캔',
-    lockedTitle: '계정이 잠겼습니다',
-    lockedBody: '비밀번호 3회 연속 불일치로 잠금되었습니다. PC 관리자 화면에서 잠금을 해제하세요.',
+    lockedTitle: '계정이 잠겼습니다. PC에서 잠금 해제 필요.',
+    lockedBody: '비밀번호 3회 연속 불일치로 잠금되었습니다.',
     accountLabel: '계정'
   },
   en: {
@@ -258,8 +258,8 @@ const I18N = {
     regDoneBody: 'You can now scan the PC QR to authenticate.',
     regFail2: '✗ Registration failed — please try again',
     regGoScan: 'Open camera to scan',
-    lockedTitle: 'Account locked',
-    lockedBody: 'Locked after 3 consecutive wrong passwords. Unlock it from the PC admin panel.',
+    lockedTitle: 'Account locked. Unlock required on PC.',
+    lockedBody: 'Locked after 3 consecutive wrong passwords.',
     accountLabel: 'Account'
   }
 };
@@ -514,9 +514,7 @@ function showLocked() {
   document.getElementById('content').innerHTML =
     `<div class="scan-guide deny"><div class="deny-icon">🔒</div><h2>${t('lockedTitle')}</h2>` +
     (account ? `<div class="acct-chip"><small>${t('accountLabel')}</small>${account}</div>` : '') +
-    `<p>${t('lockedBody')}</p>` +
-    `<button class="guide-btn" id="lockedScan">📷 ${t('regGoScan')}</button></div>`;
-  const sb = document.getElementById('lockedScan'); if (sb) sb.onclick = startCameraScan;   // 해제 후 다시 스캔 → 재인증
+    `<p>${t('lockedBody')}</p></div>`;
   setTimeout(fitToScreen, 0);
 }
 // 취소 → PC는 새 QR 재발급(서버가 pc-sid에 renew-session 중계), 휴대폰은 취소 안내

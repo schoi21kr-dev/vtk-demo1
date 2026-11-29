@@ -507,7 +507,7 @@ async function unlockAccount() {
     if (banner) {
       lastAuthSuccess = null; lastLocked = false; lastFailCount = null;
       banner.innerHTML = '<div class="result-banner success">✓ ' + account + ' ' + t('acctUnlocked') + '</div>';
-      setTimeout(() => { if (banner && banner.querySelector('.success')) banner.innerHTML = ''; }, 1000);
+      setTimeout(() => { if (banner && banner.querySelector('.success')) banner.innerHTML = ''; }, 3000);
     }
     // 이 세션의 휴대폰을 VIK 입력으로 자동 전환 + 타이머 1분 재시작(PC도)
     if (currentSid) { socket.emit('unlock-phone', { sid: currentSid }); startQrCountdown(currentQrTtlMs || 60000); }

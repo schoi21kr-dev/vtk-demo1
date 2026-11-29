@@ -107,6 +107,7 @@
   .admin-grp .mini-btn { padding: 8px 14px; font-size: 13px; border: none; border-radius: 8px; background: var(--navy); color: #fff; font-weight: bold; cursor: pointer; font-family: inherit; }
   .admin-grp .mini-btn.amber { background: var(--amber); color: var(--navy-dark); }
   .admin-grp .mini-btn.ghost { background: #EEF2F7; color: var(--navy); border: 1px solid #CBD5E1; }
+  .admin-grp .mini-btn:disabled { opacity: .4; cursor: default; }
   /* 모드 표시(읽기 전용) — 계정에 따라 자동 결정 */
   .mode-pill { padding: 7px 16px; border-radius: 999px; font-size: 13px; font-weight: bold; letter-spacing: .5px; }
   .mode-pill.demo { background: var(--amber-light); color: var(--amber-txt); border: 1px solid rgba(212,165,116,.5); }
@@ -447,6 +448,9 @@ function setModeBadge(mode) {
   currentMode = mode;
   const el = document.getElementById('modeIndicator');
   if (el) { el.className = 'mode-pill ' + mode; el.textContent = t(mode === 'security' ? 'modeSecurity' : 'modeDemo'); }
+  // 기기 등록은 보안 모드(manager)에서만 필요 → 체험 모드(demo-user)에선 비활성화
+  const rq = document.getElementById('regQrBtn');
+  if (rq) rq.disabled = (mode !== 'security');
 }
 // 선택된 계정에 맞는 모드를 서버에 동기화 후 새 세션 발급(startAfter=true면 최초 시작)
 async function syncAccountMode(startAfter) {

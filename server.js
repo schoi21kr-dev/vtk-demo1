@@ -186,8 +186,10 @@ function logEvent(type, account, extra) {
   if (authLog.length > 200) authLog.pop();
   io.emit('log-updated');
 }
-app.get('/api/log', (req, res) => res.json(authLog));
-app.post('/admin/log/clear', (req, res) => { authLog.length = 0; io.emit('log-updated'); res.json({ ok: true }); });
+// 로그 조회/삭제는 관리자 인증(verified view-log asid) 필수
+function adminLogOk(asid) { const s = adminSessions.get(asid); return s && s.verified && s.action === 'view-log'; }
+app.get('/api/log', (req, res) => { if (!adminLogOk(req.query.asid)) return res.status(403).json({ error: '관리자 인증 필요' }); res.json(authLog); });
+app.post('/admin/log/clear', (req, res) => { if (!adminLogOk(req.body.asid)) return res.status(403).json({ error: '관리자 인증 필요' }); authLog.length = 0; io.emit('log-updated'); res.json({ ok: true }); });
 
 app.get('/health', (req, res) => res.json({ status: 'ok', timestamp: Date.now() }));
 app.get('/hub', (req, res) => res.sendFile(path.join(__dirname, 'public', 'hub.html')));
@@ -224,7 +226,7 @@ app.get('/api/account/:id', (req, res) => {
 app.post('/admin/auth/start', (req, res) => {
   const account = (req.body.account || '').trim();
   const action = req.body.action;
-  if (!['clear-devices', 'register'].includes(action)) return res.status(400).json({ error: '잘못된 동작' });
+  if (!['clear-devices', 'register', 'view-log'].includes(action)) return res.status(400).json({ error: '잘못된 동작' });
   const a = getAccount(account, false);
   if (!a) return res.status(404).json({ error: '계정 없음' });
   const asid = generateSessionId();
@@ -267,8 +269,10 @@ app.post('/admin/auth/submit', (req, res) => {
     adminSessions.delete(asid);
     logEvent('device-removed', s.account, { removed: n });
     console.log(`[AdminAuth] clear-devices 승인 — ${s.account} (${n}개 해제)`);
-  } else {
+  } else if (s.action === 'register') {
     console.log(`[AdminAuth] register 승인 — ${s.account} (휴대폰 등록 진행)`);
+  } else {   // view-log: 인증만, 세션 유지(로그 조회/삭제에 asid 사용)
+    console.log(`[AdminAuth] view-log 승인 — ${s.account}`);
   }
   io.to(`admin-pc-${asid}`).emit('admin-auth-result', { ok: true, action: s.action, account: s.account });
   res.json({ ok: true, action: s.action, asid });

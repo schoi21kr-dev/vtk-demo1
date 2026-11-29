@@ -367,6 +367,7 @@ const I18N = {
     clearCancel: '취소',
     adminRegTitle: '기기 등록 — 관리자 인증',
     adminClearTitle: '기기 등록 해제 — 관리자 인증',
+    adminLogTitle: '로그인 로그 — 관리자 인증',
     adminNote: '아래 QR을 휴대폰으로 스캔하면 VNK가 나타납니다.',
     adminNote2: 'VNK에서 비밀번호 위치를 확인하고, 휴대폰에서 그 위치를 입력하세요.',
     adminQrLabel: '① 휴대폰으로 스캔',
@@ -455,6 +456,7 @@ const I18N = {
     clearCancel: 'Cancel',
     adminRegTitle: 'Register device — admin auth',
     adminClearTitle: 'Remove device(s) — admin auth',
+    adminLogTitle: 'Login log — admin auth',
     adminNote: 'Scan the QR below with your phone and the VNK will appear.',
     adminNote2: 'Find your password positions on the VNK, then enter them on your phone.',
     adminQrLabel: '① Scan with phone',
@@ -637,10 +639,13 @@ const LOG_META = {
   'device-removed': { cls: 'sys', key: 'lgDeviceRemoved' },
   'unlocked': { cls: 'sys', key: 'lgUnlocked' }
 };
-let logOpen = false;
+let logOpen = false, viewLogAsid = null;
 function openLogModal() { logOpen = true; document.getElementById('logModal').style.display = ''; loadLog(); }
-function closeLogModal() { logOpen = false; document.getElementById('logModal').style.display = 'none'; }
-async function loadLog() { try { renderLogList(await fetch('/api/log').then(r => r.json())); } catch (_) {} }
+function closeLogModal() { logOpen = false; viewLogAsid = null; document.getElementById('logModal').style.display = 'none'; }
+async function loadLog() {
+  if (!viewLogAsid) return;
+  try { const d = await fetch('/api/log?asid=' + encodeURIComponent(viewLogAsid)).then(r => r.json()); if (Array.isArray(d)) renderLogList(d); } catch (_) {}
+}
 function renderLogList(entries) {
   const box = document.getElementById('logList'); if (!box) return;
   if (!entries || !entries.length) { box.innerHTML = '<div class="lg-empty">' + t('logEmpty') + '</div>'; return; }
@@ -653,15 +658,17 @@ function renderLogList(entries) {
     return '<div class="lg-line ' + m.cls + '"><span class="t">[' + time + ']</span> ' + label + acc + '</div>';
   }).join('');
 }
-async function clearLog() { try { await fetch('/admin/log/clear', { method: 'POST' }); loadLog(); } catch (_) {} }
+async function clearLog() { if (!viewLogAsid) return; try { await fetch('/admin/log/clear', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ asid: viewLogAsid }) }); loadLog(); } catch (_) {} }
 socket.on('log-updated', () => { if (logOpen) loadLog(); });
-async function openAdminAuth(action) {
+async function openAdminAuth(action, authAccount) {
+  const acct = authAccount || account;   // view-log 등은 admin 계정 비밀번호로 인증
   try {
-    const d = await fetch('/admin/auth/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ account, action }) }).then(r => r.json());
+    const d = await fetch('/admin/auth/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ account: acct, action }) }).then(r => r.json());
     if (d.error) return;
     adminAsid = d.asid; adminActionCur = action; adminPi = d.pi; adminTtlMs = d.qrTtlMs || 60000;
-    document.getElementById('adminTitle').textContent = t(action === 'register' ? 'adminRegTitle' : 'adminClearTitle');
-    document.getElementById('adminAcct').textContent = t('acctLabel') + ': ' + account;
+    const titleKey = action === 'register' ? 'adminRegTitle' : (action === 'view-log' ? 'adminLogTitle' : 'adminClearTitle');
+    document.getElementById('adminTitle').textContent = t(titleKey);
+    document.getElementById('adminAcct').textContent = t('acctLabel') + ': ' + acct;
     document.getElementById('adminNote').textContent = t('adminNote');     // 1단계: QR 스캔 안내
     document.getElementById('adminQrCol').style.display = '';               // QR만 먼저 표시
     document.getElementById('adminVnkCol').style.display = 'none';          // VNK는 스캔 후 등장
@@ -696,6 +703,7 @@ socket.on('admin-auth-result', ({ ok, pi, action }) => {
     return;
   }
   if (action === 'clear-devices') { closeAdminModal(); flashStatus(t('devCleared')); refreshAcctStatus(); }
+  else if (action === 'view-log') { viewLogAsid = adminAsid; closeAdminModal(); openLogModal(); }   // 로그 조회: 인증됨 → 로그 창 열기
   else {   // 등록 인증됨 → VNK 숨김(비밀번호 위치 노출 방지) + 휴대폰 등록 안내
     stopAdminCountdown();
     document.getElementById('adminVnkCol').style.display = 'none';
@@ -1065,7 +1073,7 @@ document.getElementById('regQrBtn').onclick = () => openAdminAuth('register');
 document.getElementById('clearDevBtn').onclick = () => openAdminAuth('clear-devices');
 document.getElementById('adminCancel').onclick = closeAdminModal;
 document.getElementById('adminModal').addEventListener('click', e => { if (e.target.id === 'adminModal') closeAdminModal(); });
-document.getElementById('logMenuBtn').onclick = openLogModal;
+document.getElementById('logMenuBtn').onclick = () => openAdminAuth('view-log', 'admin');   // admin 비밀번호 인증 후 로그 조회
 document.getElementById('logClose').onclick = closeLogModal;
 document.getElementById('logClear').onclick = clearLog;
 document.getElementById('logModal').addEventListener('click', e => { if (e.target.id === 'logModal') closeLogModal(); });

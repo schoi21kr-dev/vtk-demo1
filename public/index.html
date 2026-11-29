@@ -470,13 +470,16 @@ async function refreshMode() {
   try { const d = await fetch('/api/mode').then(r => r.json()); setModeBadge(d.mode || 'demo'); } catch (_) {}
 }
 async function refreshAcctStatus() {
-  const el = document.getElementById('acctStatus'); if (!el) return;
+  const el = document.getElementById('acctStatus');
+  const ub = document.getElementById('unlockBtn');
+  if (!el) return;
   try {
     const d = await fetch('/api/account/' + encodeURIComponent(account)).then(r => r.json());
+    if (ub) ub.disabled = !d.locked;   // 잠금 해제는 잠긴 계정에서만 활성화
     if (!d.exists) { el.innerHTML = t('acctNone'); return; }
     const lock = d.locked ? ' · <span class="lk">' + t('acctLocked') + '</span>' : ' · ' + t('acctNormal');
     el.innerHTML = t('acctRegDevices') + ' ' + d.deviceCount + lock;
-  } catch (_) { el.textContent = ''; }
+  } catch (_) { el.textContent = ''; if (ub) ub.disabled = true; }
 }
 // 계정 선택(배지) → 해당 계정 모드로 자동 전환 + 새 세션(QR)로 전환
 function selectAccount(acct) {

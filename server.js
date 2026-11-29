@@ -1,15 +1,16 @@
 /**
- * VTK Multi-Device Demo 2 Server (Render 배포용)
- * PG502 표준화 검토 시연 — 데모 1의 기기 역할 교체판
+ * VTK Demo 1 Server (Render 배포용) — 사양서 v2: 등록 기기 인증(2요소) 적용
  *
  * 구성:
- *  - PC      : VNK (0~9 숫자표시) + QR. π를 받아 VNK를 렌더링(참조용).
- *  - 휴대폰  : VIK (무표시 좌표입력). 사용자가 좌표를 탭하여 제출.
- *  - 서버    : 휴대폰이 보낸 좌표열 C를 π로 역매핑하여 인증 판정.
+ *  - PC      : VNK (0~9 숫자표시) + QR + 관리(모드/잠금) 패널. 계정을 지정해 세션 시작.
+ *  - 휴대폰  : VIK (무표시 좌표입력) + 기기 등록(WebAuthn 패스키) + 스캔 후 기기 서명.
+ *  - 서버    : ① 기기 확인(등록 공개키로 서명 검증) + ② 비밀번호 확인(좌표→숫자→해시 비교).
+ *              두 관문을 독립 검증 — 둘 다 통과해야 승인.
  *
- * 보안 포인트(데모 1과 대칭):
- *  - 사용자의 입력 좌표는 휴대폰에서만 수집·전송됨 → PC는 클릭 위치를 알지 못함.
- *  - 비밀번호 평문은 통신에 흐르지 않고, 서버는 커밋먼트(해시)만 비교.
+ * 2요소 인증:
+ *  - 지식(비밀번호) + 소유(등록 기기). 보안 모드에서는 PC가 로그인한 계정에
+ *    등록된 패스키로 서명을 통과한 휴대폰만 VIK가 열림.
+ *  - 체험 모드: 기기 확인 없이 누구나 체험(기존 데모 1 동작). 비밀번호 관문은 유지.
  */
 
 const express = require('express');
@@ -17,6 +18,11 @@ const http = require('http');
 const { Server } = require('socket.io');
 const crypto = require('crypto');
 const path = require('path');
+const fs = require('fs');
+const {
+  generateRegistrationOptions, verifyRegistrationResponse,
+  generateAuthenticationOptions, verifyAuthenticationResponse
+} = require('@simplewebauthn/server');
 
 const app = express();
 const server = http.createServer(app);
@@ -24,11 +30,52 @@ const io = new Server(server, { cors: { origin: "*", methods: ["GET", "POST"] } 
 
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(express.json());
-app.set('trust proxy', true);   // Render 프록시 뒤에서 실제 클라이언트 IP 획득
+app.set('trust proxy', true);   // Render 프록시 뒤에서 실제 클라이언트 IP·프로토콜 획득
 
-// ===== QR 피싱(AiTM) 완화: 1회용 nonce + 짧은 TTL =====
 const QR_TTL_MS = 1 * 60 * 1000;   // QR 1회용 유효시간(1분)
+const DEMO_PASSWORD = '2468';      // 데모 기본 비밀번호(화면엔 **** 마스킹)
+const MAX_FAILS = 5;               // 연속 실패 잠금 임계값
 
+// ===== 영속 저장 (간단한 JSON 파일) =====
+// 모드·계정(비밀번호 커밋먼트·등록 공개키·실패횟수·잠금)을 저장.
+// ※ Render 재배포 시 파일이 초기화될 수 있음 — 영구 보존이 필요하면 외부 DB로 교체.
+const DATA_FILE = path.join(__dirname, 'data.json');
+let store = { mode: 'demo', accounts: {} };   // mode: 'demo' | 'security' | 'register-demo'
+function loadStore() {
+  try {
+    if (fs.existsSync(DATA_FILE)) {
+      const j = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
+      if (j && typeof j === 'object') { store.mode = j.mode || 'demo'; store.accounts = j.accounts || {}; }
+    }
+  } catch (e) { console.error('[Store] load 실패', e.message); }
+}
+let saveTimer = null;
+function saveStore() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try { fs.writeFileSync(DATA_FILE, JSON.stringify(store, null, 2)); }
+    catch (e) { console.error('[Store] save 실패', e.message); }
+  }, 150);
+}
+loadStore();
+
+// 계정 조회/생성 — 새 계정은 기본 비밀번호(2468)로 자동 생성
+function getAccount(id, createIfMissing) {
+  if (!id) return null;
+  let a = store.accounts[id];
+  if (!a && createIfMissing) {
+    const salt = generateSalt();
+    a = store.accounts[id] = { salt, commitment: sha256(DEMO_PASSWORD + salt), creds: [], failCount: 0, locked: false };
+    saveStore();
+    console.log(`[Account] 생성: ${id} (기본 비밀번호 설정)`);
+  }
+  return a || null;
+}
+const b64 = (u) => Buffer.from(u).toString('base64');
+const unb64 = (s) => new Uint8Array(Buffer.from(s, 'base64'));
+function rpInfo(req) { return { rpID: req.hostname, origin: `${req.protocol}://${req.get('host')}` }; }
+
+// ===== 접속 정보(기존 데모 1과 동일) =====
 function clientIpOf(req) {
   const xf = (req.headers['x-forwarded-for'] || '').split(',')[0].trim();
   return xf || (req.socket && req.socket.remoteAddress) || '';
@@ -51,14 +98,12 @@ function parseUA(ua) {
   else if (/Safari\//.test(ua)) br = 'Safari';
   return os + ' · ' + br;
 }
-// 한국 시·도 (ISO 3166-2:KR 지역코드 → 한국어 명칭). ip-api는 한국어(lang=ko) 미지원이므로 코드로 매핑.
 const KR_REGION = {
   '11': '서울특별시', '26': '부산광역시', '27': '대구광역시', '28': '인천광역시',
   '29': '광주광역시', '30': '대전광역시', '31': '울산광역시', '50': '세종특별자치시',
   '41': '경기도', '42': '강원특별자치도', '43': '충청북도', '44': '충청남도',
   '45': '전북특별자치도', '46': '전라남도', '47': '경상북도', '48': '경상남도', '49': '제주특별자치도'
 };
-// 접속 위치를 { ko, en } 두 언어로 반환 (시·군·구/우편번호까지 최대한 상세하게)
 function geoLookup(ip) {
   return new Promise((resolve) => {
     if (!ip || /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|::1|fc|fd|fe80)/.test(ip)) {
@@ -73,18 +118,15 @@ function geoLookup(ip) {
           try {
             const j = JSON.parse(data);
             if (j.status !== 'success') return resolve(unknown);
-            // 시·군·구/동/우편번호까지 최대한 상세하게 (ip-api는 시·군·구를 영문으로만 제공)
             const dedupe = (arr) => arr.filter(Boolean).filter((v, i, a) => a.indexOf(v) === i);
             const enBase = dedupe([j.district, j.city, j.regionName, j.country]).join(', ') || 'Unknown';
             const en = enBase + (j.zip ? ' (' + j.zip + ')' : '');
             let ko;
             if (j.countryCode === 'KR') {
               const sido = KR_REGION[j.region] || j.regionName || '';
-              const detail = dedupe([j.city, j.district]).filter(v => v !== j.regionName);   // 시·군·구/동(영문)
+              const detail = dedupe([j.city, j.district]).filter(v => v !== j.regionName);
               ko = ('대한민국' + (sido ? ' ' + sido : '') + (detail.length ? ' ' + detail.join(' ') : '')).trim() + (j.zip ? ' (' + j.zip + ')' : '');
-            } else {
-              ko = en;   // 한국 외 지역은 영문으로 표시
-            }
+            } else { ko = en; }
             resolve({ ko: ko || '알 수 없음', en });
           } catch (_) { resolve(unknown); }
         });
@@ -96,55 +138,93 @@ function geoLookup(ip) {
 }
 
 const sessions = new Map();
-const users = new Map();
-const hubReady = new Map();              // hubId → { mobileUrl, at } : hub-go 재전달용(휴대폰 재접속 대비)
-const HUB_READY_TTL_MS = 2 * 60 * 1000;  // 준비 상태 보관 시간(2분)
+const pendingReg = new Map();            // account → { challenge, at } : 기기 등록 챌린지 보관
+const hubReady = new Map();
+const HUB_READY_TTL_MS = 2 * 60 * 1000;
 setInterval(() => { const now = Date.now(); for (const [k, v] of hubReady) { if (now - v.at > HUB_READY_TTL_MS) hubReady.delete(k); } }, 60 * 1000);
+setInterval(() => { const now = Date.now(); for (const [k, v] of pendingReg) { if (now - v.at > 5 * 60 * 1000) pendingReg.delete(k); } }, 60 * 1000);
 
 function generateSessionId() { return crypto.randomBytes(8).toString('hex'); }
 function generatePi() {
   const arr = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = crypto.randomInt(0, i + 1);
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
+  for (let i = arr.length - 1; i > 0; i--) { const j = crypto.randomInt(0, i + 1);[arr[i], arr[j]] = [arr[j], arr[i]]; }
   return arr;
 }
 function generateSalt() { return crypto.randomBytes(16).toString('hex'); }
 function sha256(text) { return crypto.createHash('sha256').update(text).digest('hex'); }
 
-app.get('/health', (req, res) => res.json({ status: 'ok', timestamp: Date.now() }));
+// PC 로그: 종류를 구분해 기록 (미등록 기기 거절 / 비밀번호 불일치 / 잠금 / 성공 등)
+function pcLog(sid, kind, extra) { if (sid) io.to(`pc-${sid}`).emit('pc-log', { kind, extra: extra || null, at: Date.now() }); }
 
-// 허브(런처) 화면 / 휴대폰 스캔 화면 (기존 '/'·'/m.html' 흐름은 그대로)
+app.get('/health', (req, res) => res.json({ status: 'ok', timestamp: Date.now() }));
 app.get('/hub', (req, res) => res.sendFile(path.join(__dirname, 'public', 'hub.html')));
 app.get('/scan', (req, res) => res.sendFile(path.join(__dirname, 'public', 'scan.html')));
+app.get('/register', (req, res) => res.sendFile(path.join(__dirname, 'public', 'm.html')));   // 기기 등록도 m.html에서 처리(?reg=1)
 
-// 사용자 등록 (시연용)
-app.post('/register', (req, res) => {
-  const { userId, password, sid } = req.body;
-  if (!userId || !/^\d{4,8}$/.test(password)) {
-    return res.status(400).json({ error: '잘못된 입력' });
-  }
-  const salt = generateSalt();
-  const commitment = sha256(password + salt);
-  users.set(userId, { salt, commitment, password });
-  console.log(`[Register] ${userId} commitment=${commitment.substring(0, 12)}...`);
-  // 휴대폰에서 등록한 경우: 세션의 사용자와 연결하고 PC에 알림
-  if (sid && sessions.has(sid)) {
-    const session = sessions.get(sid);
-    session.userId = userId;
-    io.to(`pc-${sid}`).emit('user-registered', { userId });
-  }
+// ===== 모드 / 관리 =====
+app.get('/api/mode', (req, res) => res.json({ mode: store.mode }));
+app.post('/admin/mode', (req, res) => {
+  const { mode } = req.body;
+  if (!['demo', 'security', 'register-demo'].includes(mode)) return res.status(400).json({ error: '잘못된 모드' });
+  store.mode = mode; saveStore();
+  io.emit('mode-changed', { mode });   // 모든 화면에 모드 변경 통지
+  console.log(`[Mode] → ${mode}`);
+  res.json({ ok: true, mode });
+});
+app.post('/admin/unlock', (req, res) => {
+  const a = getAccount(req.body.account, false);
+  if (!a) return res.status(404).json({ error: '계정 없음' });
+  a.failCount = 0; a.locked = false; saveStore();
+  console.log(`[Unlock] ${req.body.account}`);
   res.json({ ok: true });
 });
+// 계정 상태(등록 기기 수·잠금 등) 조회 — PC 관리 패널용
+app.get('/api/account/:id', (req, res) => {
+  const a = store.accounts[req.params.id];
+  res.json(a ? { exists: true, deviceCount: a.creds.length, locked: a.locked, failCount: a.failCount } : { exists: false });
+});
 
-// PC가 인증 세션 시작 — PC는 VNK(숫자)를 그려야 하므로 π를 수신
+// ===== ① 기기 등록 (WebAuthn 패스키) =====
+app.get('/webauthn/register/options', async (req, res) => {
+  const account = (req.query.account || '').trim();
+  if (!account) return res.status(400).json({ error: '계정 필요' });
+  const a = getAccount(account, true);
+  const { rpID } = rpInfo(req);
+  const opts = await generateRegistrationOptions({
+    rpName: 'VTK Demo 1', rpID,
+    userName: account, userID: new TextEncoder().encode(account),
+    attestationType: 'none',
+    authenticatorSelection: { residentKey: 'preferred', userVerification: 'preferred' },
+    excludeCredentials: a.creds.map(c => ({ id: c.id })),
+  });
+  pendingReg.set(account, { challenge: opts.challenge, at: Date.now() });
+  res.json(opts);
+});
+app.post('/webauthn/register/verify', async (req, res) => {
+  const { account, resp } = req.body;
+  const pend = pendingReg.get(account);
+  const a = getAccount(account, true);
+  if (!pend) return res.json({ ok: false, error: '등록 세션 만료' });
+  const { rpID, origin } = rpInfo(req);
+  try {
+    const v = await verifyRegistrationResponse({
+      response: resp, expectedChallenge: pend.challenge, expectedOrigin: origin, expectedRPID: rpID, requireUserVerification: false
+    });
+    if (!v.verified || !v.registrationInfo) return res.json({ ok: false, error: '등록 검증 실패' });
+    const c = v.registrationInfo.credential;
+    if (!a.creds.find(x => x.id === c.id)) a.creds.push({ id: c.id, publicKey: b64(c.publicKey), counter: c.counter || 0 });
+    pendingReg.delete(account); saveStore();
+    console.log(`[Register-Device] ${account} 등록 기기 수=${a.creds.length}`);
+    res.json({ ok: true, deviceCount: a.creds.length });
+  } catch (e) { console.error('[Register-Device] 오류', e.message); res.json({ ok: false, error: e.message }); }
+});
+
+// PC가 인증 세션 시작 — 계정(account) 지정. 현재 모드에 따라 기기 확인 필요 여부 결정.
 app.post('/auth/start', (req, res) => {
-  const { userId } = req.body;
-  if (!userId) {
-    return res.status(400).json({ error: '사용자 ID 필요' });
-  }
-  // 등록 전에도 세션(π·QR)을 만들 수 있게 함 (화면 로드 시 QR 자동 표시용)
+  const account = (req.body.userId || req.body.account || '').trim();
+  if (!account) return res.status(400).json({ error: '계정 필요' });
+  getAccount(account, true);   // 없으면 기본 비밀번호로 생성
+  const requireDevice = (store.mode === 'security' || store.mode === 'register-demo');
   const sid = generateSessionId();
   const pi = generatePi();
   const nonce = crypto.randomBytes(8).toString('hex');
@@ -152,48 +232,31 @@ app.post('/auth/start', (req, res) => {
   const accessInfo = { location: { ko: '조회 중…', en: 'Checking…' }, device: parseUA(req.headers['user-agent']), requestTimeMs: now };
   const geoPromise = geoLookup(clientIpOf(req)).then(loc => { accessInfo.location = loc; return loc; });
   sessions.set(sid, {
-    sid, pi, userId,
-    mobileConnected: false,
-    status: 'waiting_for_mobile',
-    createdAt: now,
-    nonce, qrExpiresAt: now + QR_TTL_MS, qrUsed: false,
-    accessInfo, geoPromise
+    sid, account, pi, requireDevice, deviceVerified: false, authChallenge: null,
+    mobileConnected: false, status: 'waiting_for_mobile', createdAt: now,
+    nonce, qrExpiresAt: now + QR_TTL_MS, qrUsed: false, accessInfo, geoPromise
   });
-  const user = users.get(userId);
-  console.log(`[AuthStart] session=${sid} userId=${userId}`);
+  console.log(`[AuthStart] session=${sid} account=${account} mode=${store.mode} requireDevice=${requireDevice}`);
   const baseUrl = `${req.protocol}://${req.get('host')}`;
-  // PC(VNK)에 π와 (등록된 경우) 비밀번호(강조 표시용) 전달. Channel ①: Server → PC
   res.json({
-    sid,
-    n: 4,
-    pi,
-    password: user ? user.password : null, // 시연용: 강조 표시(토글)용
+    sid, n: 4, pi, account, mode: store.mode, requireDevice,
     qrTtlMs: QR_TTL_MS,
     mobileUrl: `${baseUrl}/m.html?s=${sid}&n=${nonce}`
   });
 });
 
-// 세션이 아직 서버에 존재하는지 확인 (PC 재연결 시 QR 재발급 판단용)
-app.get('/api/session-exists/:sid', (req, res) => {
-  res.json({ exists: sessions.has(req.params.sid) });
-});
+app.get('/api/session-exists/:sid', (req, res) => res.json({ exists: sessions.has(req.params.sid) }));
 
-// 휴대폰(VIK) 페어링
-// 무표시 입력 패드가 기본이나, 발표자 보조용 "위치 강조"를 휴대폰에서 계산할 수 있도록
-// π와 비밀번호(위치 산출용)를 함께 전달한다.
-//   ※ 강조는 순수 표시용이며, 실제 인증 전송은 좌표 C만 사용(기존과 동일).
+// 휴대폰 페어링 — 세션의 계정·모드·기기확인 필요 여부를 함께 전달
 app.get('/api/pair/:sid', async (req, res) => {
   const { sid } = req.params;
   const session = sessions.get(sid);
   if (!session) return res.status(404).json({ error: '세션 만료 또는 없음' });
-  // 1회용 QR 검증: nonce 일치 + 미사용 (시간 만료는 입력 단계 타이머로 이전 — QR 대기 중엔 만료 안 함)
   if (session.nonce && req.query.n !== session.nonce) return res.status(403).json({ error: 'QR이 유효하지 않습니다' });
   if (session.qrUsed) return res.status(409).json({ error: '이미 사용된 QR입니다' });
-  // 1회용 소비는 '확인'(confirm-login) 시점으로 이동 — 페이지 중복 로드(프리페치·인앱브라우저·새로고침)에도 페어링 견고
   session.mobileConnected = true;
   session.status = 'waiting_for_mobile_input';
 
-  // 위치 조회를 기다리지 않고 화면을 먼저 띄운다(지연 제거). 조회가 끝나면 양쪽에 위치만 갱신 전송.
   if (!session.geoEmitBound) {
     session.geoEmitBound = true;
     session.geoPromise.then(loc => {
@@ -201,79 +264,113 @@ app.get('/api/pair/:sid', async (req, res) => {
       io.to(`pc-${sid}`).emit('location-update', { location: loc });
     }).catch(() => {});
   }
-
-  // PC(디스플레이)에도 휴대폰과 동일한 로그인 요청 정보 전달 — 허브 '연결됨' 화면에서 미러 표시
   io.to(`pc-${sid}`).emit('mobile-info', { accessInfo: session.accessInfo });
+  console.log(`[Pair] session=${sid} account=${session.account} 스캔(기기확인 필요=${session.requireDevice})`);
 
-  console.log(`[Pair] session=${sid} 휴대폰(VIK) 스캔(확인 대기)`);
-
-  const user = users.get(session.userId);
-  // Channel ②: Server → Mobile (격자 형상 + 강조용 π·비밀번호 + 접속정보). mobile-paired는 '확인' 후 발생
   res.json({
-    sid,
-    n: 4,
-    pi: session.pi,                 // 강조 위치 계산용
-    password: user ? user.password : null, // 시연용: 위치 강조(토글)용
-    accessInfo: session.accessInfo,         // { location, device, requestTimeMs }
-    qrTtlMs: QR_TTL_MS                       // '확인' 후 입력 단계에서 시작할 만료 TTL
+    sid, n: 4, pi: session.pi,
+    account: session.account, requireDevice: session.requireDevice,
+    accessInfo: session.accessInfo, qrTtlMs: QR_TTL_MS
   });
 });
 
-// 휴대폰(VIK)이 좌표 시퀀스 C 제출
+// ===== ① 기기 확인 (스캔 후 서명) — 보안 모드에서만 =====
+app.get('/webauthn/auth/options', async (req, res) => {
+  const session = sessions.get(req.query.sid);
+  if (!session) return res.status(404).json({ error: '세션 없음' });
+  const a = getAccount(session.account, false);
+  const { rpID } = rpInfo(req);
+  const opts = await generateAuthenticationOptions({
+    rpID,
+    allowCredentials: (a ? a.creds : []).map(c => ({ id: c.id })),
+    userVerification: 'preferred'
+  });
+  session.authChallenge = opts.challenge;
+  res.json(opts);
+});
+app.post('/webauthn/auth/verify', async (req, res) => {
+  const { sid, resp } = req.body;
+  const session = sessions.get(sid);
+  if (!session) return res.status(404).json({ error: '세션 없음' });
+  const a = getAccount(session.account, false);
+  const cred = a && a.creds.find(c => c.id === resp.id);
+  if (!cred) {
+    // 이 계정에 등록되지 않은 기기 → 거절
+    pcLog(sid, 'device-rejected', { account: session.account });
+    console.log(`[DeviceCheck] session=${sid} account=${session.account} → 미등록 기기 거절`);
+    return res.json({ ok: false, reason: 'unregistered' });
+  }
+  const { rpID, origin } = rpInfo(req);
+  try {
+    const v = await verifyAuthenticationResponse({
+      response: resp, expectedChallenge: session.authChallenge, expectedOrigin: origin, expectedRPID: rpID,
+      credential: { id: cred.id, publicKey: unb64(cred.publicKey), counter: cred.counter },
+      requireUserVerification: false
+    });
+    if (!v.verified) { pcLog(sid, 'device-rejected', { account: session.account }); return res.json({ ok: false, reason: 'verify-failed' }); }
+    cred.counter = v.authenticationInfo.newCounter; saveStore();
+    session.deviceVerified = true;
+    pcLog(sid, 'device-ok', { account: session.account });
+    console.log(`[DeviceCheck] session=${sid} account=${session.account} → 기기 확인 통과`);
+    res.json({ ok: true });
+  } catch (e) {
+    pcLog(sid, 'device-rejected', { account: session.account });
+    console.error('[DeviceCheck] 오류', e.message);
+    res.json({ ok: false, reason: 'error' });
+  }
+});
+
+// 휴대폰(VIK)이 좌표 시퀀스 C 제출 — ② 비밀번호 관문(계정 커밋먼트 비교). 비밀번호 평문은 휴대폰이 모름.
 app.post('/auth/submit', (req, res) => {
   const { sid, cSequence } = req.body;
   const session = sessions.get(sid);
   if (!session) return res.status(404).json({ error: '세션 만료 또는 없음' });
+  const a = getAccount(session.account, true);
 
-  console.log(`[Submit] session=${sid} C=[${cSequence.join(',')}]`);
-
-  // 인증 성공 후에는 π가 폐기된 상태 → 새 VNK를 받아야 재인증 가능
-  if (!session.pi) {
-    return res.json({ ok: false, reasonCode: 'stale', reason: '이전 인증이 끝난 VNK입니다 — [VNK 재배치]를 눌러 주세요' });
-  }
+  // 잠금 상태
+  if (a.locked) { io.to(`pc-${sid}`).emit('auth-result', { success: false, locked: true }); io.to(`mobile-${sid}`).emit('auth-result', { success: false, locked: true }); pcLog(sid, 'locked', { account: session.account }); return res.json({ ok: false, reasonCode: 'locked' }); }
+  // 보안 모드인데 기기 확인 안 됨 → 거절(이론상 UI가 막지만 서버에서도 강제)
+  if (session.requireDevice && !session.deviceVerified) { pcLog(sid, 'device-rejected', { account: session.account }); return res.json({ ok: false, reasonCode: 'device-unverified' }); }
+  if (!session.pi) return res.json({ ok: false, reasonCode: 'stale', reason: '이전 인증이 끝난 VNK입니다' });
 
   const numericIndices = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10];
   const cellLayout = new Array(12).fill(null);
-  for (let digit = 0; digit < 10; digit++) {
-    cellLayout[numericIndices[session.pi[digit]]] = digit;
-  }
+  for (let digit = 0; digit < 10; digit++) cellLayout[numericIndices[session.pi[digit]]] = digit;
   const computedDigits = cSequence.map(cellIdx => cellLayout[cellIdx]);
-  if (computedDigits.includes(null) || computedDigits.includes(undefined)) {
-    return res.json({ ok: false, reasonCode: 'badCoord', reason: '잘못된 좌표' });
-  }
+  if (computedDigits.includes(null) || computedDigits.includes(undefined)) return res.json({ ok: false, reasonCode: 'badCoord', reason: '잘못된 좌표' });
   const enteredPassword = computedDigits.join('');
-  const user = users.get(session.userId);
-  if (!user) {
-    return res.json({ ok: false, reasonCode: 'unregistered', reason: '미등록 — 먼저 등록 및 인증을 진행하세요' });
-  }
-  const computedCommitment = sha256(enteredPassword + user.salt);
-  const success = computedCommitment === user.commitment;
+  const success = sha256(enteredPassword + a.salt) === a.commitment;
+  console.log(`[Submit] session=${sid} account=${session.account} success=${success}`);
 
-  console.log(`[Submit] D'=${enteredPassword} success=${success}`);
-
-  // 결과를 PC·휴대폰 양쪽에 통보
-  io.to(`pc-${sid}`).emit('auth-result', { success });
-  io.to(`mobile-${sid}`).emit('auth-result', { success });
-
-  // 성공 시: 사용한 π는 즉시 폐기하고 새 π로 자동 재배치 → 재인증 가능 상태 유지
   if (success) {
-    session.pi = generatePi();
-    console.log(`[Submit] 인증 성공 → 새 π 자동 재배치`);
+    a.failCount = 0; saveStore();
+    session.pi = generatePi();   // 성공 → 새 π
+    io.to(`pc-${sid}`).emit('auth-result', { success: true });
+    io.to(`mobile-${sid}`).emit('auth-result', { success: true });
     io.to(`pc-${sid}`).emit('pi-updated', { pi: session.pi, auto: true });
     io.to(`mobile-${sid}`).emit('pi-updated', { pi: session.pi, auto: true });
+    pcLog(sid, 'success', { account: session.account });
+    session.status = 'success';
+    return res.json({ ok: true, message: '인증 성공' });
   }
-  session.status = success ? 'success' : 'failure';
-
-  res.json({ ok: success, computedPassword: enteredPassword, message: success ? '인증 성공' : '인증 실패' });
+  // 실패 → 실패횟수 +1, 시도마다 π 재생성(경우의 수 적은 PIN 보호), 5회 시 잠금
+  a.failCount = (a.failCount || 0) + 1;
+  const locked = a.failCount >= MAX_FAILS;
+  if (locked) a.locked = true;
+  saveStore();
+  session.pi = generatePi();
+  io.to(`pc-${sid}`).emit('auth-result', { success: false, locked, failCount: a.failCount });
+  io.to(`mobile-${sid}`).emit('auth-result', { success: false, locked, failCount: a.failCount });
+  io.to(`pc-${sid}`).emit('pi-updated', { pi: session.pi, auto: true });     // 재배치된 VNK로 갱신
+  io.to(`mobile-${sid}`).emit('pi-updated', { pi: session.pi, auto: true });
+  pcLog(sid, locked ? 'locked' : 'password-mismatch', { account: session.account, failCount: a.failCount });
+  session.status = 'failure';
+  res.json({ ok: false, reasonCode: locked ? 'locked' : 'mismatch', failCount: a.failCount, locked });
 });
 
 io.on('connection', (socket) => {
   socket.on('join-pc', ({ sid }) => { socket.join(`pc-${sid}`); if (sid) socket.data.pcSid = sid; if (sid && sessions.has(sid)) sessions.get(sid).createdAt = Date.now(); console.log(`[Socket] PC joined ${sid}`); });
   socket.on('join-mobile', ({ sid }) => { socket.join(`mobile-${sid}`); console.log(`[Socket] Mobile joined ${sid}`); });
-  // 허브(디스플레이) ↔ 스캔(휴대폰) 페어링
-  //  1) 휴대폰이 허브 QR 스캔 → hub-scanned → 디스플레이를 데모(/?h=)로 전환
-  //  2) 디스플레이(데모)가 세션 생성 후 hub-session-ready(mobileUrl) 전송 → 휴대폰을 바로 인증 화면으로 이동(hub-go)
-  // hub-go 재전달: PC 세션 준비 상태를 잠시 기억했다가, 휴대폰이 (끊겼다) 재접속해 허브 방에 들어오면 즉시 다시 보낸다
   const sendPendingHubGo = (hubId) => {
     const p = hubReady.get(hubId);
     if (!p) return;
@@ -283,70 +380,34 @@ io.on('connection', (socket) => {
   socket.on('join-hub', ({ hubId }) => { if (hubId) { socket.join(`hub-${hubId}`); sendPendingHubGo(hubId); } });
   socket.on('hub-scanned', ({ hubId }) => { if (hubId) { socket.join(`hub-${hubId}`); io.to(`hub-${hubId}`).emit('hub-paired'); sendPendingHubGo(hubId); console.log(`[Hub] 휴대폰 스캔 → 디스플레이(${hubId}) 데모 전환`); } });
   socket.on('hub-session-ready', ({ hubId, mobileUrl }) => { if (hubId && mobileUrl) { hubReady.set(hubId, { mobileUrl, at: Date.now() }); io.to(`hub-${hubId}`).emit('hub-go', { mobileUrl }); console.log(`[Hub] 디스플레이 세션 준비 → 휴대폰(${hubId}) 인증 화면 이동`); } });
-  // 홈(집) 버튼: 눌린 기기가 요청 → 같은 세션의 PC는 허브 화면으로, 휴대폰은 카메라(재스캔)로 전환
-  // 홈(집) 버튼: 데모 재시작 — PC가 새 세션을 만들어 '휴대폰 연결됨' 표시 후, 기존 휴대폰을 새 세션 승인(로그인 요청)화면으로 보냄
-  // 홈(집) 버튼: 첫 화면으로 — PC는 허브 런처(/hub), 휴대폰은 '카메라로 스캔' 안내 화면으로
   socket.on('home-hub', ({ sid }) => { if (sid) { io.to(`pc-${sid}`).emit('pc-to-hub'); io.to(`mobile-${sid}`).emit('mobile-to-scan'); console.log(`[Home] 홈 → PC(${sid}) 허브 첫화면 + 휴대폰 스캔 안내`); } });
-  // 휴대폰 '확인'(로그인 승인) → PC를 입력 화면으로 전환 (확인 후에만 전환)
   socket.on('confirm-login', ({ sid }) => { if (sid) { const s = sessions.get(sid); if (s) s.qrUsed = true; io.to(`pc-${sid}`).emit('mobile-paired'); } });
-  // 휴대폰 '취소' → PC에 새 QR 재발급 신호
   socket.on('cancel-login', ({ sid }) => { if (sid) io.to(`pc-${sid}`).emit('renew-session'); });
-  // 휴대폰 '새 세션(QR 재발급)' 요청 → 해당 세션의 PC에 재발급 신호
-  socket.on('request-new-session', ({ sid }) => {
-    if (sid) {
-      io.to(`pc-${sid}`).emit('renew-session');
-      console.log(`[Socket] 휴대폰 새 세션 요청 → PC(${sid})에 renew-session`);
-    }
-  });
-  // PC 세션 keepalive → 열려 있는 세션이 만료되지 않도록 createdAt 갱신
-  socket.on('session-keepalive', ({ sid }) => {
-    if (sid && sessions.has(sid)) sessions.get(sid).createdAt = Date.now();
-  });
-  // 휴대폰(VIK) 첫 입력 → 해당 세션의 PC에 전달 (PC 자동 복귀 타이머 해제용)
-  socket.on('mobile-input', ({ sid }) => {
-    if (sid) io.to(`pc-${sid}`).emit('mobile-input');
-  });
-  // PC 자동 복귀(1분 무입력) → 기존 세션의 휴대폰에 '세션 종료, 재스캔' 안내 전달
-  socket.on('session-expired', ({ sid }) => {
-    if (sid) io.to(`mobile-${sid}`).emit('session-expired');
-  });
-  // KO/EN 언어 전환 → 같은 세션의 PC·휴대폰 양쪽에 전달 (어느 쪽에서 눌러도 동시 전환)
-  socket.on('set-lang', ({ sid, lang }) => {
-    if (sid && (lang === 'ko' || lang === 'en')) {
-      io.to(`pc-${sid}`).emit('set-lang', { lang });
-      io.to(`mobile-${sid}`).emit('set-lang', { lang });
-    }
-  });
-  // PC 연결 종료(새로고침·창 닫기·네트워크 종료) → 2초 후에도 PC가 그 세션으로 복귀하지 않으면
-  // 해당 세션의 휴대폰을 '세션 종료 → 카메라(재스캔)' 모드로 전환 (일시적 끊김에는 반응하지 않음)
+  socket.on('request-new-session', ({ sid }) => { if (sid) { io.to(`pc-${sid}`).emit('renew-session'); } });
+  socket.on('session-keepalive', ({ sid }) => { if (sid && sessions.has(sid)) sessions.get(sid).createdAt = Date.now(); });
+  socket.on('mobile-input', ({ sid }) => { if (sid) io.to(`pc-${sid}`).emit('mobile-input'); });
+  socket.on('session-expired', ({ sid }) => { if (sid) io.to(`mobile-${sid}`).emit('session-expired'); });
+  socket.on('set-lang', ({ sid, lang }) => { if (sid && (lang === 'ko' || lang === 'en')) { io.to(`pc-${sid}`).emit('set-lang', { lang }); io.to(`mobile-${sid}`).emit('set-lang', { lang }); } });
   socket.on('disconnect', () => {
     const psid = socket.data && socket.data.pcSid;
     if (!psid) return;
     setTimeout(() => {
       const room = io.sockets.adapter.rooms.get(`pc-${psid}`);
-      if (!room || room.size === 0) {
-        io.to(`mobile-${psid}`).emit('session-expired');
-        console.log(`[Socket] PC 연결 종료 → 휴대폰(${psid}) 재스캔(카메라) 전환`);
-      }
+      if (!room || room.size === 0) { io.to(`mobile-${psid}`).emit('session-expired'); console.log(`[Socket] PC 연결 종료 → 휴대폰(${psid}) 재스캔 전환`); }
     }, 2000);
   });
 });
 
 setInterval(() => {
   const now = Date.now();
-  for (const [sid, session] of sessions.entries()) {
-    if (now - session.createdAt > 12 * 60 * 60 * 1000) {
-      sessions.delete(sid);
-      console.log(`[Cleanup] 세션 만료: ${sid}`);
-    }
-  }
+  for (const [sid, session] of sessions.entries()) { if (now - session.createdAt > 12 * 60 * 60 * 1000) sessions.delete(sid); }
 }, 5 * 60 * 1000);
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
   console.log(`\n╔═══════════════════════════════════════════╗`);
-  console.log(`║  VTK Multi-Device Demo 2 Server           ║`);
-  console.log(`║  PC=VNK(숫자) / 휴대폰=VIK(무표시) ║`);
+  console.log(`║  VTK Demo 1 Server — 등록 기기 인증(2요소)  ║`);
+  console.log(`║  PC=VNK(숫자) / 휴대폰=VIK(무표시)+패스키   ║`);
   console.log(`╚═══════════════════════════════════════════╝`);
-  console.log(`Port: ${PORT}`);
+  console.log(`Mode: ${store.mode} · Port: ${PORT}`);
 });

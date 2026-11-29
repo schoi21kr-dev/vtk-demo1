@@ -98,6 +98,40 @@
   .log-line.info { color: #93C5FD; }
   .log-line.system { color: #C4B5FD; }
   .log-line.warning { color: #FCD34D; }
+  /* 관리 바 (모드/계정/잠금) */
+  .admin-bar { max-width: 1180px; margin: 0 auto 14px; background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 12px 18px; display: flex; flex-wrap: wrap; gap: 20px 28px; align-items: center; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+  .admin-grp { display: flex; align-items: center; gap: 8px; }
+  .admin-grp > label { font-size: 13px; font-weight: bold; color: var(--text-mid); }
+  .admin-grp input, .admin-grp select { padding: 8px 12px; border: 1px solid #CBD5E1; border-radius: 8px; font-size: 14px; font-family: inherit; }
+  .admin-grp input { width: 130px; font-family: 'Consolas', monospace; }
+  .admin-grp .mini-btn { padding: 8px 14px; font-size: 13px; border: none; border-radius: 8px; background: var(--navy); color: #fff; font-weight: bold; cursor: pointer; font-family: inherit; }
+  .admin-grp .mini-btn.amber { background: var(--amber); color: var(--navy-dark); }
+  .admin-grp .mini-btn.ghost { background: #EEF2F7; color: var(--navy); border: 1px solid #CBD5E1; }
+  .mode-badge { padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: bold; letter-spacing: .5px; }
+  .mode-badge.demo { background: var(--amber-light); color: var(--amber-txt); border: 1px solid rgba(212,165,116,.5); }
+  .mode-badge.security { background: #E0ECFB; color: var(--blue-dark); border: 1px solid #A9CCEC; }
+  .mode-badge.register-demo { background: #EDE9FE; color: #5B21B6; border: 1px solid #C4B5FD; }
+  .acct-status { font-size: 12.5px; color: var(--text-muted); font-family: 'Consolas', monospace; }
+  .acct-status .lk { color: var(--red); font-weight: bold; }
+  /* 인증 이벤트 로그 */
+  .event-panel { max-width: 1180px; margin: 16px auto 0; background: var(--navy-dark); border-radius: 12px; padding: 16px 20px; }
+  .event-title { color: var(--amber-bright); font-size: 13px; font-weight: bold; letter-spacing: 1px; margin-bottom: 10px; font-family: 'Consolas', monospace; }
+  .event-box { font-family: 'Consolas', monospace; font-size: 13px; line-height: 1.95; max-height: 190px; overflow-y: auto; }
+  .ev-line { color: #CBD5E1; }
+  .ev-line .t { color: #64748B; }
+  .ev-line .acct { color: #93C5FD; }
+  .ev-line.reject { color: #FCA5A5; }
+  .ev-line.lock { color: #FCA5A5; font-weight: bold; }
+  .ev-line.deviceok { color: #93C5FD; }
+  .ev-line.mismatch { color: #FCD34D; }
+  .ev-line.ok { color: #86EFAC; font-weight: bold; }
+  .ev-line.sys { color: #C4B5FD; }
+  /* 기기 등록 QR 모달 */
+  .modal-mask { position: fixed; inset: 0; background: rgba(15,24,56,0.55); display: flex; align-items: center; justify-content: center; z-index: 50; }
+  .modal-card { background: #fff; border-radius: 16px; padding: 24px 26px; text-align: center; max-width: 92vw; }
+  .modal-card h3 { color: var(--navy); font-size: 17px; margin-bottom: 14px; }
+  .modal-card .acct-chip { display: inline-block; margin-bottom: 12px; background: rgba(30,39,97,0.08); color: var(--navy); border: 1px solid #C7CEDE; border-radius: 10px; padding: 6px 14px; font-size: 14px; font-weight: bold; }
+  .modal-card .close-btn { margin-top: 16px; padding: 10px 22px; border: none; border-radius: 8px; background: var(--navy); color: #fff; font-weight: bold; cursor: pointer; font-family: inherit; }
   @media (max-width: 720px) { .main-grid { grid-template-columns: 1fr; } }
   /* 휴대폰 세로: 헤더·여백 축소 */
   @media (max-width: 600px) {
@@ -139,6 +173,29 @@
     </div>
   </div>
 
+  <!-- 관리: 계정 지정 · 모드 전환(체험/보안/등록체험) · 잠금 해제 · 기기 등록 QR -->
+  <div class="admin-bar">
+    <div class="admin-grp">
+      <label data-i18n="acctLabel">계정</label>
+      <input id="acctInput" value="demo-user" spellcheck="false" autocomplete="off">
+      <button class="mini-btn ghost" id="acctApply" data-i18n="acctApply">적용</button>
+      <span class="acct-status" id="acctStatus"></span>
+    </div>
+    <div class="admin-grp">
+      <label data-i18n="modeLabel">모드</label>
+      <select id="modeSel">
+        <option value="demo" data-i18n="modeDemo">체험</option>
+        <option value="security" data-i18n="modeSecurity">보안</option>
+        <option value="register-demo" data-i18n="modeRegister">등록 체험</option>
+      </select>
+      <span class="mode-badge demo" id="modeBadge">체험</span>
+    </div>
+    <div class="admin-grp">
+      <button class="mini-btn amber" id="regQrBtn" data-i18n="regQrBtn">기기 등록 QR</button>
+      <button class="mini-btn ghost" id="unlockBtn" data-i18n="unlockBtn">잠금 해제</button>
+    </div>
+  </div>
+
   <!-- 스캔 전: QR 코드 창만 표시 / 스캔 후: 좌 QR · 우 VNK 나란히 -->
   <div class="main-grid qr-only" id="mainGrid">
     <!-- QR 스캔 (스캔 후에도 계속 표시) -->
@@ -165,6 +222,22 @@
       <!-- 로그(logBox)는 화면에서 제거됨. JS 오류 방지용 숨김 노드만 유지 -->
       <div id="logBox" style="display:none;"></div>
     </div>
+  </div>
+
+  <!-- 인증 이벤트 로그: 미등록 기기 거절 / 비밀번호 불일치 / 잠금 / 성공 구분 표시 -->
+  <div class="event-panel">
+    <div class="event-title" data-i18n="eventLogTitle">인증 이벤트</div>
+    <div class="event-box" id="eventBox"></div>
+  </div>
+</div>
+
+<!-- 기기 등록 QR 모달 -->
+<div class="modal-mask" id="regModal" style="display:none;">
+  <div class="modal-card">
+    <h3 id="regModalTitle" data-i18n="regQrTitle">이 QR을 휴대폰으로 스캔해 기기를 등록하세요</h3>
+    <div class="acct-chip" id="regModalAcct"></div>
+    <div id="regQrBox"></div>
+    <button class="close-btn" id="regModalClose" data-i18n="regQrClose">닫기</button>
   </div>
 </div>
 
@@ -226,7 +299,30 @@ const I18N = {
     resultOkWord: '성공', resultNgWord: '실패',
     bannerSuccess: '✓ 인증 성공',
     bannerFailure: '✗ 인증 실패 — 다시 시도하세요',
-    locale: 'ko-KR'
+    locale: 'ko-KR',
+    // 관리(모드/계정/잠금) · 인증 이벤트 로그
+    modeLabel: '모드',
+    modeDemo: '체험',
+    modeSecurity: '보안',
+    modeRegister: '등록 체험',
+    acctLabel: '계정',
+    acctApply: '적용',
+    unlockBtn: '잠금 해제',
+    regQrBtn: '기기 등록 QR',
+    regQrTitle: '이 QR을 휴대폰으로 스캔해 기기를 등록하세요',
+    regQrClose: '닫기',
+    acctRegDevices: '등록 기기',
+    acctLocked: '잠김',
+    acctNormal: '정상',
+    acctNone: '미생성',
+    eventLogTitle: '인증 이벤트',
+    evDeviceRejected: '🚫 미등록 기기 접근 거절',
+    evDeviceOk: '🔑 기기 확인 통과',
+    evPwMismatch: '✗ 비밀번호 불일치',
+    evLocked: '🔒 계정 잠금 (5회 실패)',
+    evSuccess: '✓ 인증 성공',
+    evModeChanged: '모드 변경: ',
+    evUnlocked: '잠금 해제됨: '
   },
   en: {
     appTitle: 'VTK Demo 1',
@@ -265,7 +361,29 @@ const I18N = {
     resultOkWord: 'success', resultNgWord: 'failure',
     bannerSuccess: '✓ Authentication successful',
     bannerFailure: '✗ Authentication failed — please try again',
-    locale: 'en-US'
+    locale: 'en-US',
+    modeLabel: 'Mode',
+    modeDemo: 'Demo',
+    modeSecurity: 'Security',
+    modeRegister: 'Register demo',
+    acctLabel: 'Account',
+    acctApply: 'Apply',
+    unlockBtn: 'Unlock',
+    regQrBtn: 'Device-registration QR',
+    regQrTitle: 'Scan this QR with your phone to register the device',
+    regQrClose: 'Close',
+    acctRegDevices: 'Devices',
+    acctLocked: 'Locked',
+    acctNormal: 'OK',
+    acctNone: 'Not created',
+    eventLogTitle: 'Authentication events',
+    evDeviceRejected: '🚫 Unregistered device denied',
+    evDeviceOk: '🔑 Device verified',
+    evPwMismatch: '✗ Wrong password',
+    evLocked: '🔒 Account locked (5 fails)',
+    evSuccess: '✓ Authentication success',
+    evModeChanged: 'Mode changed: ',
+    evUnlocked: 'Unlocked: '
   }
 };
 
@@ -296,6 +414,9 @@ function applyLanguage() {
   if (successShownPC) renderPcSuccessBanner();
   if (hubConnectedShown) showHubConnected(); else if (currentMobileUrl) renderQr(currentMobileUrl);
   renderTtlPreview();
+  setModeBadge(currentMode);     // 모드 배지 문구 언어 반영
+  renderEvents();                // 이벤트 로그 시간/문구 언어 반영
+  refreshAcctStatus();           // 계정 상태 문구 언어 반영
 }
 
 function setLanguage(lang) {
@@ -310,6 +431,95 @@ function setLanguage(lang) {
 let registeredUserId = null;
 let currentMobileUrl = null;
 let currentQrTtlMs = 60000;   // '확인' 후 입력 단계에서 시작할 만료 TTL
+let account = 'demo-user';    // PC에서 지정한 계정(멀티 계정). 기본값은 데모 계정
+let currentMode = 'demo';     // 현재 서버 모드
+
+// ── 관리: 모드/계정/잠금 ──
+function setModeBadge(mode) {
+  currentMode = mode;
+  const b = document.getElementById('modeBadge');
+  if (b) { b.className = 'mode-badge ' + mode; b.textContent = t(mode === 'security' ? 'modeSecurity' : (mode === 'register-demo' ? 'modeRegister' : 'modeDemo')); }
+  const sel = document.getElementById('modeSel'); if (sel) sel.value = mode;
+}
+async function refreshMode() {
+  try { const d = await fetch('/api/mode').then(r => r.json()); setModeBadge(d.mode || 'demo'); } catch (_) {}
+}
+async function refreshAcctStatus() {
+  const el = document.getElementById('acctStatus'); if (!el) return;
+  try {
+    const d = await fetch('/api/account/' + encodeURIComponent(account)).then(r => r.json());
+    if (!d.exists) { el.innerHTML = t('acctNone'); return; }
+    const lock = d.locked ? ' · <span class="lk">' + t('acctLocked') + '</span>' : ' · ' + t('acctNormal');
+    el.innerHTML = t('acctRegDevices') + ' ' + d.deviceCount + lock;
+  } catch (_) { el.textContent = ''; }
+}
+// 계정 적용 → 상태 갱신 + 새 세션(QR)로 전환
+function applyAccount() {
+  const v = (document.getElementById('acctInput').value || '').trim();
+  if (!v) return;
+  account = v;
+  refreshAcctStatus();
+  renewToQr();
+}
+// 모드 변경 → 서버 저장 + 새 세션(요구 기기확인 반영)
+async function changeMode(mode) {
+  try {
+    await fetch('/admin/mode', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode }) });
+    setModeBadge(mode);
+    pushEvent('sys', t('evModeChanged') + t(mode === 'security' ? 'modeSecurity' : (mode === 'register-demo' ? 'modeRegister' : 'modeDemo')));
+    renewToQr();
+  } catch (_) {}
+}
+async function unlockAccount() {
+  try {
+    await fetch('/admin/unlock', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ account }) });
+    pushEvent('sys', t('evUnlocked') + account);
+    refreshAcctStatus();
+  } catch (_) {}
+}
+// 기기 등록 QR 모달
+function openRegModal() {
+  const url = new URL(location.origin + '/m.html');
+  url.searchParams.set('reg', '1');
+  url.searchParams.set('account', account);
+  url.searchParams.set('lang', LANG);
+  document.getElementById('regModalAcct').textContent = t('acctLabel') + ': ' + account;
+  const box = document.getElementById('regQrBox');
+  box.innerHTML = '';
+  const canvas = document.createElement('canvas');
+  QRCode.toCanvas(canvas, url.toString(), { width: 320, margin: 2, color: { dark: '#1E2761', light: '#ffffff' } }, function (err) {
+    if (!err) { canvas.style.cssText = 'display:block;border-radius:8px;width:300px;height:300px;max-width:80vw;'; box.appendChild(canvas); }
+  });
+  document.getElementById('regModal').style.display = '';
+}
+function closeRegModal() { document.getElementById('regModal').style.display = 'none'; }
+
+// ── 인증 이벤트 로그 (미등록 거절 / 비밀번호 불일치 / 잠금 / 성공 구분) ──
+const eventEntries = [];
+function pushEvent(cls, text) {
+  eventEntries.push({ cls, text, at: new Date() });
+  renderEvents();
+}
+function renderEvents() {
+  const box = document.getElementById('eventBox'); if (!box) return;
+  box.innerHTML = eventEntries.map(e => {
+    const time = e.at.toLocaleTimeString(t('locale'));
+    return '<div class="ev-line ' + e.cls + '"><span class="t">[' + time + ']</span> ' + e.text + '</div>';
+  }).join('');
+  box.scrollTop = box.scrollHeight;
+}
+// 서버가 보낸 구분 로그 수신
+function pcLogText(kind, extra) {
+  const acct = extra && extra.account ? ' <span class="acct">(' + extra.account + ')</span>' : '';
+  switch (kind) {
+    case 'device-rejected': return { cls: 'reject', text: t('evDeviceRejected') + acct };
+    case 'device-ok': return { cls: 'deviceok', text: t('evDeviceOk') + acct };
+    case 'password-mismatch': return { cls: 'mismatch', text: t('evPwMismatch') + ' (' + (extra && extra.failCount || '?') + '/5)' + acct };
+    case 'locked': return { cls: 'lock', text: t('evLocked') + acct };
+    case 'success': return { cls: 'ok', text: t('evSuccess') + acct };
+    default: return null;
+  }
+}
 
 // 로그 기록: 문구 키(+뒤에 붙일 값)를 저장해 두었다가 현재 언어로 그린다
 function log(key, type = 'info', suffix = '') {
@@ -365,7 +575,7 @@ function cancelIdleReset() { clearTimeout(idleResetTimer); idleResetTimer = null
 // 화면 로드 시 세션(π·QR) 자동 생성 → QR 즉시 표시
 async function startSession() {
   cancelIdleReset();                 // 새 세션 시작 시 자동 복귀 타이머 해제
-  sessionUserId = 'demo-user'; // 실제 ID·비밀번호는 휴대폰에서 입력·등록
+  sessionUserId = account;           // PC에서 지정한 계정으로 세션 시작(멀티 계정)
   try {
     const res = await fetch('/auth/start', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -549,6 +759,15 @@ socket.on('auth-result', ({ success }) => {
   log('logResult', success ? 'success' : 'warning', success ? t('resultOkWord') : t('resultNgWord'));
 });
 
+// 서버 구분 로그 수신 → 이벤트 패널 표시
+socket.on('pc-log', ({ kind, extra }) => {
+  const e = pcLogText(kind, extra);
+  if (e) pushEvent(e.cls, e.text);
+  if (kind === 'locked' || kind === 'password-mismatch' || kind === 'success') refreshAcctStatus();
+});
+// 다른 화면에서 모드가 바뀌면 배지 동기화
+socket.on('mode-changed', ({ mode }) => { if (mode) setModeBadge(mode); });
+
 // 인증 성공 시: 휴대폰과 동일하게 '인증 성공' 화면만 표시 (변경된 VNK 키패드는 숨김)
 function renderPcSuccessBanner() {
   const v = document.getElementById('pcSuccessView');
@@ -602,8 +821,20 @@ socket.on('connect', () => {
 // 열려 있는 세션이 만료되지 않도록 주기적으로 keepalive 전송 (10분마다)
 setInterval(() => { if (currentSid) socket.emit('session-keepalive', { sid: currentSid }); }, 10 * 60 * 1000);
 
+// 관리 바 이벤트 바인딩
+document.getElementById('acctApply').onclick = applyAccount;
+document.getElementById('acctInput').addEventListener('keydown', e => { if (e.key === 'Enter') applyAccount(); });
+document.getElementById('modeSel').onchange = e => changeMode(e.target.value);
+document.getElementById('unlockBtn').onclick = unlockAccount;
+document.getElementById('regQrBtn').onclick = openRegModal;
+document.getElementById('regModalClose').onclick = closeRegModal;
+document.getElementById('regModal').addEventListener('click', e => { if (e.target.id === 'regModal') closeRegModal(); });
+
 applyLanguage();
 log('logReady', 'system');
+account = (document.getElementById('acctInput').value || 'demo-user').trim();
+refreshMode();
+refreshAcctStatus();
 startSession();
 </script>
 </body>

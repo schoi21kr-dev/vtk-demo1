@@ -320,6 +320,7 @@ const I18N = {
     acctRegDevices: '등록 기기',
     acctLocked: '잠김',
     acctNormal: '정상',
+    acctUnlocked: '잠금 해제됨',
     acctNone: '미생성',
     eventLogTitle: '인증 이벤트',
     evDeviceRejected: '🚫 미등록 기기 접근 거절',
@@ -383,6 +384,7 @@ const I18N = {
     acctRegDevices: 'Devices',
     acctLocked: 'Locked',
     acctNormal: 'OK',
+    acctUnlocked: 'unlocked',
     acctNone: 'Not created',
     eventLogTitle: 'Authentication events',
     evDeviceRejected: '🚫 Unregistered device denied',
@@ -494,8 +496,11 @@ async function changeMode(mode) {
 async function unlockAccount() {
   try {
     await fetch('/admin/unlock', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ account }) });
-    pushEvent('sys', t('evUnlocked') + account);
-    refreshAcctStatus();
+    // 눈에 띄는 확인 표시: 상태 배지를 잠깐 '✓ 잠금 해제됨'으로 강조
+    const el = document.getElementById('acctStatus');
+    if (el) el.innerHTML = '<span style="color:#166534;font-weight:bold">✓ ' + account + ' ' + t('acctUnlocked') + '</span>';
+    clearFailAlert();
+    setTimeout(refreshAcctStatus, 2000);
   } catch (_) {}
 }
 // 기기 등록 QR 모달

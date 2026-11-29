@@ -514,7 +514,9 @@ function showLocked() {
   document.getElementById('content').innerHTML =
     `<div class="scan-guide deny"><div class="deny-icon">🔒</div><h2>${t('lockedTitle')}</h2>` +
     (account ? `<div class="acct-chip"><small>${t('accountLabel')}</small>${account}</div>` : '') +
-    `<p>${t('lockedBody')}</p></div>`;
+    `<p>${t('lockedBody')}</p>` +
+    `<button class="guide-btn" id="lockedScan">📷 ${t('regGoScan')}</button></div>`;
+  const sb = document.getElementById('lockedScan'); if (sb) sb.onclick = startCameraScan;   // 해제 후 다시 스캔 → 재인증
   setTimeout(fitToScreen, 0);
 }
 // 취소 → PC는 새 QR 재발급(서버가 pc-sid에 renew-session 중계), 휴대폰은 취소 안내

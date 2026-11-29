@@ -155,11 +155,13 @@ function geoLookup(ip) {
 }
 
 const sessions = new Map();
-const pendingReg = new Map();            // account → { challenge, at } : 기기 등록 챌린지 보관
+const adminSessions = new Map();         // asid → 관리자 인증 세션(등록/해제를 VTK 2기기로 승인)
+const pendingReg = new Map();            // account → { challenge, at } : 기기 등록 챌린지 보관(미사용·호환용)
 const hubReady = new Map();
 const HUB_READY_TTL_MS = 2 * 60 * 1000;
 setInterval(() => { const now = Date.now(); for (const [k, v] of hubReady) { if (now - v.at > HUB_READY_TTL_MS) hubReady.delete(k); } }, 60 * 1000);
 setInterval(() => { const now = Date.now(); for (const [k, v] of pendingReg) { if (now - v.at > 5 * 60 * 1000) pendingReg.delete(k); } }, 60 * 1000);
+setInterval(() => { const now = Date.now(); for (const [k, v] of adminSessions) { if (now - v.createdAt > 10 * 60 * 1000) adminSessions.delete(k); } }, 60 * 1000);
 
 function generateSessionId() { return crypto.randomBytes(8).toString('hex'); }
 function generatePi() {
@@ -195,55 +197,98 @@ app.post('/admin/unlock', (req, res) => {
   console.log(`[Unlock] ${req.body.account}`);
   res.json({ ok: true });
 });
-// 기기 등록 해제 — 계정 비밀번호 확인 후 해당 계정의 등록 기기(패스키) 전체 삭제
-app.post('/admin/clear-devices', (req, res) => {
-  const a = getAccount(req.body.account, false);
-  if (!a) return res.status(404).json({ error: '계정 없음' });
-  const pw = String(req.body.password || '');
-  if (sha256(pw + a.salt) !== a.commitment) return res.status(403).json({ ok: false, error: '비밀번호 불일치' });
-  const n = a.creds.length; a.creds = []; saveStore();
-  console.log(`[ClearDevices] ${req.body.account} (${n}개 해제)`);
-  io.emit('device-registered', { account: req.body.account, deviceCount: 0 });   // PC 등록 기기 수 갱신
-  res.json({ ok: true, removed: n });
-});
+// (기기 등록 해제는 /admin/auth (VTK 2기기 관리자 인증)로 처리 — 직접 비밀번호 엔드포인트 제거)
 // 계정 상태(등록 기기 수·잠금 등) 조회 — PC 관리 패널용
 app.get('/api/account/:id', (req, res) => {
   const a = store.accounts[req.params.id];
   res.json(a ? { exists: true, deviceCount: a.creds.length, locked: a.locked, failCount: a.failCount } : { exists: false });
 });
 
-// ===== ① 기기 등록 (WebAuthn 패스키) =====
+// ===== 관리자 인증 (VTK 2기기) — 기기 등록/해제 승인 =====
+// PC가 VNK를 띄우고, 관리자 휴대폰(VIK)이 계정 비밀번호 위치를 입력해 승인.
+app.post('/admin/auth/start', (req, res) => {
+  const account = (req.body.account || '').trim();
+  const action = req.body.action;
+  if (!['clear-devices', 'register'].includes(action)) return res.status(400).json({ error: '잘못된 동작' });
+  const a = getAccount(account, false);
+  if (!a) return res.status(404).json({ error: '계정 없음' });
+  const asid = generateSessionId();
+  const pi = generatePi();
+  const nonce = crypto.randomBytes(8).toString('hex');
+  const now = Date.now();
+  adminSessions.set(asid, { asid, account, action, pi, nonce, verified: false, qrExpiresAt: now + QR_TTL_MS, createdAt: now });
+  const base = `${req.protocol}://${req.get('host')}`;
+  console.log(`[AdminAuth] start asid=${asid} account=${account} action=${action}`);
+  res.json({ asid, pi, account, action, qrTtlMs: QR_TTL_MS, mobileUrl: `${base}/m.html?a=${asid}&n=${nonce}` });
+});
+app.get('/api/admin/pair/:asid', (req, res) => {
+  const s = adminSessions.get(req.params.asid);
+  if (!s) return res.status(404).json({ error: '세션 만료 또는 없음' });
+  if (s.nonce && req.query.n !== s.nonce) return res.status(403).json({ error: 'QR이 유효하지 않습니다' });
+  res.json({ asid: s.asid, pi: s.pi, account: s.account, action: s.action, qrTtlMs: QR_TTL_MS });
+});
+app.post('/admin/auth/submit', (req, res) => {
+  const { asid, cSequence } = req.body;
+  const s = adminSessions.get(asid);
+  if (!s) return res.status(404).json({ error: '세션 만료 또는 없음' });
+  const a = getAccount(s.account, false);
+  if (!a) return res.status(404).json({ error: '계정 없음' });
+  const numericIndices = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10];
+  const cellLayout = new Array(12).fill(null);
+  for (let d = 0; d < 10; d++) cellLayout[numericIndices[s.pi[d]]] = d;
+  const digits = (cSequence || []).map(c => cellLayout[c]);
+  if (digits.includes(null) || digits.includes(undefined)) return res.json({ ok: false, reason: 'badCoord' });
+  const ok = sha256(digits.join('') + a.salt) === a.commitment;
+  if (!ok) {
+    s.pi = generatePi();   // 시도마다 VNK 재배치
+    io.to(`admin-pc-${asid}`).emit('admin-auth-result', { ok: false, pi: s.pi, action: s.action });
+    return res.json({ ok: false, reason: 'mismatch' });
+  }
+  s.verified = true;
+  if (s.action === 'clear-devices') {
+    const n = a.creds.length; a.creds = []; saveStore();
+    io.emit('device-registered', { account: s.account, deviceCount: 0 });
+    adminSessions.delete(asid);
+    console.log(`[AdminAuth] clear-devices 승인 — ${s.account} (${n}개 해제)`);
+  } else {
+    console.log(`[AdminAuth] register 승인 — ${s.account} (휴대폰 등록 진행)`);
+  }
+  io.to(`admin-pc-${asid}`).emit('admin-auth-result', { ok: true, action: s.action, account: s.account });
+  res.json({ ok: true, action: s.action, asid });
+});
+
+// ===== ① 기기 등록 (WebAuthn 패스키) — 관리자 인증(verified asid) 필수 =====
 app.get('/webauthn/register/options', async (req, res) => {
-  const account = (req.query.account || '').trim();
-  if (!account) return res.status(400).json({ error: '계정 필요' });
-  const a = getAccount(account, true);
+  const s = adminSessions.get(req.query.asid);
+  if (!s || !s.verified || s.action !== 'register') return res.status(403).json({ error: '관리자 인증 필요' });
+  const a = getAccount(s.account, true);
   const { rpID } = rpInfo(req);
   const opts = await generateRegistrationOptions({
     rpName: 'VTK Demo 1', rpID,
-    userName: account, userID: new TextEncoder().encode(account),
+    userName: s.account, userID: new TextEncoder().encode(s.account),
     attestationType: 'none',
     authenticatorSelection: { residentKey: 'preferred', userVerification: 'preferred' },
     excludeCredentials: a.creds.map(c => ({ id: c.id })),
   });
-  pendingReg.set(account, { challenge: opts.challenge, at: Date.now() });
+  s.regChallenge = opts.challenge;
   res.json(opts);
 });
 app.post('/webauthn/register/verify', async (req, res) => {
-  const { account, resp } = req.body;
-  const pend = pendingReg.get(account);
-  const a = getAccount(account, true);
-  if (!pend) return res.json({ ok: false, error: '등록 세션 만료' });
+  const { asid, resp } = req.body;
+  const s = adminSessions.get(asid);
+  if (!s || !s.verified || s.action !== 'register' || !s.regChallenge) return res.status(403).json({ ok: false, error: '관리자 인증 필요' });
+  const a = getAccount(s.account, true);
   const { rpID, origin } = rpInfo(req);
   try {
     const v = await verifyRegistrationResponse({
-      response: resp, expectedChallenge: pend.challenge, expectedOrigin: origin, expectedRPID: rpID, requireUserVerification: false
+      response: resp, expectedChallenge: s.regChallenge, expectedOrigin: origin, expectedRPID: rpID, requireUserVerification: false
     });
     if (!v.verified || !v.registrationInfo) return res.json({ ok: false, error: '등록 검증 실패' });
     const c = v.registrationInfo.credential;
     if (!a.creds.find(x => x.id === c.id)) a.creds.push({ id: c.id, publicKey: b64(c.publicKey), counter: c.counter || 0 });
-    pendingReg.delete(account); saveStore();
-    console.log(`[Register-Device] ${account} 등록 기기 수=${a.creds.length}`);
-    io.emit('device-registered', { account, deviceCount: a.creds.length });   // PC 화면 등록 기기 수 실시간 갱신
+    adminSessions.delete(asid); saveStore();
+    console.log(`[Register-Device] ${s.account} 등록 기기 수=${a.creds.length}`);
+    io.emit('device-registered', { account: s.account, deviceCount: a.creds.length });   // PC 등록 기기 수 실시간 갱신
     res.json({ ok: true, deviceCount: a.creds.length });
   } catch (e) { console.error('[Register-Device] 오류', e.message); res.json({ ok: false, error: e.message }); }
 });
@@ -400,6 +445,7 @@ app.post('/auth/submit', (req, res) => {
 io.on('connection', (socket) => {
   socket.on('join-pc', ({ sid }) => { socket.join(`pc-${sid}`); if (sid) socket.data.pcSid = sid; if (sid && sessions.has(sid)) sessions.get(sid).createdAt = Date.now(); console.log(`[Socket] PC joined ${sid}`); });
   socket.on('join-mobile', ({ sid }) => { socket.join(`mobile-${sid}`); console.log(`[Socket] Mobile joined ${sid}`); });
+  socket.on('join-admin-pc', ({ asid }) => { if (asid) socket.join(`admin-pc-${asid}`); });
   const sendPendingHubGo = (hubId) => {
     const p = hubReady.get(hubId);
     if (!p) return;

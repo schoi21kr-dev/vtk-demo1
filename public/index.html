@@ -148,6 +148,14 @@
   .modal-card .modal-input { width: 220px; max-width: 80vw; padding: 11px 14px; border: 1px solid #CBD5E1; border-radius: 8px; font-size: 20px; letter-spacing: 6px; text-align: center; font-family: 'Consolas', monospace; }
   .modal-card .modal-err { color: var(--red); font-size: 13px; font-weight: bold; margin-top: 10px; }
   .modal-card .modal-btns { display: flex; gap: 10px; justify-content: center; }
+  /* 관리자 인증 모달(VTK 2기기) */
+  .modal-card.admin-card { max-width: 680px; }
+  .admin-cols { display: flex; gap: 22px; justify-content: center; align-items: flex-start; flex-wrap: wrap; margin: 6px 0 4px; }
+  .admin-col { display: flex; flex-direction: column; align-items: center; }
+  .admin-sub { font-size: 13px; font-weight: bold; color: var(--navy); margin-bottom: 8px; }
+  .admin-col .pad-b { max-width: 240px; gap: 8px; }
+  .admin-col .b-cell { font-size: 24px; }
+  #adminQrBox canvas { display: block; border-radius: 8px; }
   @media (max-width: 720px) { .main-grid { grid-template-columns: 1fr; } }
   /* 휴대폰 세로: 헤더·여백 축소 */
   @media (max-width: 600px) {
@@ -241,28 +249,18 @@
 
 </div>
 
-<!-- 기기 등록 QR 모달 -->
-<div class="modal-mask" id="regModal" style="display:none;">
-  <div class="modal-card">
-    <h3 id="regModalTitle" data-i18n="regQrTitle">이 QR을 휴대폰으로 스캔해 기기를 등록하세요</h3>
-    <div class="acct-chip" id="regModalAcct"></div>
-    <div id="regQrBox"></div>
-    <button class="close-btn" id="regModalClose" data-i18n="regQrClose">닫기</button>
-  </div>
-</div>
-
-<!-- 기기 등록 해제 확인 (계정 비밀번호 입력) -->
-<div class="modal-mask" id="clearModal" style="display:none;">
-  <div class="modal-card">
-    <h3 data-i18n="clearTitle">기기 등록 해제</h3>
-    <div class="acct-chip" id="clearModalAcct"></div>
-    <p class="modal-note" data-i18n="clearBody">계정 비밀번호를 입력하세요.</p>
-    <input id="clearPw" class="modal-input" type="password" inputmode="numeric" autocomplete="off" maxlength="12">
-    <div class="modal-err" id="clearErr" style="display:none;" data-i18n="clearWrong">비밀번호가 일치하지 않습니다.</div>
-    <div class="modal-btns">
-      <button class="close-btn ghost" id="clearCancel" data-i18n="clearCancel">취소</button>
-      <button class="close-btn" id="clearConfirm" data-i18n="clearConfirm">해제</button>
+<!-- 관리자 인증 모달 (VTK 2기기) — 기기 등록/해제 공용 -->
+<div class="modal-mask" id="adminModal" style="display:none;">
+  <div class="modal-card admin-card">
+    <h3 id="adminTitle"></h3>
+    <div class="acct-chip" id="adminAcct"></div>
+    <p class="modal-note" id="adminNote"></p>
+    <div class="admin-cols">
+      <div class="admin-col"><div class="admin-sub" data-i18n="adminVnkLabel">① VNK · 숫자표시</div><div id="adminPad"></div></div>
+      <div class="admin-col"><div class="admin-sub" data-i18n="adminQrLabel">② 휴대폰으로 스캔</div><div id="adminQrBox"></div></div>
     </div>
+    <div class="modal-err" id="adminErr" style="display:none;"></div>
+    <button class="close-btn ghost" id="adminCancel" data-i18n="clearCancel">취소</button>
   </div>
 </div>
 
@@ -337,11 +335,15 @@ const I18N = {
     unlockBtn: '잠금 해제',
     clearDevBtn: '기기 등록 해제',
     devCleared: '등록 기기 해제됨',
-    clearTitle: '기기 등록 해제',
-    clearBody: '계정 비밀번호를 입력하세요.',
-    clearWrong: '비밀번호가 일치하지 않습니다.',
+    devRegistered: '기기 등록됨',
     clearCancel: '취소',
-    clearConfirm: '해제',
+    adminRegTitle: '기기 등록 — 관리자 인증',
+    adminClearTitle: '기기 등록 해제 — 관리자 인증',
+    adminNote: 'VNK에서 비밀번호 위치를 확인하고, 아래 QR을 휴대폰으로 스캔해 그 위치를 입력하세요.',
+    adminVnkLabel: '① VNK · 숫자표시',
+    adminQrLabel: '② 휴대폰으로 스캔',
+    adminWrong: '비밀번호가 일치하지 않습니다. 다시 시도하세요.',
+    adminRegVerified: '✓ 인증됨 — 휴대폰에서 등록을 진행하세요.',
     regQrBtn: '기기 등록 QR',
     regQrTitle: '이 QR을 휴대폰으로 스캔해 기기를 등록하세요',
     regQrClose: '닫기',
@@ -408,11 +410,15 @@ const I18N = {
     unlockBtn: 'Unlock',
     clearDevBtn: 'Remove device(s)',
     devCleared: 'devices removed',
-    clearTitle: 'Remove registered device(s)',
-    clearBody: 'Enter the account password.',
-    clearWrong: 'Password does not match.',
+    devRegistered: 'device registered',
     clearCancel: 'Cancel',
-    clearConfirm: 'Remove',
+    adminRegTitle: 'Register device — admin auth',
+    adminClearTitle: 'Remove device(s) — admin auth',
+    adminNote: 'Find your password positions on the VNK, then scan the QR with your phone and enter those positions.',
+    adminVnkLabel: '① VNK · Numbered',
+    adminQrLabel: '② Scan with phone',
+    adminWrong: 'Password does not match. Please try again.',
+    adminRegVerified: '✓ Verified — continue registration on your phone.',
     regQrBtn: 'Device-registration QR',
     regQrTitle: 'Scan this QR with your phone to register the device',
     regQrClose: 'Close',
@@ -518,26 +524,6 @@ async function refreshAcctStatus() {
     el.innerHTML = t('acctRegDevices') + ' ' + d.deviceCount + lock;
   } catch (_) { el.textContent = ''; if (ub) ub.disabled = true; if (cb) cb.disabled = true; }
 }
-// 기기 등록 해제 — 계정 비밀번호 확인 후 현재 계정의 등록 기기 전체 삭제
-function openClearModal() {
-  document.getElementById('clearModalAcct').textContent = t('acctLabel') + ': ' + account;
-  const pw = document.getElementById('clearPw'); pw.value = '';
-  document.getElementById('clearErr').style.display = 'none';
-  document.getElementById('clearModal').style.display = '';
-  setTimeout(() => pw.focus(), 50);
-}
-function closeClearModal() { document.getElementById('clearModal').style.display = 'none'; }
-async function confirmClearDevices() {
-  const pw = document.getElementById('clearPw').value;
-  try {
-    const r = await fetch('/admin/clear-devices', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ account, password: pw }) });
-    if (!r.ok) { document.getElementById('clearErr').style.display = ''; return; }   // 비밀번호 불일치
-    closeClearModal();
-    const el = document.getElementById('acctStatus');
-    if (el) el.innerHTML = '<span style="color:#166534;font-weight:bold">✓ ' + account + ' ' + t('devCleared') + '</span>';
-    setTimeout(refreshAcctStatus, 2000);
-  } catch (_) {}
-}
 // 계정 선택(배지) → 해당 계정 모드로 자동 전환 + 새 세션(QR)로 전환
 function selectAccount(acct) {
   account = acct;
@@ -570,22 +556,44 @@ async function unlockAccount() {
     if (currentSid) { socket.emit('unlock-phone', { sid: currentSid }); startQrCountdown(currentQrTtlMs || 60000); }
   } catch (_) {}
 }
-// 기기 등록 QR 모달
-function openRegModal() {
-  const url = new URL(location.origin + '/m.html');
-  url.searchParams.set('reg', '1');
-  url.searchParams.set('account', account);
-  url.searchParams.set('lang', LANG);
-  document.getElementById('regModalAcct').textContent = t('acctLabel') + ': ' + account;
-  const box = document.getElementById('regQrBox');
-  box.innerHTML = '';
-  const canvas = document.createElement('canvas');
-  QRCode.toCanvas(canvas, url.toString(), { width: 320, margin: 2, color: { dark: '#1E2761', light: '#ffffff' } }, function (err) {
-    if (!err) { canvas.style.cssText = 'display:block;border-radius:8px;width:300px;height:300px;max-width:80vw;'; box.appendChild(canvas); }
-  });
-  document.getElementById('regModal').style.display = '';
+// ── 관리자 인증 모달 (VTK 2기기): 기기 등록/해제 공용 ──
+let adminAsid = null, adminActionCur = null;
+function flashStatus(text) {
+  const el = document.getElementById('acctStatus');
+  if (el) { el.innerHTML = '<span style="color:#166534;font-weight:bold">✓ ' + account + ' ' + text + '</span>'; setTimeout(refreshAcctStatus, 2500); }
 }
-function closeRegModal() { document.getElementById('regModal').style.display = 'none'; refreshAcctStatus(); }
+async function openAdminAuth(action) {
+  try {
+    const d = await fetch('/admin/auth/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ account, action }) }).then(r => r.json());
+    if (d.error) return;
+    adminAsid = d.asid; adminActionCur = action;
+    document.getElementById('adminTitle').textContent = t(action === 'register' ? 'adminRegTitle' : 'adminClearTitle');
+    document.getElementById('adminAcct').textContent = t('acctLabel') + ': ' + account;
+    document.getElementById('adminNote').textContent = t('adminNote');
+    document.getElementById('adminPad').innerHTML = padBHtml(d.pi);
+    document.getElementById('adminErr').style.display = 'none';
+    const url = new URL(d.mobileUrl); url.searchParams.set('lang', LANG);
+    const box = document.getElementById('adminQrBox'); box.innerHTML = ''; box.dataset.qrUrl = url.toString();
+    const canvas = document.createElement('canvas');
+    QRCode.toCanvas(canvas, url.toString(), { width: 300, margin: 2, color: { dark: '#1E2761', light: '#ffffff' } }, function (err) {
+      if (!err) { canvas.style.cssText = 'display:block;border-radius:8px;width:240px;height:240px;max-width:70vw;'; box.appendChild(canvas); }
+    });
+    socket.emit('join-admin-pc', { asid: adminAsid });
+    document.getElementById('adminModal').style.display = '';
+  } catch (_) {}
+}
+function closeAdminModal() { document.getElementById('adminModal').style.display = 'none'; adminAsid = null; adminActionCur = null; }
+// 관리자 인증 결과(휴대폰 제출 → 서버 → PC)
+socket.on('admin-auth-result', ({ ok, pi, action }) => {
+  if (adminAsid == null) return;
+  if (!ok) {
+    if (pi) document.getElementById('adminPad').innerHTML = padBHtml(pi);   // VNK 재배치
+    const e = document.getElementById('adminErr'); e.textContent = t('adminWrong'); e.style.display = '';
+    return;
+  }
+  if (action === 'clear-devices') { closeAdminModal(); flashStatus(t('devCleared')); refreshAcctStatus(); }
+  else { document.getElementById('adminNote').textContent = t('adminRegVerified'); document.getElementById('adminErr').style.display = 'none'; }   // 등록: 휴대폰이 패스키 등록 진행
+});
 
 // ── 인증 이벤트 로그 (미등록 거절 / 비밀번호 불일치 / 잠금 / 성공 구분) ──
 const eventEntries = [];
@@ -796,7 +804,7 @@ function showHubConnected() {
 }
 
 // π에 따라 숫자 배치: 숫자 d는 셀 NUMERIC_INDICES[pi[d]] 에 표시 (server.js와 동일 규칙)
-function renderPadB(pi) {
+function padBHtml(pi) {
   const cellDigit = new Array(12).fill(null);
   for (let d = 0; d < 10; d++) { cellDigit[NUMERIC_INDICES[pi[d]]] = d; }
   let html = '<div class="pad-b">';
@@ -804,9 +812,9 @@ function renderPadB(pi) {
     if (i === 9 || i === 11) html += '<div class="b-cell empty"></div>';
     else html += '<div class="b-cell">' + cellDigit[i] + '</div>';
   }
-  html += '</div>';
-  document.getElementById('padArea').innerHTML = html;
+  return html + '</div>';
 }
+function renderPadB(pi) { document.getElementById('padArea').innerHTML = padBHtml(pi); }
 
 // 휴대폰이 로그인 요청 화면에 도달 → 접속 정보 수신(허브 '연결됨' 화면에 미러 표시)
 socket.on('mobile-info', ({ accessInfo }) => {
@@ -880,7 +888,11 @@ socket.on('pc-log', ({ kind, extra }) => {
 // 다른 화면에서 모드가 바뀌면 배지 동기화
 socket.on('mode-changed', ({ mode }) => { if (mode) setModeBadge(mode); });
 // 휴대폰에서 기기 등록/해제 시 PC의 '등록 기기' 수 실시간 갱신
-socket.on('device-registered', ({ account: a }) => { if (a === account) refreshAcctStatus(); });
+socket.on('device-registered', ({ account: a, deviceCount }) => {
+  if (a !== account) return;
+  if (adminAsid && adminActionCur === 'register' && deviceCount > 0) { closeAdminModal(); flashStatus(t('devRegistered')); }
+  refreshAcctStatus();
+});
 
 // 인증 성공 시: 휴대폰과 동일하게 '인증 성공' 화면만 표시 (변경된 VNK 키패드는 숨김)
 function renderPcSuccessBanner() {
@@ -940,14 +952,10 @@ setInterval(() => { if (currentSid) socket.emit('session-keepalive', { sid: curr
 // 관리 바 이벤트 바인딩
 document.querySelectorAll('#acctBtns .acct-btn').forEach(b => { b.onclick = () => { if (b.dataset.acct !== account) selectAccount(b.dataset.acct); }; });
 document.getElementById('unlockBtn').onclick = unlockAccount;
-document.getElementById('clearDevBtn').onclick = openClearModal;
-document.getElementById('clearCancel').onclick = closeClearModal;
-document.getElementById('clearConfirm').onclick = confirmClearDevices;
-document.getElementById('clearModal').addEventListener('click', e => { if (e.target.id === 'clearModal') closeClearModal(); });
-document.getElementById('clearPw').addEventListener('keydown', e => { if (e.key === 'Enter') confirmClearDevices(); });
-document.getElementById('regQrBtn').onclick = openRegModal;
-document.getElementById('regModalClose').onclick = closeRegModal;
-document.getElementById('regModal').addEventListener('click', e => { if (e.target.id === 'regModal') closeRegModal(); });
+document.getElementById('regQrBtn').onclick = () => openAdminAuth('register');
+document.getElementById('clearDevBtn').onclick = () => openAdminAuth('clear-devices');
+document.getElementById('adminCancel').onclick = closeAdminModal;
+document.getElementById('adminModal').addEventListener('click', e => { if (e.target.id === 'adminModal') closeAdminModal(); });
 
 applyLanguage();
 log('logReady', 'system');

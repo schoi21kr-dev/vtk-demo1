@@ -45,6 +45,10 @@
   .lr-warn { background: var(--red-bg); color: var(--red); border: 1px solid rgba(153,27,27,.3); border-radius: 10px; padding: 12px 14px; font-size: 14px; font-weight: bold; text-align: center; line-height: 1.5; }
   @keyframes ttlBlink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
   .qr-ttl.ending { color: var(--red); background: var(--red-bg); border-color: rgba(153,27,27,.4); animation: ttlBlink 2s ease-in-out infinite; }
+  /* 실패 알림 — 만료시간 배지 옆(아래)에 시각과 함께 표시 */
+  .fail-alert { display: inline-block; margin: 8px auto 2px; padding: 7px 16px; border-radius: 999px; font-size: 15px; font-weight: bold; letter-spacing: .2px; }
+  .fail-alert.mismatch { background: #FEF3C7; color: #92400E; border: 1px solid #FCD34D; }
+  .fail-alert.lock { background: var(--red-bg); color: var(--red); border: 1px solid rgba(153,27,27,.4); }
   .qr-panel .alt-url { display: none; max-width: 480px; margin: 14px auto 0; }
   .meta b { color: var(--navy); }
   .panel { background: #fff; border-radius: 12px; padding: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border: 1px solid var(--border); }
@@ -208,7 +212,7 @@
       <div class="panel qr-panel">
         <h2 data-i18n="qrHeading">&#9312; 휴대폰으로 QR 코드 스캔</h2>
         <div class="qr-box" id="qrBox"><div class="qr-wait" data-i18n="qrLoading">QR 코드 로딩 중…</div></div>
-        <div style="text-align:center;"><div class="qr-ttl-static" id="qrTtlPreview"></div></div>
+        <div style="text-align:center;"><div class="qr-ttl-static" id="qrTtlPreview"></div><div class="fail-alert" id="failAlert1" style="display:none;"></div></div>
       </div>
     </div>
 
@@ -218,7 +222,7 @@
         <div class="panel">
           <h2 data-i18n="padBHeading">&#9313; VNK &middot; 숫자표시 (PC)</h2>
           <div id="padArea"><div class="pad-wait" data-i18n-html="padWait">인증 세션을 시작하면<br>VNK가 표시됩니다.</div></div>
-          <div style="text-align:center;"><div class="qr-ttl" id="qrTtl2" style="display:none;"></div></div>
+          <div style="text-align:center;"><div class="qr-ttl" id="qrTtl2" style="display:none;"></div><div class="fail-alert" id="failAlert2" style="display:none;"></div></div>
         </div>
         <div id="resultBanner" style="margin-top:16px;"></div>
       </div>
@@ -325,7 +329,7 @@ const I18N = {
     evDeviceRejected: '🚫 미등록 기기 접근 거절',
     evDeviceOk: '🔑 기기 확인 통과',
     evPwMismatch: '✗ 비밀번호 불일치',
-    evLocked: '🔒 계정 잠금 (5회 실패)',
+    evLocked: '🔒 계정 잠금 (3회 실패)',
     evSuccess: '✓ 인증 성공',
     evModeChanged: '모드 변경: ',
     evUnlocked: '잠금 해제됨: '
@@ -387,7 +391,7 @@ const I18N = {
     evDeviceRejected: '🚫 Unregistered device denied',
     evDeviceOk: '🔑 Device verified',
     evPwMismatch: '✗ Wrong password',
-    evLocked: '🔒 Account locked (5 fails)',
+    evLocked: '🔒 Account locked (3 fails)',
     evSuccess: '✓ Authentication success',
     evModeChanged: 'Mode changed: ',
     evUnlocked: 'Unlocked: '
@@ -444,6 +448,7 @@ let currentMode = 'demo';     // 현재 서버 모드
 // ── 관리: 모드/계정/잠금 ──
 // 계정이 모드를 결정: demo-user → 체험, manager → 보안 (고정)
 const ACCOUNT_MODE = { 'demo-user': 'demo', 'manager': 'security' };
+const MAX_FAILS_CLIENT = 3;   // 서버 MAX_FAILS와 동일(잠금 임계값)
 function setModeBadge(mode) {
   currentMode = mode;
   const el = document.getElementById('modeIndicator');
@@ -533,7 +538,7 @@ function pcLogText(kind, extra) {
   switch (kind) {
     case 'device-rejected': return { cls: 'reject', text: t('evDeviceRejected') + acct };
     case 'device-ok': return { cls: 'deviceok', text: t('evDeviceOk') + acct };
-    case 'password-mismatch': return { cls: 'mismatch', text: t('evPwMismatch') + ' (' + (extra && extra.failCount || '?') + '/5)' + acct };
+    case 'password-mismatch': return { cls: 'mismatch', text: t('evPwMismatch') + ' (' + (extra && extra.failCount || '?') + '/' + MAX_FAILS_CLIENT + ')' + acct };
     case 'locked': return { cls: 'lock', text: t('evLocked') + acct };
     case 'success': return { cls: 'ok', text: t('evSuccess') + acct };
     default: return null;
@@ -778,10 +783,22 @@ socket.on('auth-result', ({ success }) => {
   log('logResult', success ? 'success' : 'warning', success ? t('resultOkWord') : t('resultNgWord'));
 });
 
-// 서버 구분 로그 수신 → 이벤트 패널 표시
+// 실패 알림 — QR/VNK 만료시간 배지 옆(아래)에 시각과 함께 표시
+function showFailAlert(kind, extra) {
+  const time = new Date().toLocaleTimeString(t('locale'));
+  let cls, txt;
+  if (kind === 'locked') { cls = 'lock'; txt = t('evLocked') + ' · ' + time; }
+  else { cls = 'mismatch'; txt = t('evPwMismatch') + ' (' + (extra && extra.failCount || '?') + '/' + MAX_FAILS_CLIENT + ') · ' + time; }
+  ['failAlert1', 'failAlert2'].forEach(id => { const el = document.getElementById(id); if (el) { el.className = 'fail-alert ' + cls; el.textContent = txt; el.style.display = ''; } });
+}
+function clearFailAlert() { ['failAlert1', 'failAlert2'].forEach(id => { const el = document.getElementById(id); if (el) { el.style.display = 'none'; el.textContent = ''; } }); }
+
+// 서버 구분 로그 수신 → 이벤트 패널 + 실패 알림 표시
 socket.on('pc-log', ({ kind, extra }) => {
   const e = pcLogText(kind, extra);
   if (e) pushEvent(e.cls, e.text);
+  if (kind === 'password-mismatch' || kind === 'locked') showFailAlert(kind, extra);
+  if (kind === 'success') clearFailAlert();
   if (kind === 'locked' || kind === 'password-mismatch' || kind === 'success') refreshAcctStatus();
 });
 // 다른 화면에서 모드가 바뀌면 배지 동기화
@@ -805,6 +822,7 @@ function showPcSuccess() {
 // PC를 1단계(QR 창만)로 되돌리고 새 세션·QR 발급
 function renewToQr() {
   clearTimeout(successRenewTimer);
+  clearFailAlert();
   stage2Shown = false;
   successShownPC = false;
   lastAuthSuccess = null;

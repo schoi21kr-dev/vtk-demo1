@@ -34,7 +34,7 @@ app.set('trust proxy', true);   // Render 프록시 뒤에서 실제 클라이�
 
 const QR_TTL_MS = 1 * 60 * 1000;   // QR 1회용 유효시간(1분)
 const DEMO_PASSWORD = '2468';      // 데모 기본 비밀번호(화면엔 **** 마스킹)
-const MAX_FAILS = 5;               // 연속 실패 잠금 임계값
+const MAX_FAILS = 3;               // 연속 실패 잠금 임계값
 
 // ===== 영속 저장 (간단한 JSON 파일) =====
 // 모드·계정(비밀번호 커밋먼트·등록 공개키·실패횟수·잠금)을 저장.

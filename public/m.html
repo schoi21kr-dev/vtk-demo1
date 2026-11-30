@@ -404,10 +404,14 @@ function showAdminDone(action) {
     'view-log': { title: 'logDoneTitle',    body: 'logDoneBody' },
   };
   const k = map[action] || { title: 'clearDoneTitle', body: 'clearDoneBody' };   // 기본: 기기 등록 해제
+  const showScan = (action !== 'unlock');   // 잠금 해제는 3초 후 자동 카메라, 그 외(기기 해제·로그 인증)는 수동 스캔 버튼
   document.getElementById('content').innerHTML =
     `<div class="scan-guide"><div class="ok-icon">✅</div><h2>${t(k.title)}</h2>` +
     (account ? `<div class="acct-chip"><small>${t('accountLabel')}</small>${account}</div>` : '') +
-    `<p>${t(k.body)}</p></div>`;
+    `<p>${t(k.body)}</p>` +
+    (showScan ? `<button class="guide-btn ghost" id="adminDoneScan">📷 ${t('regGoScan')}</button>` : '') +
+    `</div>`;
+  if (showScan) { const sb = document.getElementById('adminDoneScan'); if (sb) sb.onclick = startCameraScan; }
   setTimeout(fitToScreen, 0);
   // 잠금 해제: 완료 화면을 3초 보여준 뒤 자동으로 카메라 실행(로그인 QR 재스캔 → 기기 인증 → VIK)
   if (action === 'unlock') setTimeout(() => { startCameraScan(); }, 3000);

@@ -500,7 +500,9 @@ function showRegDone() {
   document.getElementById('content').innerHTML =
     `<div class="scan-guide"><div class="ok-icon">✅</div><h2>${t('regDone')}</h2>` +
     `<div class="acct-chip"><small>${t('accountLabel')}</small>${account}</div>` +
-    `<p>${t('regDoneBody')}</p></div>`;
+    `<p>${t('regDoneBody')}</p>` +
+    `<button class="guide-btn" id="regDoneScan">📷 ${t('regGoScan')}</button></div>`;
+  document.getElementById('regDoneScan').onclick = startCameraScan;   // 등록 후 재스캔 → 기기 인증 → 보안 입력(VIK)
   setTimeout(fitToScreen, 0);
 }
 function showRegFail() {

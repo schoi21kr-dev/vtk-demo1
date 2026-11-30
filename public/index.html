@@ -890,6 +890,7 @@ function renderQr(mobileUrl) {
   const qrDisplay = 380;       // 표시 크기 — VNK 키패드 패널 높이에 맞춤
   const box = document.getElementById('qrBox');
   if (!box) return;
+  box.dataset.qrUrl = shown;   // 관측용(테스트/디버그): 현재 로그인 QR의 모바일 URL
   const canvas = document.createElement('canvas');
   canvas.alt = 'QR';
   QRCode.toCanvas(canvas, shown, { width: qrSize, margin: 2, color: { dark: '#1E2761', light: '#ffffff' } }, function (err) {
@@ -1023,7 +1024,11 @@ socket.on('mode-changed', ({ mode }) => { if (mode) setModeBadge(mode); });
 // 휴대폰에서 기기 등록/해제 시 PC의 '등록 기기' 수 실시간 갱신
 socket.on('device-registered', ({ account: a, deviceCount }) => {
   if (a !== account) return;
-  if (adminAsid && adminActionCur === 'register' && deviceCount > 0) { closeAdminModal(); flashStatus(t('devRegistered')); }
+  if (adminAsid && adminActionCur === 'register' && deviceCount > 0) {
+    closeAdminModal();
+    flashStatus(t('devRegistered'));
+    renewToQr();   // 미등록 거절 배너 제거 + 새 로그인 QR로 전환(휴대폰이 다시 스캔하면 기기 인증 통과 → 보안 입력 화면)
+  }
   refreshAcctStatus();
 });
 

@@ -428,6 +428,7 @@ function locText(loc) {
   return loc[LANG] || loc.en || loc.ko || t('locUnknown');
 }
 function showConfirm(info) {
+  setHomeEnabled(true);
   confirmShown = true;
   info = info || {};
   const loc = locText(info.location);
@@ -554,14 +555,26 @@ function showUnregistered() {
   document.getElementById('unregScan').onclick = startCameraScan;
   setTimeout(fitToScreen, 0);
 }
+// 헤더 홈(허브) 버튼 활성/비활성 — 데모 모드 잠금 화면에서 잠금 해제 전까지 비활성화
+function setHomeEnabled(on) {
+  const h = document.getElementById('btnHub');
+  if (!h) return;
+  h.disabled = !on;
+  h.style.opacity = on ? '' : '0.4';
+  h.style.pointerEvents = on ? '' : 'none';
+}
 function showLocked() {
   stopPhoneCountdown();
+  // 보안 모드: 잠금 해제 QR을 스캔해야 하므로 스캔 버튼 활성. 체험 모드: PC가 풀기 전까지 스캔·홈 비활성화.
+  const demoLock = !requireDevice;
   document.getElementById('content').innerHTML =
     `<div class="scan-guide deny"><div class="deny-icon">🔒</div><h2>${t('lockedTitle')}</h2>` +
     (account ? `<div class="acct-chip"><small>${t('accountLabel')}</small>${account}</div>` : '') +
     `<p>${t('lockedBody')}</p>` +
-    `<button class="guide-btn ghost" id="lockedScan">📷 ${t('regGoScan')}</button></div>`;
-  document.getElementById('lockedScan').onclick = startCameraScan;   // PC의 '잠금 해제' QR을 스캔해 관리자 인증 진행
+    `<button class="guide-btn ghost" id="lockedScan"${demoLock ? ' disabled style="opacity:0.4;pointer-events:none;"' : ''}>📷 ${t('regGoScan')}</button></div>`;
+  const ls = document.getElementById('lockedScan');
+  if (ls && !demoLock) ls.onclick = startCameraScan;   // 보안 모드만: PC의 '잠금 해제' QR을 스캔해 관리자 인증 진행
+  setHomeEnabled(!demoLock);   // 체험 모드 잠금: 홈 버튼 비활성화(잠금 해제 전까지)
   setTimeout(fitToScreen, 0);
 }
 // 취소 → PC는 새 QR 재발급(서버가 pc-sid에 renew-session 중계), 휴대폰은 취소 안내
@@ -577,6 +590,7 @@ function showError(title, msg) {
 }
 
 function renderPadA() {
+  setHomeEnabled(true);   // VIK 입력 화면: 홈 버튼 다시 활성화
   let html = `
     <div class="progress" id="progress"></div>
     <div class="pad-a" id="padA"></div>
@@ -740,6 +754,7 @@ function showExpired() {
 }
 // 홈 → '카메라로 스캔' 안내 화면 (PC는 허브 첫 화면으로 전환됨)
 function showScanGuide() {
+  setHomeEnabled(true);
   stopCamera(); stopPhoneCountdown();
   cameraShown = false; successShown = false; expiredShown = false; confirmShown = false; scanGuideShown = true;
   document.getElementById('content').innerHTML =

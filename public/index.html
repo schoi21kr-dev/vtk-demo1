@@ -350,7 +350,8 @@ const I18N = {
     resultOkWord: '성공', resultNgWord: '실패',
     bannerSuccess: '✓ 인증 성공',
     bannerFailure: '✗ 인증 실패 ({n}/3) — 다시 시도하세요',
-    bannerLocked: '🔒 계정 잠금 (3/3) — 관리자 잠금 해제 필요',
+    bannerLocked: '🔒 계정 잠금 (3/3) — 잠금 해제 필요',
+    bannerLockedSec: '🔒 계정 잠금 (3/3) — 관리자 잠금 해제 필요',
     locale: 'ko-KR',
     // 관리(모드/계정/잠금) · 인증 이벤트 로그
     modeLabel: '모드',
@@ -441,7 +442,8 @@ const I18N = {
     resultOkWord: 'success', resultNgWord: 'failure',
     bannerSuccess: '✓ Authentication successful',
     bannerFailure: '✗ Authentication failed ({n}/3) — please try again',
-    bannerLocked: '🔒 Account locked (3/3) — admin unlock required',
+    bannerLocked: '🔒 Account locked (3/3) — unlock required',
+    bannerLockedSec: '🔒 Account locked (3/3) — admin unlock required',
     locale: 'en-US',
     modeLabel: 'Mode',
     modeDemo: 'Demo',
@@ -776,7 +778,8 @@ function renderResultBanner() {
   const banner = document.getElementById('resultBanner');
   if (!banner || lastAuthSuccess === null) return;
   if (lastAuthSuccess) { banner.innerHTML = '<div class="result-banner success">' + t('bannerSuccess') + '</div>'; return; }
-  const txt = lastLocked ? t('bannerLocked') : t('bannerFailure').replace('{n}', (lastFailCount != null ? lastFailCount : '?'));
+  const lockedKey = (ACCOUNT_MODE[account] === 'security') ? 'bannerLockedSec' : 'bannerLocked';   // 보안 모드만 '관리자' 표기
+  const txt = lastLocked ? t(lockedKey) : t('bannerFailure').replace('{n}', (lastFailCount != null ? lastFailCount : '?'));
   banner.innerHTML = '<div class="result-banner failure">' + txt + '</div>';
 }
 

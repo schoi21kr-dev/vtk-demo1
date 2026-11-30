@@ -368,6 +368,7 @@ const I18N = {
     adminRegTitle: '기기 등록 — 관리자 인증',
     adminClearTitle: '기기 등록 해제 — 관리자 인증',
     adminLogTitle: '로그인 로그 — 관리자 인증',
+    adminUnlockTitle: '잠금 해제 — 관리자 인증',
     adminNote: '아래 QR을 휴대폰으로 스캔하면 VNK가 나타납니다.',
     adminNote2: 'VNK에서 비밀번호 위치를 확인하고, 휴대폰에서 그 위치를 입력하세요.',
     adminQrLabel: '① 휴대폰으로 스캔',
@@ -457,6 +458,7 @@ const I18N = {
     adminRegTitle: 'Register device — admin auth',
     adminClearTitle: 'Remove device(s) — admin auth',
     adminLogTitle: 'Login log — admin auth',
+    adminUnlockTitle: 'Unlock — admin auth',
     adminNote: 'Scan the QR below with your phone and the VNK will appear.',
     adminNote2: 'Find your password positions on the VNK, then enter them on your phone.',
     adminQrLabel: '① Scan with phone',
@@ -596,21 +598,19 @@ async function changeMode(mode) {
     renewToQr();
   } catch (_) {}
 }
-async function unlockAccount() {
-  try {
-    await fetch('/admin/unlock', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ account }) });
-    refreshAcctStatus();
-    clearFailAlert();
-    // 하단 배너(잠금 안내 자리)에 '✓ 잠금 해제됨'을 1초만 표시 후 사라짐
-    const banner = document.getElementById('resultBanner');
-    if (banner) {
-      lastAuthSuccess = null; lastLocked = false; lastFailCount = null;
-      banner.innerHTML = '<div class="result-banner success">✓ ' + account + ' ' + t('acctUnlocked') + '</div>';
-      setTimeout(() => { if (banner && banner.querySelector('.success')) banner.innerHTML = ''; }, 3000);
-    }
-    // 이 세션의 휴대폰을 VIK 입력으로 자동 전환 + 타이머 1분 재시작(PC도)
-    if (currentSid) { socket.emit('unlock-phone', { sid: currentSid }); startQrCountdown(currentQrTtlMs || 60000); }
-  } catch (_) {}
+// 잠금 해제는 관리자 VTK 인증(admin 비밀번호)을 거쳐야 실행된다 → 버튼은 openAdminAuth('unlock') 호출
+function afterUnlockUI() {
+  refreshAcctStatus();
+  clearFailAlert();
+  // 하단 배너(잠금 안내 자리)에 '✓ 잠금 해제됨'을 3초만 표시 후 사라짐
+  const banner = document.getElementById('resultBanner');
+  if (banner) {
+    lastAuthSuccess = null; lastLocked = false; lastFailCount = null;
+    banner.innerHTML = '<div class="result-banner success">✓ ' + account + ' ' + t('acctUnlocked') + '</div>';
+    setTimeout(() => { if (banner && banner.querySelector('.success')) banner.innerHTML = ''; }, 3000);
+  }
+  // 이 세션의 휴대폰을 VIK 입력으로 자동 전환 + 타이머 1분 재시작(PC도)
+  if (currentSid) { socket.emit('unlock-phone', { sid: currentSid }); startQrCountdown(currentQrTtlMs || 60000); }
 }
 // ── 관리자 인증 모달 (VTK 2기기): 기기 등록/해제 공용 ──
 let adminAsid = null, adminActionCur = null, adminPi = null, adminTtlMs = 60000;
@@ -660,13 +660,14 @@ function renderLogList(entries) {
 }
 async function clearLog() { if (!viewLogAsid) return; try { await fetch('/admin/log/clear', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ asid: viewLogAsid }) }); loadLog(); } catch (_) {} }
 socket.on('log-updated', () => { if (logOpen) loadLog(); });
-async function openAdminAuth(action, authAccount) {
-  const acct = authAccount || account;   // view-log 등은 admin 계정 비밀번호로 인증
+async function openAdminAuth(action, authAccount, targetAccount) {
+  const acct = authAccount || account;   // view-log·unlock 등은 admin 계정 비밀번호로 인증
+  const target = targetAccount || acct;  // 실제 적용 대상(잠금 해제 대상 계정)
   try {
-    const d = await fetch('/admin/auth/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ account: acct, action }) }).then(r => r.json());
+    const d = await fetch('/admin/auth/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ account: acct, action, target }) }).then(r => r.json());
     if (d.error) return;
     adminAsid = d.asid; adminActionCur = action; adminPi = d.pi; adminTtlMs = d.qrTtlMs || 60000;
-    const titleKey = action === 'register' ? 'adminRegTitle' : (action === 'view-log' ? 'adminLogTitle' : 'adminClearTitle');
+    const titleKey = action === 'register' ? 'adminRegTitle' : (action === 'view-log' ? 'adminLogTitle' : (action === 'unlock' ? 'adminUnlockTitle' : 'adminClearTitle'));
     document.getElementById('adminTitle').textContent = t(titleKey);
     document.getElementById('adminAcct').textContent = t('acctLabel') + ': ' + acct;
     document.getElementById('adminNote').textContent = t('adminNote');     // 1단계: QR 스캔 안내
@@ -703,6 +704,7 @@ socket.on('admin-auth-result', ({ ok, pi, action }) => {
     return;
   }
   if (action === 'clear-devices') { closeAdminModal(); flashStatus(t('devCleared')); refreshAcctStatus(); }
+  else if (action === 'unlock') { closeAdminModal(); afterUnlockUI(); }   // 잠금 해제: 인증됨 → 계정 잠금 해제 + 휴대폰 VIK 재개
   else if (action === 'view-log') { viewLogAsid = adminAsid; closeAdminModal(); openLogModal(); }   // 로그 조회: 인증됨 → 로그 창 열기
   else {   // 등록 인증됨 → VNK 숨김(비밀번호 위치 노출 방지) + 휴대폰 등록 안내
     stopAdminCountdown();
@@ -1068,7 +1070,7 @@ setInterval(() => { if (currentSid) socket.emit('session-keepalive', { sid: curr
 
 // 관리 바 이벤트 바인딩
 document.querySelectorAll('#acctBtns .acct-btn').forEach(b => { b.onclick = () => { if (b.dataset.acct !== account) selectAccount(b.dataset.acct); }; });
-document.getElementById('unlockBtn').onclick = unlockAccount;
+document.getElementById('unlockBtn').onclick = () => openAdminAuth('unlock', 'admin', account);   // 잠금 해제: admin 비밀번호 VTK 인증 후 대상 계정 잠금 해제
 document.getElementById('regQrBtn').onclick = () => openAdminAuth('register');
 document.getElementById('clearDevBtn').onclick = () => openAdminAuth('clear-devices');
 document.getElementById('adminCancel').onclick = closeAdminModal;

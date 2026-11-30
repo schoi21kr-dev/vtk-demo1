@@ -203,6 +203,10 @@ const I18N = {
     regProgress: '등록 중…',
     clearDoneTitle: '✓ 기기 등록 해제 완료',
     clearDoneBody: '관리자 인증으로 이 계정의 등록 기기를 모두 해제했습니다.',
+    unlockDoneTitle: '✓ 잠금 해제 완료',
+    unlockDoneBody: '관리자 인증으로 계정 잠금을 해제했습니다. PC에서 다시 인증을 진행하세요.',
+    logDoneTitle: '✓ 관리자 인증 완료',
+    logDoneBody: 'PC에서 로그인 로그를 확인할 수 있습니다.',
     regGoScan: '카메라로 스캔',
     lockedTitle: '계정이 잠겼습니다. PC에서 잠금 해제 필요.',
     lockedBody: '비밀번호 3회 연속 불일치로 잠금되었습니다.',
@@ -264,6 +268,10 @@ const I18N = {
     regProgress: 'Registering…',
     clearDoneTitle: '✓ Device(s) removed',
     clearDoneBody: 'All registered devices for this account were removed after admin authentication.',
+    unlockDoneTitle: '✓ Account unlocked',
+    unlockDoneBody: 'The account was unlocked after admin authentication. Please authenticate again on the PC.',
+    logDoneTitle: '✓ Admin authenticated',
+    logDoneBody: 'You can now view the login log on the PC.',
     regGoScan: 'Open camera to scan',
     lockedTitle: 'Account locked. Unlock required on PC.',
     lockedBody: 'Locked after 3 consecutive wrong passwords.',
@@ -389,12 +397,17 @@ async function startAdminAuth() {
     startPhoneCountdown(d.qrTtlMs || 60000);
   } catch (e) { showError(t('errConn'), e.message); }
 }
-function showAdminClearDone() {
+function showAdminDone(action) {
   stopPhoneCountdown();
+  const map = {
+    'unlock':   { title: 'unlockDoneTitle', body: 'unlockDoneBody' },
+    'view-log': { title: 'logDoneTitle',    body: 'logDoneBody' },
+  };
+  const k = map[action] || { title: 'clearDoneTitle', body: 'clearDoneBody' };   // 기본: 기기 등록 해제
   document.getElementById('content').innerHTML =
-    `<div class="scan-guide"><div class="ok-icon">✅</div><h2>${t('clearDoneTitle')}</h2>` +
+    `<div class="scan-guide"><div class="ok-icon">✅</div><h2>${t(k.title)}</h2>` +
     (account ? `<div class="acct-chip"><small>${t('accountLabel')}</small>${account}</div>` : '') +
-    `<p>${t('clearDoneBody')}</p></div>`;
+    `<p>${t(k.body)}</p></div>`;
   setTimeout(fitToScreen, 0);
 }
 
@@ -663,7 +676,7 @@ async function submitAuth() {
       const data = await r.json();
       if (data.ok) {
         if (adminAction === 'register') { stopPhoneCountdown(); doRegister(); }   // 등록: 패스키 생성 진행
-        else showAdminClearDone();                                                // 해제 완료
+        else showAdminDone(adminAction);                                          // 해제/잠금 해제/로그 인증 완료
       } else { showResult(false); }                                               // 비밀번호 불일치 → 재입력
       return;
     }

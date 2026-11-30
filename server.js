@@ -206,15 +206,7 @@ app.post('/admin/mode', (req, res) => {
   console.log(`[Mode] → ${mode}`);
   res.json({ ok: true, mode });
 });
-app.post('/admin/unlock', (req, res) => {
-  const a = getAccount(req.body.account, false);
-  if (!a) return res.status(404).json({ error: '계정 없음' });
-  a.failCount = 0; a.locked = false; saveStore();
-  console.log(`[Unlock] ${req.body.account}`);
-  logEvent('unlocked', req.body.account);
-  res.json({ ok: true });
-});
-// (기기 등록 해제는 /admin/auth (VTK 2기기 관리자 인증)로 처리 — 직접 비밀번호 엔드포인트 제거)
+// (잠금 해제·기기 등록 해제는 /admin/auth (VTK 2기기 관리자 인증)로 처리 — 직접 비밀번호 엔드포인트 제거)
 // 계정 상태(등록 기기 수·잠금 등) 조회 — PC 관리 패널용
 app.get('/api/account/:id', (req, res) => {
   const a = store.accounts[req.params.id];
@@ -226,14 +218,15 @@ app.get('/api/account/:id', (req, res) => {
 app.post('/admin/auth/start', (req, res) => {
   const account = (req.body.account || '').trim();
   const action = req.body.action;
-  if (!['clear-devices', 'register', 'view-log'].includes(action)) return res.status(400).json({ error: '잘못된 동작' });
+  if (!['clear-devices', 'register', 'view-log', 'unlock'].includes(action)) return res.status(400).json({ error: '잘못된 동작' });
   const a = getAccount(account, false);
   if (!a) return res.status(404).json({ error: '계정 없음' });
+  const target = (req.body.target || account).trim();   // unlock: 인증은 account(관리자) 비밀번호, 해제 대상은 target 계정
   const asid = generateSessionId();
   const pi = generatePi();
   const nonce = crypto.randomBytes(8).toString('hex');
   const now = Date.now();
-  adminSessions.set(asid, { asid, account, action, pi, nonce, verified: false, qrExpiresAt: now + QR_TTL_MS, createdAt: now });
+  adminSessions.set(asid, { asid, account, target, action, pi, nonce, verified: false, qrExpiresAt: now + QR_TTL_MS, createdAt: now });
   const base = `${req.protocol}://${req.get('host')}`;
   console.log(`[AdminAuth] start asid=${asid} account=${account} action=${action}`);
   res.json({ asid, pi, account, action, qrTtlMs: QR_TTL_MS, mobileUrl: `${base}/m.html?a=${asid}&n=${nonce}` });
@@ -271,10 +264,16 @@ app.post('/admin/auth/submit', (req, res) => {
     console.log(`[AdminAuth] clear-devices 승인 — ${s.account} (${n}개 해제)`);
   } else if (s.action === 'register') {
     console.log(`[AdminAuth] register 승인 — ${s.account} (휴대폰 등록 진행)`);
+  } else if (s.action === 'unlock') {
+    const tgt = getAccount(s.target || s.account, false);
+    if (tgt) { tgt.failCount = 0; tgt.locked = false; saveStore(); }
+    adminSessions.delete(asid);
+    logEvent('unlocked', s.target || s.account);
+    console.log(`[AdminAuth] unlock 승인 — ${s.target || s.account}`);
   } else {   // view-log: 인증만, 세션 유지(로그 조회/삭제에 asid 사용)
     console.log(`[AdminAuth] view-log 승인 — ${s.account}`);
   }
-  io.to(`admin-pc-${asid}`).emit('admin-auth-result', { ok: true, action: s.action, account: s.account });
+  io.to(`admin-pc-${asid}`).emit('admin-auth-result', { ok: true, action: s.action, account: s.account, target: s.target });
   res.json({ ok: true, action: s.action, asid });
 });
 

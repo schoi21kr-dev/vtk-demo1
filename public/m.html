@@ -299,6 +299,7 @@ function applyLanguage() {
   const badge = document.getElementById('statusBadge');
   if (badge && badge.classList.contains('live')) badge.textContent = t('statusLive');
   refreshPhoneTtl();   // 카운트다운 배지 언어 즉시 반영
+  if (lockedShown) { showLocked(); return; }                                    // 잠금 화면 — 현재 언어로 재표시
   if (scanGuideShown) { showScanGuide(); return; }                              // '카메라로 스캔' 안내 — 현재 언어로 재표시
   if (cameraShown) return;                                                      // 카메라 스캔 중 — 유지
   if (successShown) { renderSuccess(); return; }                                // 인증 성공(창 닫기)
@@ -429,6 +430,7 @@ function locText(loc) {
 }
 function showConfirm(info) {
   setHomeEnabled(true);
+  lockedShown = false;
   confirmShown = true;
   info = info || {};
   const loc = locText(info.location);
@@ -563,8 +565,11 @@ function setHomeEnabled(on) {
   h.style.opacity = on ? '' : '0.4';
   h.style.pointerEvents = on ? '' : 'none';
 }
+let lockedShown = false;   // 잠금 화면 표시 여부(언어 전환 시 재렌더링용)
 function showLocked() {
   stopPhoneCountdown();
+  // 잠금 화면이 현재 화면 — 다른 화면 플래그는 해제
+  lockedShown = true; scanGuideShown = false; cameraShown = false; successShown = false; expiredShown = false; confirmShown = false; authResult = null;
   // 보안 모드: 잠금 해제 QR을 스캔해야 하므로 스캔 버튼 활성. 체험 모드: PC가 풀기 전까지 스캔·홈 비활성화.
   const demoLock = !requireDevice;
   document.getElementById('content').innerHTML =
@@ -591,6 +596,7 @@ function showError(title, msg) {
 
 function renderPadA() {
   setHomeEnabled(true);   // VIK 입력 화면: 홈 버튼 다시 활성화
+  lockedShown = false;
   let html = `
     <div class="progress" id="progress"></div>
     <div class="pad-a" id="padA"></div>
@@ -756,7 +762,7 @@ function showExpired() {
 function showScanGuide() {
   setHomeEnabled(true);
   stopCamera(); stopPhoneCountdown();
-  cameraShown = false; successShown = false; expiredShown = false; confirmShown = false; scanGuideShown = true;
+  cameraShown = false; successShown = false; expiredShown = false; confirmShown = false; scanGuideShown = true; lockedShown = false;
   document.getElementById('content').innerHTML =
     '<div class="scan-guide"><h2>' + t('scanGuideTitle') + '</h2><p>' + t('scanGuideBody') + '</p>' +
     '<button class="guide-btn" id="openScanBtn">\uD83D\uDCF7 ' + t('scanGuideBtn') + '</button></div>';
@@ -765,7 +771,7 @@ function showScanGuide() {
 }
 // ── 카메라 스캔 모드 (페이지 내 QR 인식 → 새 세션 페이지로 이동) ──
 async function startCameraScan() {
-  expiredShown = false; successShown = false; scanGuideShown = false; cameraShown = true;
+  expiredShown = false; successShown = false; scanGuideShown = false; cameraShown = true; lockedShown = false;
   document.getElementById('content').innerHTML =
     '<div class="cam-wrap"><video id="camVideo" playsinline muted></video>' +
     '<div class="cam-overlay"><div class="cam-frame"></div><div class="cam-hint">' + t('camHint') + '</div></div></div>';

@@ -568,6 +568,7 @@ function setHomeEnabled(on) {
 let lockedShown = false;   // 잠금 화면 표시 여부(언어 전환 시 재렌더링용)
 function showLocked() {
   stopPhoneCountdown();
+  clearTimeout(failRetryTimer);
   // 잠금 화면이 현재 화면 — 다른 화면 플래그는 해제
   lockedShown = true; scanGuideShown = false; cameraShown = false; successShown = false; expiredShown = false; confirmShown = false; authResult = null;
   // 보안 모드: 잠금 해제 QR을 스캔해야 하므로 스캔 버튼 활성. 체험 모드: PC가 풀기 전까지 스캔·홈 비활성화.
@@ -720,6 +721,7 @@ async function submitAuth() {
 
 // ── 인증 결과: 성공 → 청색 '인증 성공·창 닫기' 유지 / 실패 → 적색 배너 3초 → VIK 재입력 ──
 let authResult = null;      // 'fail' (전환 중)
+let failRetryTimer = null;  // 실패 후 VIK 재입력 복귀 타이머(화면 전환 시 취소)
 let successShown = false;   // 인증 성공(창 닫기) 화면 — 유지
 let cameraShown = false;    // 카메라 스캔 모드
 let scanGuideShown = false; // 홈 → '카메라로 스캔' 안내 화면 표시 여부
@@ -747,7 +749,8 @@ function showResult(success) {
     setTimeout(() => { if (successShown) showScanGuide(); }, 3000);   // 3초 후 홈과 동일: '카메라로 스캔' 안내 화면
   } else {
     authResult = 'fail'; renderAuthResult();
-    setTimeout(() => { authResult = null; userInput = []; locked = false; renderPadA(); }, 3000);
+    clearTimeout(failRetryTimer);
+    failRetryTimer = setTimeout(() => { authResult = null; userInput = []; locked = false; renderPadA(); }, 3000);
   }
 }
 // 제한시간 초과: '세션이 종료되었습니다 · QR 다시 스캔' 3초 → 카메라 스캔 모드
@@ -761,6 +764,7 @@ function showExpired() {
 // 홈 → '카메라로 스캔' 안내 화면 (PC는 허브 첫 화면으로 전환됨)
 function showScanGuide() {
   setHomeEnabled(true);
+  clearTimeout(failRetryTimer);   // 실패 복귀 타이머 취소(홈 전환 중 VIK로 튕김 방지)
   stopCamera(); stopPhoneCountdown();
   cameraShown = false; successShown = false; expiredShown = false; confirmShown = false; scanGuideShown = true; lockedShown = false;
   document.getElementById('content').innerHTML =
@@ -771,6 +775,7 @@ function showScanGuide() {
 }
 // ── 카메라 스캔 모드 (페이지 내 QR 인식 → 새 세션 페이지로 이동) ──
 async function startCameraScan() {
+  clearTimeout(failRetryTimer);
   expiredShown = false; successShown = false; scanGuideShown = false; cameraShown = true; lockedShown = false;
   document.getElementById('content').innerHTML =
     '<div class="cam-wrap"><video id="camVideo" playsinline muted></video>' +

@@ -598,7 +598,18 @@ async function changeMode(mode) {
     renewToQr();
   } catch (_) {}
 }
-// 잠금 해제는 관리자 VTK 인증(admin 비밀번호)을 거쳐야 실행된다 → 버튼은 openAdminAuth('unlock') 호출
+// 잠금 해제: 보안 모드(admin) 계정은 관리자 VTK 인증을 거치고, 체험 모드(demo-user) 계정은 바로 해제한다.
+async function doUnlock() {
+  if (ACCOUNT_MODE[account] === 'security') {
+    openAdminAuth('unlock', 'admin', account);   // 보안 모드: admin 비밀번호 VTK 인증 후 해제
+    return;
+  }
+  // 체험 모드: 관리자 인증 없이 직접 해제
+  try {
+    const r = await fetch('/admin/unlock', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ account }) }).then(r => r.json());
+    if (r && r.ok) afterUnlockUI();
+  } catch (_) {}
+}
 function afterUnlockUI() {
   refreshAcctStatus();
   clearFailAlert();
@@ -1070,7 +1081,7 @@ setInterval(() => { if (currentSid) socket.emit('session-keepalive', { sid: curr
 
 // 관리 바 이벤트 바인딩
 document.querySelectorAll('#acctBtns .acct-btn').forEach(b => { b.onclick = () => { if (b.dataset.acct !== account) selectAccount(b.dataset.acct); }; });
-document.getElementById('unlockBtn').onclick = () => openAdminAuth('unlock', 'admin', account);   // 잠금 해제: admin 비밀번호 VTK 인증 후 대상 계정 잠금 해제
+document.getElementById('unlockBtn').onclick = doUnlock;   // 잠금 해제: 보안 모드=관리자 VTK 인증, 체험 모드=직접 해제
 document.getElementById('regQrBtn').onclick = () => openAdminAuth('register');
 document.getElementById('clearDevBtn').onclick = () => openAdminAuth('clear-devices');
 document.getElementById('adminCancel').onclick = closeAdminModal;

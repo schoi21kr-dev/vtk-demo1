@@ -206,7 +206,20 @@ app.post('/admin/mode', (req, res) => {
   console.log(`[Mode] → ${mode}`);
   res.json({ ok: true, mode });
 });
-// (잠금 해제·기기 등록 해제는 /admin/auth (VTK 2기기 관리자 인증)로 처리 — 직접 비밀번호 엔드포인트 제거)
+// 보안 모드 계정: 잠금 해제에 관리자 VTK 인증 필요(아래 직접 해제 불가). 체험 모드 계정은 직접 해제 허용.
+const SECURITY_ACCOUNTS = new Set(['admin']);
+// 잠금 해제 — 체험 모드 계정만 직접 해제. 보안 모드 계정은 /admin/auth(관리자 VTK 인증)로만 가능.
+app.post('/admin/unlock', (req, res) => {
+  const account = (req.body.account || '').trim();
+  if (SECURITY_ACCOUNTS.has(account)) return res.status(403).json({ error: '관리자 인증 필요' });
+  const a = getAccount(account, false);
+  if (!a) return res.status(404).json({ error: '계정 없음' });
+  a.failCount = 0; a.locked = false; saveStore();
+  console.log(`[Unlock] ${account} (체험 모드 직접 해제)`);
+  logEvent('unlocked', account);
+  res.json({ ok: true });
+});
+// (기기 등록 해제는 /admin/auth (VTK 2기기 관리자 인증)로 처리)
 // 계정 상태(등록 기기 수·잠금 등) 조회 — PC 관리 패널용
 app.get('/api/account/:id', (req, res) => {
   const a = store.accounts[req.params.id];

@@ -249,7 +249,7 @@ app.get('/api/admin/pair/:asid', (req, res) => {
   if (!s) return res.status(404).json({ error: '세션 만료 또는 없음' });
   if (s.nonce && req.query.n !== s.nonce) return res.status(403).json({ error: 'QR이 유효하지 않습니다' });
   io.to(`admin-pc-${s.asid}`).emit('admin-paired', { pi: s.pi });   // 스캔됨 → PC에 VNK 표시 신호
-  res.json({ asid: s.asid, pi: s.pi, account: s.account, action: s.action, qrTtlMs: QR_TTL_MS });
+  res.json({ asid: s.asid, account: s.account, action: s.action, qrTtlMs: QR_TTL_MS });
 });
 app.post('/admin/auth/submit', (req, res) => {
   const { asid, cSequence } = req.body;
@@ -376,7 +376,7 @@ app.get('/api/pair/:sid', async (req, res) => {
   console.log(`[Pair] session=${sid} account=${session.account} 스캔(기기확인 필요=${session.requireDevice})`);
 
   res.json({
-    sid, n: 4, pi: session.pi,
+    sid, n: 4,
     account: session.account, requireDevice: session.requireDevice,
     accessInfo: session.accessInfo, qrTtlMs: QR_TTL_MS
   });
@@ -456,7 +456,7 @@ app.post('/auth/submit', (req, res) => {
     io.to(`pc-${sid}`).emit('auth-result', { success: true });
     io.to(`mobile-${sid}`).emit('auth-result', { success: true });
     io.to(`pc-${sid}`).emit('pi-updated', { pi: session.pi, auto: true });
-    io.to(`mobile-${sid}`).emit('pi-updated', { pi: session.pi, auto: true });
+    
     pcLog(sid, 'success', { account: session.account });
     session.status = 'success';
     return res.json({ ok: true, message: '인증 성공' });
@@ -470,7 +470,7 @@ app.post('/auth/submit', (req, res) => {
   io.to(`pc-${sid}`).emit('auth-result', { success: false, locked, failCount: a.failCount });
   io.to(`mobile-${sid}`).emit('auth-result', { success: false, locked, failCount: a.failCount });
   io.to(`pc-${sid}`).emit('pi-updated', { pi: session.pi, auto: true });     // 재배치된 VNK로 갱신
-  io.to(`mobile-${sid}`).emit('pi-updated', { pi: session.pi, auto: true });
+  
   pcLog(sid, locked ? 'locked' : 'password-mismatch', { account: session.account, failCount: a.failCount });
   session.status = 'failure';
   res.json({ ok: false, reasonCode: locked ? 'locked' : 'mismatch', failCount: a.failCount, locked });
@@ -499,7 +499,7 @@ io.on('connection', (socket) => {
     if (!s) return;
     s.pi = generatePi();
     io.to(`pc-${sid}`).emit('pi-updated', { pi: s.pi, auto: true });
-    io.to(`mobile-${sid}`).emit('pi-updated', { pi: s.pi, auto: true });
+    
     io.to(`mobile-${sid}`).emit('account-unlocked');
     console.log(`[Unlock] session=${sid} → 휴대폰 VIK 재개`);
   });

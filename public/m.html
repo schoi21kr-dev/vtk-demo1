@@ -376,7 +376,7 @@ async function init() {
     const data = await res.json();
     pairData = data;
     pwLen = data.n || 4;
-    pi = data.pi || null;
+    pi = null;
     requireDevice = !!data.requireDevice;
     account = data.account || null;
     password = (data.password != null) ? String(data.password) : null;
@@ -393,7 +393,7 @@ async function startAdminAuth() {
     const res = await fetch('/api/admin/pair/' + adminAsid + '?n=' + encodeURIComponent(nonce));
     if (!res.ok) { showError(t('errPair'), t('errPairMsg')); return; }
     const d = await res.json();
-    adminMode = true; adminAction = d.action; account = d.account; pi = d.pi || null; pwLen = 4;
+    adminMode = true; adminAction = d.action; account = d.account; pi = null; pwLen = 4;
     renderPadA();                              // VIK 입력 패드
     startPhoneCountdown(d.qrTtlMs || 60000);
   } catch (e) { showError(t('errConn'), e.message); }

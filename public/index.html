@@ -15,7 +15,7 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; background: linear-gradient(135deg, var(--ice) 0%, #fff 100%); color: var(--text-dark); min-height: 100vh; padding: 20px; }
   .container { max-width: 1180px; margin: 0 auto; }
-  .header { background: var(--navy); color: white; padding: 20px 28px; border-radius: 12px; max-width: 480px; margin: 0 auto 16px; display: flex; justify-content: center; align-items: center; gap: 18px; }
+  .header { background: var(--navy); color: white; padding: 20px 28px; border-radius: 12px; max-width: 560px; margin: 0 auto 16px; display: flex; justify-content: center; align-items: center; gap: 18px; }
   .header h1 { font-size: 20px; letter-spacing: .5px; }
   .header .badge { background: var(--amber); color: var(--navy-dark); padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: bold; letter-spacing: 2px; }
   .meta { text-align: center; padding: 10px 18px; margin-bottom: 12px; font-family: 'Consolas', monospace; font-size: 13px; color: var(--text-mid); }
@@ -81,11 +81,20 @@
   .btn:disabled { opacity: .5; cursor: default; }
   .main-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; align-items: start; }
   /* 스캔 전: QR 코드 창만 가운데 표시 (VNK 창은 스캔 후 표시) */
-  .main-grid.qr-only { grid-template-columns: 1fr; max-width: 480px; margin-left: auto; margin-right: auto; }
+  .main-grid.qr-only { grid-template-columns: 1fr; max-width: 560px; margin-left: auto; margin-right: auto; }
   .qr-section { text-align: center; }
-  .qr-box { background: #fff; padding: 20px; border: 2px solid var(--border); border-radius: 14px; display: block; width: fit-content; max-width: 100%; margin: 8px auto; box-sizing: border-box; }
+  .qr-box { background: #fff; padding: 16px; border: 3px solid #5FB84E; border-radius: 16px; display: block; width: fit-content; max-width: 100%; margin: 0 auto; box-sizing: border-box; }
   .qr-box img { display: block; max-width: 100%; width: auto; height: auto; margin: 0 auto; }
   .qr-wait { color: var(--text-muted); padding: 80px 20px; }
+  /* 네이버식 스캔 레이아웃: QR(좌) + 번호·시간 카드(우) + 단계 안내 */
+  .qr-scan-row { display: flex; gap: 18px; align-items: stretch; justify-content: center; flex-wrap: wrap; margin: 4px 0 6px; }
+  .match-card { background: #F3F5F9; border: 1px solid var(--border); border-radius: 16px; padding: 20px 26px; min-width: 190px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+  .match-card .mc-num { font-size: 50px; font-weight: 800; letter-spacing: 5px; color: var(--navy); line-height: 1; }
+  .match-card .mc-time { font-size: 15px; color: var(--text-muted); }
+  .match-card .mc-time b { color: var(--text-mid); font-variant-numeric: tabular-nums; }
+  .scan-steps { list-style: none; counter-reset: step; max-width: 460px; margin: 16px auto 4px; text-align: left; padding: 0; }
+  .scan-steps li { counter-increment: step; position: relative; padding: 5px 0 5px 32px; font-size: 14px; color: var(--text-mid); line-height: 1.6; }
+  .scan-steps li::before { content: counter(step); position: absolute; left: 0; top: 5px; width: 21px; height: 21px; background: var(--navy); color: #fff; border-radius: 50%; font-size: 12px; font-weight: bold; display: flex; align-items: center; justify-content: center; }
   .alt-url { display: none; background: var(--ice); border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; margin-top: 10px; font-family: 'Consolas', monospace; font-size: 11px; color: var(--text-muted); word-break: break-all; text-align: left; }
   /* 등록 및 인증 순서 안내 */
   .steps-title { font-size: 18px; font-weight: bold; color: var(--navy); margin-bottom: 18px; }
@@ -117,7 +126,7 @@
   .log-line.system { color: #C4B5FD; }
   .log-line.warning { color: #FCD34D; }
   /* 관리 바 (모드/계정/잠금) */
-  .admin-bar { max-width: 1180px; margin: 0 auto 14px; background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 12px 18px; display: flex; flex-wrap: wrap; gap: 20px 28px; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+  .admin-bar { max-width: 560px; margin: 0 auto 14px; background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 12px 18px; display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
   .admin-grp { display: flex; align-items: center; gap: 8px; }
   .admin-grp > label { font-size: 13px; font-weight: bold; color: var(--text-mid); }
   .admin-grp input, .admin-grp select { padding: 8px 12px; border: 1px solid #CBD5E1; border-radius: 8px; font-size: 14px; font-family: inherit; }
@@ -240,10 +249,13 @@
     <!-- QR 스캔 (스캔 후에도 계속 표시) -->
     <div id="stage1">
       <div class="panel qr-panel">
-        <h2 data-i18n="qrHeading">&#9312; 휴대폰으로 QR 코드 스캔</h2>
-        <div class="qr-box" id="qrBox"><div class="qr-wait" data-i18n="qrLoading">QR 코드 로딩 중…</div></div>
-        <div id="matchNumBox" style="display:none;"></div>
-        <div style="text-align:center;"><div class="qr-ttl-static" id="qrTtlPreview"></div><div class="fail-alert" id="failAlert1" style="display:none;"></div></div>
+        <h2 data-i18n="qrHeading">QR 코드를 촬영하고 로그인 하세요</h2>
+        <div class="qr-scan-row">
+          <div class="qr-box" id="qrBox"><div class="qr-wait" data-i18n="qrLoading">QR 코드 로딩 중…</div></div>
+          <div class="match-card" id="matchNumBox" style="display:none;"></div>
+        </div>
+        <ol class="scan-steps" id="scanSteps"></ol>
+        <div style="text-align:center;"><div class="qr-ttl-static" id="qrTtlPreview" style="display:none;"></div><div class="fail-alert" id="failAlert1" style="display:none;"></div></div>
       </div>
     </div>
 
@@ -317,7 +329,10 @@ const I18N = {
   ko: {
     appTitle: 'VTK 데모 1',
     stage1Title: '1단계',
-    qrHeading: '\u2460 휴대폰으로 QR 코드 스캔',
+    qrHeading: 'QR 코드를 촬영하고 로그인 하세요',
+    matchTimeLabel: '남은 시간',
+    scanStep1: '휴대폰 카메라(또는 QR 스캐너)로 위 QR 코드를 촬영',
+    scanStep2: '휴대폰에서 위 숫자를 선택하면 로그인 완료',
     qrLoading: 'QR 코드 로딩 중…',
     qrFailed: 'QR 생성 실패 — 잠시 후 다시 시도하세요.',
     matchPrompt: '휴대폰에 나타난 번호 3개 중 아래 번호를 선택하세요',
@@ -410,7 +425,10 @@ const I18N = {
   en: {
     appTitle: 'VTK Demo 1',
     stage1Title: 'Step 1',
-    qrHeading: '\u2460 Scan the QR Code with Your Phone',
+    qrHeading: 'Scan the QR code to log in',
+    matchTimeLabel: 'Time left',
+    scanStep1: 'Scan the QR code above with your phone camera (or a QR scanner)',
+    scanStep2: 'Pick the number above on your phone to finish signing in',
     qrLoading: 'Loading QR code…',
     qrFailed: 'QR generation failed — please try again shortly.',
     matchPrompt: 'On your phone, tap the number shown below (of the 3 choices)',
@@ -527,7 +545,8 @@ function applyLanguage() {
   renderResultBanner();
   if (successShownPC) renderPcSuccessBanner();
   if (hubConnectedShown) showHubConnected(); else if (currentMobileUrl) renderQr(currentMobileUrl);
-  renderMatchNum();   // 매칭 번호 배지 언어 반영
+  renderMatchNum();   // 매칭 번호 카드 언어 반영
+  renderScanSteps();  // 단계 안내 언어 반영
   renderTtlPreview();
   setModeBadge(currentMode);     // 모드 배지 문구 언어 반영
   renderEvents();                // 이벤트 로그 시간/문구 언어 반영
@@ -546,14 +565,36 @@ function setLanguage(lang) {
 let registeredUserId = null;
 let currentMobileUrl = null;
 let currentMatchNum = null;   // 숫자 매칭(세션 확인)용 2자리 번호 — QR 화면에 표시
-// QR 화면의 '휴대폰에서 선택할 번호' 배지 렌더(세션 갱신·언어 전환 시 재호출)
+// QR 오른쪽 '매칭 번호 + 남은 시간' 카드 렌더(세션 갱신·언어 전환 시 재호출)
 function renderMatchNum() {
   const box = document.getElementById('matchNumBox');
   if (!box) return;
   if (currentMatchNum == null) { box.style.display = 'none'; box.innerHTML = ''; return; }
-  box.style.cssText = 'display:block;margin:14px auto 0;max-width:380px;background:#EEF2FF;border:1px solid #C7D2FE;border-radius:12px;padding:12px 16px;text-align:center;';
-  box.innerHTML = '<div style="font-size:14px;color:#3730A3;margin-bottom:6px;">' + t('matchPrompt') + '</div>' +
-                  '<div style="font-size:42px;font-weight:800;letter-spacing:4px;color:#1E2761;line-height:1;">' + currentMatchNum + '</div>';
+  box.style.display = '';
+  const remain = (qrPreviewDeadline ? Math.max(0, qrPreviewDeadline - Date.now()) : (currentQrTtlMs || 60000));
+  box.innerHTML = '<div class="mc-num">' + currentMatchNum + '</div>' +
+                  '<div class="mc-time">⏱ ' + t('matchTimeLabel') + ' <b id="mcTimeVal">' + fmtMMSS(remain) + '</b></div>';
+}
+// QR 아래 단계 안내(① 촬영 ② 숫자 선택) 렌더 — 언어 전환 시 재호출
+function renderScanSteps() {
+  const ol = document.getElementById('scanSteps');
+  if (!ol) return;
+  ol.innerHTML = '<li>' + t('scanStep1') + '</li><li>' + t('scanStep2') + '</li>';
+}
+// QR 화면의 '남은 시간' 실시간 카운트다운(1회용). 0이 되면 새 QR 세션으로 자동 갱신.
+let qrPreviewTimer = null, qrPreviewDeadline = 0;
+function stopQrPreviewCountdown() { if (qrPreviewTimer) { clearInterval(qrPreviewTimer); qrPreviewTimer = null; } }
+function startQrPreviewCountdown(ttlMs) {
+  stopQrPreviewCountdown();
+  qrPreviewDeadline = Date.now() + (ttlMs || 60000);
+  const tick = () => {
+    const rem = qrPreviewDeadline - Date.now();
+    const el = document.getElementById('mcTimeVal');
+    if (el) el.textContent = fmtMMSS(Math.max(0, rem));
+    if (rem <= 0) { stopQrPreviewCountdown(); renewToQr(); }
+  };
+  tick();
+  qrPreviewTimer = setInterval(tick, 1000);
 }
 let currentQrTtlMs = 60000;   // '확인' 후 입력 단계에서 시작할 만료 TTL
 let account = 'demo-user';    // PC에서 지정한 계정(멀티 계정). 기본값은 데모 계정
@@ -804,6 +845,7 @@ function renderResultBanner() {
 
 // 휴대폰 페어링 완료(스캔) 시 QR 창 제거 → VNK 창만 가운데 표시
 function showStage2() {
+  stopQrPreviewCountdown();   // 스캔됨 → QR 화면 '남은 시간' 카운트다운 중지
   stage2Shown = true;
   hubConnectedShown = false;
   successShownPC = false;
@@ -850,20 +892,23 @@ async function startSession() {
 
     currentMobileUrl = data.mobileUrl;
     currentMatchNum = data.matchNum;   // 세션 확인(숫자 매칭) 번호 보관
+    currentQrTtlMs = data.qrTtlMs;     // 세션 TTL 보관
+    renderScanSteps();                 // 단계 안내 렌더
     if (hubFirst) {
       // 허브에서 전환된 첫 세션: QR 대신 '연결됨' 표시 + 휴대폰을 바로 인증 화면으로 보냄
       hubFirst = false;
+      stopQrPreviewCountdown();
       showHubConnected();
       const murl = new URL(data.mobileUrl); murl.searchParams.set('lang', LANG);
       socket.emit('hub-session-ready', { hubId: HUB_ID, mobileUrl: murl.toString() });
     } else {
       renderQr(currentMobileUrl);
+      renderMatchNum();                       // QR 오른쪽 번호·시간 카드
+      startQrPreviewCountdown(currentQrTtlMs); // '남은 시간' 실시간 카운트다운 시작
     }
-    renderMatchNum();   // QR 화면에 매칭 번호 표시
 
     currentPi = data.pi;             // 실제 π는 보관만 (스캔 전에는 사용하지 않음)
     renderPadB(STD_PI);              // 스캔 전: 일반 순서 키패드 표시
-    currentQrTtlMs = data.qrTtlMs;   // 입력 단계용 TTL 보관(타이머는 '확인' 후 시작)
   } catch (err) {
     log('logSessionError', 'warning', err.message);
   }
@@ -908,7 +953,7 @@ function renderQr(mobileUrl) {
   url.searchParams.set('lang', LANG);
   const shown = url.toString();
   const qrSize = 480;          // 생성 해상도(선명도 유지용)
-  const qrDisplay = 380;       // 표시 크기 — VNK 키패드 패널 높이에 맞춤
+  const qrDisplay = 240;       // 표시 크기 — 번호·시간 카드와 나란히 배치
   const box = document.getElementById('qrBox');
   if (!box) return;
   box.dataset.qrUrl = shown;   // 관측용(테스트/디버그): 현재 로그인 QR의 모바일 URL

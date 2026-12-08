@@ -242,6 +242,7 @@
       <div class="panel qr-panel">
         <h2 data-i18n="qrHeading">&#9312; 휴대폰으로 QR 코드 스캔</h2>
         <div class="qr-box" id="qrBox"><div class="qr-wait" data-i18n="qrLoading">QR 코드 로딩 중…</div></div>
+        <div id="matchNumBox" style="display:none;"></div>
         <div style="text-align:center;"><div class="qr-ttl-static" id="qrTtlPreview"></div><div class="fail-alert" id="failAlert1" style="display:none;"></div></div>
       </div>
     </div>
@@ -319,6 +320,7 @@ const I18N = {
     qrHeading: '\u2460 휴대폰으로 QR 코드 스캔',
     qrLoading: 'QR 코드 로딩 중…',
     qrFailed: 'QR 생성 실패 — 잠시 후 다시 시도하세요.',
+    matchPrompt: '휴대폰에 나타난 번호 3개 중 아래 번호를 선택하세요',
     hubConnectedHeading: '휴대폰 연결됨',
     hubConnectedBody: '휴대폰에서 로그인 확인을 기다리는 중…',
     reqTitle: 'VTK 데모 로그인 요청',
@@ -411,6 +413,7 @@ const I18N = {
     qrHeading: '\u2460 Scan the QR Code with Your Phone',
     qrLoading: 'Loading QR code…',
     qrFailed: 'QR generation failed — please try again shortly.',
+    matchPrompt: 'On your phone, tap the number shown below (of the 3 choices)',
     hubConnectedHeading: 'Phone connected',
     hubConnectedBody: 'Waiting for login confirmation on your phone…',
     reqTitle: 'VTK Demo login request',
@@ -524,6 +527,7 @@ function applyLanguage() {
   renderResultBanner();
   if (successShownPC) renderPcSuccessBanner();
   if (hubConnectedShown) showHubConnected(); else if (currentMobileUrl) renderQr(currentMobileUrl);
+  renderMatchNum();   // 매칭 번호 배지 언어 반영
   renderTtlPreview();
   setModeBadge(currentMode);     // 모드 배지 문구 언어 반영
   renderEvents();                // 이벤트 로그 시간/문구 언어 반영
@@ -541,6 +545,16 @@ function setLanguage(lang) {
 
 let registeredUserId = null;
 let currentMobileUrl = null;
+let currentMatchNum = null;   // 숫자 매칭(세션 확인)용 2자리 번호 — QR 화면에 표시
+// QR 화면의 '휴대폰에서 선택할 번호' 배지 렌더(세션 갱신·언어 전환 시 재호출)
+function renderMatchNum() {
+  const box = document.getElementById('matchNumBox');
+  if (!box) return;
+  if (currentMatchNum == null) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  box.style.cssText = 'display:block;margin:14px auto 0;max-width:380px;background:#EEF2FF;border:1px solid #C7D2FE;border-radius:12px;padding:12px 16px;text-align:center;';
+  box.innerHTML = '<div style="font-size:14px;color:#3730A3;margin-bottom:6px;">' + t('matchPrompt') + '</div>' +
+                  '<div style="font-size:42px;font-weight:800;letter-spacing:4px;color:#1E2761;line-height:1;">' + currentMatchNum + '</div>';
+}
 let currentQrTtlMs = 60000;   // '확인' 후 입력 단계에서 시작할 만료 TTL
 let account = 'demo-user';    // PC에서 지정한 계정(멀티 계정). 기본값은 데모 계정
 let currentMode = 'demo';     // 현재 서버 모드
@@ -835,6 +849,7 @@ async function startSession() {
     log('logPcJoin', 'system');
 
     currentMobileUrl = data.mobileUrl;
+    currentMatchNum = data.matchNum;   // 세션 확인(숫자 매칭) 번호 보관
     if (hubFirst) {
       // 허브에서 전환된 첫 세션: QR 대신 '연결됨' 표시 + 휴대폰을 바로 인증 화면으로 보냄
       hubFirst = false;
@@ -844,6 +859,7 @@ async function startSession() {
     } else {
       renderQr(currentMobileUrl);
     }
+    renderMatchNum();   // QR 화면에 매칭 번호 표시
 
     currentPi = data.pi;             // 실제 π는 보관만 (스캔 전에는 사용하지 않음)
     renderPadB(STD_PI);              // 스캔 전: 일반 순서 키패드 표시

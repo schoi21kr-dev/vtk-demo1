@@ -61,6 +61,13 @@
   .lr-btns { display: flex; gap: 10px; }
   .lr-btns .btn { padding: 14px 8px; font-size: 15px; }
   .lr-btns .lr-cancel { flex: 1; }
+  /* 숫자 매칭(세션 확인) 화면 */
+  .match-body { text-align: center; color: var(--text-muted); font-size: 15px; line-height: 1.6; margin-bottom: 18px; }
+  .match-grid { display: flex; gap: 12px; justify-content: center; margin-bottom: 16px; }
+  .match-btn { flex: 1; max-width: 110px; padding: 22px 6px; font-size: 34px; font-weight: 800; letter-spacing: 2px; color: var(--navy); background: #EEF2FF; border: 2px solid #C7D2FE; border-radius: 14px; cursor: pointer; transition: transform .08s, background .15s, border-color .15s; }
+  .match-btn:hover { background: #E0E7FF; }
+  .match-btn:active { transform: scale(0.96); }
+  .match-err { background: var(--red-bg); color: var(--red); border: 1px solid rgba(153,27,27,.3); border-radius: 10px; padding: 11px 14px; font-size: 14px; font-weight: bold; text-align: center; line-height: 1.5; margin-bottom: 14px; }
   /* 세션 만료 카운트다운 배지 (모든 화면 공통) */
   .qr-ttl { display: block; width: max-content; max-width: 100%; margin: 14px auto 2px; font-size: 17px; font-weight: bold; color: #475569; background: #E5E7EB; border: 1px solid #CBD5E1; border-radius: 999px; padding: 7px 16px; letter-spacing: .3px; text-align: center; }
   .qr-ttl-static { display: block; width: max-content; max-width: 100%; margin: 14px auto 2px; font-size: 17px; font-weight: bold; color: #475569; background: #E5E7EB; border: 1px solid #CBD5E1; border-radius: 999px; padding: 7px 16px; letter-spacing: .3px; text-align: center; }
@@ -121,7 +128,8 @@ const sid = getSid();
 const nonce = getNonce();
 const socket = io();
 let expiredShown = false;                // 세션 종료 안내창 표시 여부
-let confirmShown = false;                // QR 스캔 직후 확인 화면 표시 여부
+let confirmShown = false;                // (구) QR 스캔 직후 접속정보 확인 화면 표시 여부
+let matchShown = false;                  // QR 스캔 직후 숫자 매칭(세션 확인) 화면 표시 여부
 let pairData = null;                     // /api/pair 응답(확인 화면 재렌더용)
 let requireDevice = false;               // 보안 모드: 기기 서명 확인 필요
 let account = null;                      // 이 세션의 계정 ID
@@ -179,6 +187,10 @@ const I18N = {
     confirmWarn: '경고! 이 화면이 지금 사용 중인 PC와 다르면 진행하지 마세요.',
     btnCancelLogin: '취소',
     btnConfirmLogin: '확인',
+    matchTitle: '세션 확인 — 번호 선택',
+    matchBody: 'PC 화면에 표시된 번호를 아래에서 선택하세요.',
+    matchWarn: 'PC 화면의 번호와 다르면 진행하지 마세요.',
+    matchMismatch: '번호가 일치하지 않습니다. PC 화면의 번호를 다시 확인하세요.',
     locUnknown: '알 수 없음',
     errConn: '연결 오류',
     errReshuffle: '재배치 실패',
@@ -245,6 +257,10 @@ const I18N = {
     confirmWarn: 'Warning! If this screen is not the PC you are using right now, do not proceed.',
     btnCancelLogin: 'Cancel',
     btnConfirmLogin: 'Confirm',
+    matchTitle: 'Session check — pick the number',
+    matchBody: 'Tap the number shown on your PC screen.',
+    matchWarn: 'If it does not match the number on your PC, do not proceed.',
+    matchMismatch: 'Number does not match. Re-check the number on your PC screen.',
     locUnknown: 'Unknown',
     errConn: 'Connection error',
     errReshuffle: 'Reshuffle failed',
@@ -305,7 +321,8 @@ function applyLanguage() {
   if (successShown) { renderSuccess(); return; }                                // 인증 성공(창 닫기)
   if (authResult) { renderAuthResult(); return; }                               // 실패 배너
   if (expiredShown) { renderExpired(); return; }                                // 세션 종료 안내
-  if (confirmShown) { showConfirm(pairData && pairData.accessInfo); return; }    // 확인 화면: 현재 언어로 재표시
+  if (matchShown) { showMatch(pairData && pairData.matchCandidates); return; }   // 숫자 매칭 화면: 현재 언어로 재표시
+  if (confirmShown) { showConfirm(pairData && pairData.accessInfo); return; }    // (구) 확인 화면: 현재 언어로 재표시
   if (document.getElementById('padA')) redrawTexts();
 }
 
@@ -380,10 +397,10 @@ async function init() {
     requireDevice = !!data.requireDevice;
     account = data.account || null;
     password = (data.password != null) ? String(data.password) : null;
-    // 확인 화면 단계에서도 KO/EN 동기화를 받도록 방에 먼저 참여(PC 전환은 아직 안 됨)
+    // 매칭 화면 단계에서도 KO/EN 동기화를 받도록 방에 먼저 참여(PC 전환은 아직 안 됨)
     socket.emit('join-mobile', { sid });
-    // QR 피싱(AiTM) 완화: 입력 패드 전에 먼저 '로그인 요청' 확인 화면을 보여줌 (만료 타이머는 '확인' 후 시작)
-    showConfirm(data.accessInfo);
+    // 세션 확인(숫자 매칭): PC에 표시된 번호를 후보 3개 중에서 고르게 함 (만료 타이머는 매칭 성공 후 시작)
+    showMatch(data.matchCandidates);
   } catch (err) { showError(t('errConn'), err.message); }
 }
 
@@ -416,7 +433,57 @@ function showAdminDone(action) {
   setTimeout(fitToScreen, 0);
 }
 
-// ── QR 스캔 직후 확인 화면: 접속 위치·기기·시각 + 취소/확인 ──
+// ── QR 스캔 직후 숫자 매칭(세션 확인) 화면: 후보 3개 중 PC에 표시된 번호 선택 ──
+function showMatch(candidates) {
+  setHomeEnabled(true);
+  lockedShown = false;
+  confirmShown = false;
+  matchShown = true;
+  const cands = Array.isArray(candidates) ? candidates : ((pairData && pairData.matchCandidates) || []);
+  const btns = cands.map(n => `<button class="match-btn" data-n="${n}">${n}</button>`).join('');
+  document.getElementById('content').innerHTML = `
+    <div class="login-req">
+      <h2 class="lr-title">${t('matchTitle')}</h2>
+      <p class="match-body">${t('matchBody')}</p>
+      <div class="match-grid">${btns}</div>
+      <div class="match-err" id="matchErr" style="display:none;"></div>
+      <div class="lr-warn">${t('matchWarn')}</div>
+      <div class="lr-btns" style="justify-content:center;">
+        <button class="btn btn-secondary lr-cancel" id="cancelLoginBtn">${t('btnCancelLogin')}</button>
+      </div>
+    </div>
+    <div class="pw-notice">${t('pwNotice')}</div>
+    <div class="qr-ttl-static">${qrTtlText(fmtMMSS((pairData && pairData.qrTtlMs) || 60000))}</div>`;
+  document.querySelectorAll('.match-btn').forEach(b => { b.onclick = () => pickMatch(Number(b.dataset.n)); });
+  const xb = document.getElementById('cancelLoginBtn'); if (xb) xb.onclick = cancelLogin;
+  setTimeout(fitToScreen, 0);
+}
+// 후보 선택 → 서버가 정답과 비교. 일치하면 다음 단계(체험=VIK, 보안=기기확인), 불일치면 안내 후 재선택.
+async function pickMatch(pick) {
+  const err = document.getElementById('matchErr');
+  try {
+    const r = await fetch('/api/match', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sid, pick })
+    }).then(r => r.json());
+    if (r && r.ok) { if (err) err.style.display = 'none'; proceedAfterSessionCheck(); }
+    else if (err) { err.textContent = t('matchMismatch'); err.style.display = ''; }
+  } catch (e) { if (err) { err.textContent = t('matchMismatch'); err.style.display = ''; } }
+}
+// 세션 확인 통과 → PC를 입력 화면으로 전환. 보안 모드는 기기 서명 확인을 먼저 통과해야 VIK 진입.
+function proceedAfterSessionCheck() {
+  confirmShown = false;
+  matchShown = false;
+  startPhoneCountdown(pairData && pairData.qrTtlMs);   // 세션 확인 통과 시점부터 만료 카운트다운 시작
+  if (requireDevice) {
+    showDeviceCheck();   // 보안 모드: 기기 확인 통과해야 confirm-login
+  } else {
+    socket.emit('confirm-login', { sid });
+    renderPadA();
+  }
+}
+
+// ── (구) QR 스캔 직후 확인 화면: 접속 위치·기기·시각 + 취소/확인 ──
 function fmtReqTime(ms) {
   if (!ms) return '—';
   try { return new Date(ms).toLocaleString(LANG === 'ko' ? 'ko-KR' : 'en-US'); }
@@ -459,18 +526,7 @@ function showConfirm(info) {
 // 확인 → PC도 입력 화면으로 전환(서버가 pc-sid에 mobile-paired 중계)
 // 보안 모드: 먼저 ① 기기 서명 확인 → 통과해야 VIK(좌표입력)로 진입.
 // 체험 모드: 기기 확인 없이 바로 VIK.
-function confirmLogin() {
-  confirmShown = false;
-  startPhoneCountdown(pairData && pairData.qrTtlMs);   // '확인' 클릭 시점부터 만료 카운트다운 시작
-  if (requireDevice) {
-    // 보안 모드: 기기 확인을 통과해야 PC를 입력 화면으로 전환(confirm-login)한다.
-    // 미등록이면 PC는 QR을 유지 → 등록 후 재스캔 가능.
-    showDeviceCheck();
-  } else {
-    socket.emit('confirm-login', { sid });
-    renderPadA();
-  }
-}
+function confirmLogin() { proceedAfterSessionCheck(); }   // (구) 접속정보 확인 화면 호환
 
 // ───────── ① 기기 등록 (WebAuthn 패스키) ─────────
 let deviceScreenShown = false;
@@ -570,7 +626,7 @@ function showLocked() {
   stopPhoneCountdown();
   clearTimeout(failRetryTimer);
   // 잠금 화면이 현재 화면 — 다른 화면 플래그는 해제
-  lockedShown = true; scanGuideShown = false; cameraShown = false; successShown = false; expiredShown = false; confirmShown = false; authResult = null;
+  lockedShown = true; scanGuideShown = false; cameraShown = false; successShown = false; expiredShown = false; confirmShown = false; matchShown = false; authResult = null;
   // 보안 모드: 잠금 해제 QR을 스캔해야 하므로 스캔 버튼 활성. 체험 모드: PC가 풀기 전까지 스캔·홈 비활성화.
   const demoLock = !requireDevice;
   document.getElementById('content').innerHTML =
@@ -586,6 +642,7 @@ function showLocked() {
 // 취소 → PC는 새 QR 재발급(서버가 pc-sid에 renew-session 중계), 휴대폰은 취소 안내
 function cancelLogin() {
   confirmShown = false;
+  matchShown = false;
   stopPhoneCountdown();
   socket.emit('cancel-login', { sid });   // PC는 새 QR 세션으로 전환
   startCameraScan();                        // 휴대폰은 카메라 모드로 전환
@@ -766,7 +823,7 @@ function showScanGuide() {
   setHomeEnabled(true);
   clearTimeout(failRetryTimer);   // 실패 복귀 타이머 취소(홈 전환 중 VIK로 튕김 방지)
   stopCamera(); stopPhoneCountdown();
-  cameraShown = false; successShown = false; expiredShown = false; confirmShown = false; scanGuideShown = true; lockedShown = false;
+  cameraShown = false; successShown = false; expiredShown = false; confirmShown = false; matchShown = false; scanGuideShown = true; lockedShown = false;
   document.getElementById('content').innerHTML =
     '<div class="scan-guide"><h2>' + t('scanGuideTitle') + '</h2><p>' + t('scanGuideBody') + '</p>' +
     '<button class="guide-btn" id="openScanBtn">\uD83D\uDCF7 ' + t('scanGuideBtn') + '</button></div>';
@@ -831,7 +888,7 @@ socket.on('pi-updated', ({ pi: newPi }) => { if (newPi) pi = newPi; });
 socket.on('account-unlocked', () => {
   stopCamera();
   successShown = false; expiredShown = false; cameraShown = false; scanGuideShown = false;
-  confirmShown = false; deviceScreenShown = false; authResult = null;
+  confirmShown = false; matchShown = false; deviceScreenShown = false; authResult = null;
   locked = false; userInput = [];
   renderPadA();
   startPhoneCountdown((pairData && pairData.qrTtlMs) || 60000);

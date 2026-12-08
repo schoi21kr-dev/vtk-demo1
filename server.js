@@ -172,6 +172,16 @@ function generatePi() {
 function generateSalt() { return crypto.randomBytes(16).toString('hex'); }
 function sha256(text) { return crypto.createHash('sha256').update(text).digest('hex'); }
 
+// ===== 숫자 매칭(세션 확인) — PC에 표시된 2자리 번호를 휴대폰 후보 3개 중에서 선택 =====
+function genMatchNum() { return 10 + crypto.randomInt(0, 90); }   // 10~99 (2자리)
+function makeCandidates(correct) {
+  const set = new Set([correct]);
+  while (set.size < 3) set.add(genMatchNum());
+  const arr = [...set];
+  for (let i = arr.length - 1; i > 0; i--) { const j = crypto.randomInt(0, i + 1);[arr[i], arr[j]] = [arr[j], arr[i]]; }
+  return arr;
+}
+
 // PC 로그: 종류를 구분해 기록 (미등록 기기 거절 / 비밀번호 불일치 / 잠금 / 성공 등)
 const PCLOG_TO_EVENT = { 'success': 'login-success', 'password-mismatch': 'login-fail', 'locked': 'locked', 'device-rejected': 'device-rejected' };
 function pcLog(sid, kind, extra) {
@@ -335,19 +345,22 @@ app.post('/auth/start', (req, res) => {
   const requireDevice = (store.mode === 'security');
   const sid = generateSessionId();
   const pi = generatePi();
+  const matchNum = genMatchNum();   // 숫자 매칭(세션 확인)용 2자리 번호 — PC에 표시
   const nonce = crypto.randomBytes(8).toString('hex');
   const now = Date.now();
   const accessInfo = { location: { ko: '조회 중…', en: 'Checking…' }, device: parseUA(req.headers['user-agent']), requestTimeMs: now };
   const geoPromise = geoLookup(clientIpOf(req)).then(loc => { accessInfo.location = loc; return loc; });
   sessions.set(sid, {
     sid, account, pi, requireDevice, deviceVerified: false, authChallenge: null,
+    matchNum, matchCandidates: null, matchOk: false,
     mobileConnected: false, status: 'waiting_for_mobile', createdAt: now,
     nonce, qrExpiresAt: now + QR_TTL_MS, qrUsed: false, accessInfo, geoPromise
   });
-  console.log(`[AuthStart] session=${sid} account=${account} mode=${store.mode} requireDevice=${requireDevice}`);
+  console.log(`[AuthStart] session=${sid} account=${account} mode=${store.mode} requireDevice=${requireDevice} match=${matchNum}`);
   const baseUrl = `${req.protocol}://${req.get('host')}`;
   res.json({
     sid, n: 4, pi, account, mode: store.mode, requireDevice,
+    matchNum,
     qrTtlMs: QR_TTL_MS,
     mobileUrl: `${baseUrl}/m.html?s=${sid}&n=${nonce}`
   });
@@ -373,13 +386,27 @@ app.get('/api/pair/:sid', async (req, res) => {
     }).catch(() => {});
   }
   io.to(`pc-${sid}`).emit('mobile-info', { accessInfo: session.accessInfo });
-  console.log(`[Pair] session=${sid} account=${session.account} 스캔(기기확인 필요=${session.requireDevice})`);
+  // 숫자 매칭 후보(정답+오답 2개) 생성 — 어느 것이 정답인지는 휴대폰에 알려주지 않음
+  if (!session.matchCandidates) session.matchCandidates = makeCandidates(session.matchNum);
+  console.log(`[Pair] session=${sid} account=${session.account} 스캔(기기확인 필요=${session.requireDevice}) 후보=${session.matchCandidates.join(',')}`);
 
   res.json({
     sid, n: 4,
     account: session.account, requireDevice: session.requireDevice,
+    matchCandidates: session.matchCandidates,
     accessInfo: session.accessInfo, qrTtlMs: QR_TTL_MS
   });
+});
+
+// 숫자 매칭 검증 — 휴대폰이 고른 번호가 세션의 정답(matchNum)과 일치하는지 서버가 판정
+app.post('/api/match', (req, res) => {
+  const { sid, pick } = req.body;
+  const session = sessions.get(sid);
+  if (!session) return res.status(404).json({ ok: false, error: '세션 만료 또는 없음' });
+  const ok = Number(pick) === Number(session.matchNum);
+  session.matchOk = !!ok;
+  console.log(`[Match] session=${sid} pick=${pick} answer=${session.matchNum} → ${ok ? '일치' : '불일치'}`);
+  res.json({ ok });
 });
 
 // ===== ① 기기 확인 (스캔 후 서명) — 보안 모드에서만 =====
@@ -435,6 +462,8 @@ app.post('/auth/submit', (req, res) => {
   if (!session) return res.status(404).json({ error: '세션 만료 또는 없음' });
   const a = getAccount(session.account, true);
 
+  // 세션 확인(숫자 매칭) 미통과 → 거절 (UI가 막지만 서버에서도 강제)
+  if (session.matchNum != null && !session.matchOk) { pcLog(sid, 'match-required', { account: session.account }); return res.json({ ok: false, reasonCode: 'match-required', reason: '세션 확인(숫자 매칭) 필요' }); }
   // 잠금 상태
   if (a.locked) { io.to(`pc-${sid}`).emit('auth-result', { success: false, locked: true }); io.to(`mobile-${sid}`).emit('auth-result', { success: false, locked: true }); pcLog(sid, 'locked', { account: session.account }); return res.json({ ok: false, reasonCode: 'locked' }); }
   // 보안 모드인데 기기 확인 안 됨 → 거절(이론상 UI가 막지만 서버에서도 강제)

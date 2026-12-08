@@ -86,6 +86,14 @@
   .qr-box { background: #fff; padding: 16px; border: 3px solid #5FB84E; border-radius: 16px; display: block; width: fit-content; max-width: 100%; margin: 0 auto; box-sizing: border-box; }
   .qr-box img { display: block; max-width: 100%; width: auto; height: auto; margin: 0 auto; }
   .qr-wait { color: var(--text-muted); padding: 80px 20px; }
+  /* 로그인 폼(보여주기용): 아이디 표시 + 안내 + 비활성 패스워드란 */
+  .login-form { max-width: 460px; margin: 0 auto; text-align: left; }
+  .lf-label { font-size: 13px; color: var(--text-muted); margin-bottom: 4px; }
+  .lf-id { font-size: 20px; color: var(--text-dark); padding: 2px 2px 8px; border-bottom: 1.5px solid #CBD5E1; margin-bottom: 16px; }
+  .lf-hint { font-size: 15px; color: var(--text-mid); margin-bottom: 8px; }
+  .lf-pw { width: 100%; font-size: 18px; padding: 8px 2px; border: none; border-bottom: 1.5px solid #CBD5E1; background: transparent; outline: none; letter-spacing: 4px; color: var(--text-dark); box-sizing: border-box; }
+  .lf-pw:disabled { color: #94A3B8; cursor: not-allowed; -webkit-text-fill-color: #94A3B8; }
+  .lf-divider { border: none; border-top: 1px solid var(--border); margin: 18px 0 14px; }
   /* 네이버식 스캔 레이아웃: QR(좌) + 번호·시간 카드(우) + 단계 안내 */
   .qr-scan-row { display: flex; gap: 18px; align-items: stretch; justify-content: center; flex-wrap: wrap; margin: 4px 0 6px; }
   .match-card { background: #F3F5F9; border: 1px solid var(--border); border-radius: 16px; padding: 20px 26px; min-width: 190px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
@@ -249,7 +257,13 @@
     <!-- QR 스캔 (스캔 후에도 계속 표시) -->
     <div id="stage1">
       <div class="panel qr-panel">
-        <h2 data-i18n="qrHeading">QR 코드를 촬영하고 로그인 하세요</h2>
+        <div class="login-form">
+          <div class="lf-label" data-i18n="lfIdLabel">아이디</div>
+          <div class="lf-id" id="loginIdDisplay">demo-user</div>
+          <div class="lf-hint" data-i18n="lfHint">패스워드를 입력 또는 QR코드를 촬영하고 로그인하세요</div>
+          <input class="lf-pw" type="password" value="" disabled aria-disabled="true" tabindex="-1" autocomplete="off" />
+        </div>
+        <hr class="lf-divider" />
         <div class="qr-scan-row">
           <div class="qr-box" id="qrBox"><div class="qr-wait" data-i18n="qrLoading">QR 코드 로딩 중…</div></div>
           <div class="match-card" id="matchNumBox" style="display:none;"></div>
@@ -331,6 +345,8 @@ const I18N = {
     stage1Title: '1단계',
     qrHeading: 'QR 코드를 촬영하고 로그인 하세요',
     matchTimeLabel: '남은 시간',
+    lfIdLabel: '아이디',
+    lfHint: '패스워드를 입력 또는 QR코드를 촬영하고 로그인하세요',
     scanStep1: '휴대폰 카메라(또는 QR 스캐너)로 위 QR 코드를 촬영',
     scanStep2: '휴대폰에서 위 숫자를 선택하면 로그인 완료',
     qrLoading: 'QR 코드 로딩 중…',
@@ -427,6 +443,8 @@ const I18N = {
     stage1Title: 'Step 1',
     qrHeading: 'Scan the QR code to log in',
     matchTimeLabel: 'Time left',
+    lfIdLabel: 'ID',
+    lfHint: 'Enter your password, or scan the QR code to log in',
     scanStep1: 'Scan the QR code above with your phone camera (or a QR scanner)',
     scanStep2: 'Pick the number above on your phone to finish signing in',
     qrLoading: 'Loading QR code…',
@@ -547,6 +565,7 @@ function applyLanguage() {
   if (hubConnectedShown) showHubConnected(); else if (currentMobileUrl) renderQr(currentMobileUrl);
   renderMatchNum();   // 매칭 번호 카드 언어 반영
   renderScanSteps();  // 단계 안내 언어 반영
+  renderLoginId();    // 아이디 표시 갱신
   renderTtlPreview();
   setModeBadge(currentMode);     // 모드 배지 문구 언어 반영
   renderEvents();                // 이벤트 로그 시간/문구 언어 반영
@@ -580,6 +599,11 @@ function renderScanSteps() {
   const ol = document.getElementById('scanSteps');
   if (!ol) return;
   ol.innerHTML = '<li>' + t('scanStep1') + '</li><li>' + t('scanStep2') + '</li>';
+}
+// 로그인 폼 '아이디' 표시 = 현재 선택된 계정 (계정 변경·언어 전환 시 재호출)
+function renderLoginId() {
+  const el = document.getElementById('loginIdDisplay');
+  if (el) el.textContent = account || '';
 }
 // QR 화면의 '남은 시간' 실시간 카운트다운(1회용). 0이 되면 새 QR 세션으로 자동 갱신.
 let qrPreviewTimer = null, qrPreviewDeadline = 0;
@@ -894,6 +918,7 @@ async function startSession() {
     currentMatchNum = data.matchNum;   // 세션 확인(숫자 매칭) 번호 보관
     currentQrTtlMs = data.qrTtlMs;     // 세션 TTL 보관
     renderScanSteps();                 // 단계 안내 렌더
+    renderLoginId();                   // 아이디 표시(선택 계정)
     if (hubFirst) {
       // 허브에서 전환된 첫 세션: QR 대신 '연결됨' 표시 + 휴대폰을 바로 인증 화면으로 보냄
       hubFirst = false;

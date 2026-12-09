@@ -97,6 +97,15 @@ function clientIpOf(req) {
   const xf = (req.headers['x-forwarded-for'] || '').split(',')[0].trim();
   return xf || (req.socket && req.socket.remoteAddress) || '';
 }
+// IP 일부 마스킹: IPv4는 뒤 두 옥텟, IPv6는 앞 두 그룹만 노출
+function maskIp(ip) {
+  if (!ip) return '';
+  let s = ip.replace(/^::ffff:/, '');
+  if (s.includes(':')) { const g = s.split(':').filter(Boolean); return (g.slice(0, 2).join(':') || s) + ':*:*'; }
+  const p = s.split('.');
+  if (p.length === 4) return p[0] + '.' + p[1] + '.*.*';
+  return s;
+}
 function parseUA(ua) {
   ua = ua || '';
   let os = '알 수 없음';
@@ -348,7 +357,7 @@ app.post('/auth/start', (req, res) => {
   const matchNum = genMatchNum();   // 숫자 매칭(세션 확인)용 2자리 번호 — PC에 표시
   const nonce = crypto.randomBytes(8).toString('hex');
   const now = Date.now();
-  const accessInfo = { location: { ko: '조회 중…', en: 'Checking…' }, device: parseUA(req.headers['user-agent']), requestTimeMs: now };
+  const accessInfo = { location: { ko: '조회 중…', en: 'Checking…' }, device: parseUA(req.headers['user-agent']), requestTimeMs: now, ip: maskIp(clientIpOf(req)) };
   const geoPromise = geoLookup(clientIpOf(req)).then(loc => { accessInfo.location = loc; return loc; });
   sessions.set(sid, {
     sid, account, pi, requireDevice, deviceVerified: false, authChallenge: null,

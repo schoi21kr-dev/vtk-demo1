@@ -188,8 +188,9 @@ const I18N = {
     btnCancelLogin: '취소',
     btnConfirmLogin: '확인',
     matchTitle: '세션 확인 — 번호 선택',
+    miTime: '일시', miDevice: '기기', miIp: 'IP',
     matchBody: 'PC 화면에 표시된 번호를 아래에서 선택하세요.',
-    matchWarn: 'PC 화면의 번호와 다르면 진행하지 마세요.',
+    matchWarn: 'PC 화면의 번호와 다르면<br>진행하지 마세요.',
     matchMismatch: '번호가 일치하지 않습니다. PC 화면의 번호를 다시 확인하세요.',
     locUnknown: '알 수 없음',
     errConn: '연결 오류',
@@ -258,8 +259,9 @@ const I18N = {
     btnCancelLogin: 'Cancel',
     btnConfirmLogin: 'Confirm',
     matchTitle: 'Session check — pick the number',
+    miTime: 'Date', miDevice: 'Device', miIp: 'IP',
     matchBody: 'Tap the number shown on your PC screen.',
-    matchWarn: 'If it does not match the number on your PC, do not proceed.',
+    matchWarn: 'If it does not match the number on your PC,<br>do not proceed.',
     matchMismatch: 'Number does not match. Re-check the number on your PC screen.',
     locUnknown: 'Unknown',
     errConn: 'Connection error',
@@ -441,9 +443,17 @@ function showMatch(candidates) {
   matchShown = true;
   const cands = Array.isArray(candidates) ? candidates : ((pairData && pairData.matchCandidates) || []);
   const btns = cands.map(n => `<button class="match-btn" data-n="${n}">${n}</button>`).join('');
+  const info = (pairData && pairData.accessInfo) || {};
+  const infoRows = `
+      <div class="lr-rows mi-rows">
+        <div class="lr-row"><span class="lr-k">${t('miTime')}</span><span class="lr-v">${fmtReqTime(info.requestTimeMs)}</span></div>
+        <div class="lr-row"><span class="lr-k">${t('miDevice')}</span><span class="lr-v">${info.device || t('locUnknown')}</span></div>
+        <div class="lr-row"><span class="lr-k">${t('miIp')}</span><span class="lr-v">${info.ip || '—'}</span></div>
+      </div>`;
   document.getElementById('content').innerHTML = `
     <div class="login-req">
       <h2 class="lr-title">${t('matchTitle')}</h2>
+      ${infoRows}
       <p class="match-body">${t('matchBody')}</p>
       <div class="match-grid">${btns}</div>
       <div class="match-err" id="matchErr" style="display:none;"></div>

@@ -111,6 +111,9 @@
   .header .badge { border: none; cursor: pointer; font-family: inherit; }
   .lk-in { width: min(320px, 90%); padding: 14px; border: 2px solid #CBD5E1; border-radius: 10px; font-size: 30px; letter-spacing: 10px; text-align: center; font-family: 'Consolas', monospace; margin: 8px auto 0; display: block; }
   .rc-show { font-family: 'Consolas', monospace; font-size: 34px; letter-spacing: 4px; color: var(--navy); background: var(--ice); border-radius: 12px; padding: 16px; margin: 14px 0; }
+  .lang-pick { display: flex; justify-content: flex-end; gap: 6px; margin: -6px 0 6px; }
+  .lang-pick button { padding: 8px 16px; border: 2px solid #CBD5E1; background: #fff; color: var(--text-mid); border-radius: 20px; font-size: 16px; font-weight: bold; cursor: pointer; font-family: inherit; }
+  .lang-pick button.on { background: var(--navy); border-color: var(--navy); color: #fff; }
   .cap-warn { color: var(--red); font-weight: bold; }
   select { font-size: 16px; padding: 8px 10px; border-radius: 8px; border: 1px solid #CBD5E1; font-family: inherit; }
 </style>
@@ -118,8 +121,8 @@
 <body>
 <div class="wrap">
   <div class="header">
-    <h1>VTK 사용성 시험 · 숫자판(VNK)</h1>
-    <button class="badge" id="btnAdmin" title="진행자 설정">진행자 설정</button>
+    <h1 data-i18n-html="h1">VTK 사용성 시험 · 숫자판(VNK)</h1>
+    <button class="badge" id="btnAdmin" title="진행자 설정" data-i18n-html="adminBtn">진행자 설정</button>
   </div>
 
   <div class="callout" id="endNote" style="display:none;margin:0 0 14px"></div>
@@ -157,41 +160,42 @@
 
   <!-- 1-1. 시험 안내(참여자에게 보여 줌) -->
   <div class="panel intro" id="vIntro" style="display:none">
-    <h2>훔쳐봐도 알 수 없는 비밀번호 보안키패드</h2>
-    <div class="lead">이 시험은 <b>VTK</b>(가상키패드 분리 입력 방식의 비밀번호 비노출 인증 기술)를 처음 쓰는 분이 얼마나 쉽게 입력하는지, 몇 번 써 보면 얼마나 빨라지는지 알아보는 시험입니다.
+    <div class="lang-pick" id="langPick"></div>
+    <h2 data-i18n-html="introH">훔쳐봐도 알 수 없는 비밀번호 보안키패드</h2>
+    <div class="lead" data-i18n-html="introLead">이 시험은 <b>VTK</b>(가상키패드 분리 입력 방식의 비밀번호 비노출 인증 기술)를 처음 쓰는 분이 얼마나 쉽게 입력하는지, 몇 번 써 보면 얼마나 빨라지는지 알아보는 시험입니다.
       평가하는 것은 <b>입력 방식</b>이지 참여자 여러분이 아닙니다. 틀리거나 느려도 괜찮습니다.</div>
-    <div class="callout">실제로 쓰시는 비밀번호는 절대 입력하지 마세요. 진행자가 드리는 <b>시험용 번호</b>만 사용합니다.</div>
-    <h2 style="margin-top:22px">입력 방법: 숫자 대신 위치로 누르세요</h2>
+    <div class="callout" data-i18n-html="introCall">실제로 쓰시는 비밀번호는 절대 입력하지 마세요. 진행자가 드리는 <b>시험용 번호</b>만 사용합니다.</div>
+    <h2 style="margin-top:22px" data-i18n-html="introH2">입력 방법: 숫자 대신 위치로 누르세요</h2>
     <div class="demo-pads">
-      <div class="demo-pad">아이패드 숫자판(VNK)<div class="demo-grid"><div>7</div><div>4</div><div>9</div><div class="hl">2</div><div>0</div><div>5</div><div>8</div><div>1</div><div>6</div><div class="x"></div><div>3</div><div class="x"></div></div></div>
-      <div class="demo-pad">휴대폰 입력판(VIK)<div class="demo-grid vik"><div></div><div></div><div></div><div class="hl"></div><div></div><div></div><div></div><div></div><div></div><div class="x"></div><div></div><div style="background:#CBD5E1">←</div></div></div>
+      <div class="demo-pad"><span data-i18n-html="padVnk">아이패드 숫자판(VNK)</span><div class="demo-grid"><div>7</div><div>4</div><div>9</div><div class="hl">2</div><div>0</div><div>5</div><div>8</div><div>1</div><div>6</div><div class="x"></div><div>3</div><div class="x"></div></div></div>
+      <div class="demo-pad"><span data-i18n-html="padVik">휴대폰 입력판(VIK)</span><div class="demo-grid vik"><div></div><div></div><div></div><div class="hl"></div><div></div><div></div><div></div><div></div><div></div><div class="x"></div><div></div><div style="background:#CBD5E1">←</div></div></div>
     </div>
     <ol class="steps">
-      <li>아이패드의 숫자판에서 내 번호의 첫 숫자를 찾습니다. 예를 들어 번호가 2580이면 먼저 숫자 2가 어디 있는지 봅니다.</li>
-      <li>휴대폰의 입력판에서 같은 위치를 누릅니다. 숫자판에서 2가 둘째 줄 왼쪽에 있으면, 입력판의 둘째 줄 왼쪽 칸을 누릅니다.</li>
-      <li>나머지 숫자도 같은 방법으로 누릅니다. 마지막 숫자를 누르면 자동으로 확인됩니다. 잘못 눌렀으면 입력판 오른쪽 아래 [←]로 지우고 다시 누릅니다.</li>
+      <li data-i18n-html="st1">아이패드의 숫자판에서 내 번호의 첫 숫자를 찾습니다. 예를 들어 번호가 2580이면 먼저 숫자 2가 어디 있는지 봅니다.</li>
+      <li data-i18n-html="st2">휴대폰의 입력판에서 같은 위치를 누릅니다. 숫자판에서 2가 둘째 줄 왼쪽에 있으면, 입력판의 둘째 줄 왼쪽 칸을 누릅니다.</li>
+      <li data-i18n-html="st3">나머지 숫자도 같은 방법으로 누릅니다. 마지막 숫자를 누르면 자동으로 확인됩니다. 잘못 눌렀으면 입력판 오른쪽 아래 [←]로 지우고 다시 누릅니다.</li>
     </ol>
-    <div class="hint" style="font-size:15px">숫자판은 매번 새로 섞이니 지난번 위치를 외우지 말고 매번 숫자판을 보고 누르세요. 숫자판과 입력판의 칸 배치는 똑같습니다.<br>
+    <div class="hint" style="font-size:15px" data-i18n-html="introHint">숫자판은 매번 새로 섞이니 지난번 위치를 외우지 말고 매번 숫자판을 보고 누르세요. 숫자판과 입력판의 칸 배치는 똑같습니다.<br>
       VTK로 5번 입력하며 약 10분 걸립니다. 입력 시간과 성공 여부는 자동으로 기록되고, 기록에는 이름 대신 참여자 번호만 씁니다.</div>
-    <div class="q-nav"><button class="btn btn-navy" id="btnIntroNext">다음 (참여 여부 선택)</button></div>
-    <div class="center" style="margin-top:8px"><button class="link-btn" id="btnIntroAdmin">진행자 설정</button></div>
+    <div class="q-nav"><button class="btn btn-navy" id="btnIntroNext" data-i18n-html="introNext">다음 (참여 여부 선택)</button></div>
+    <div class="center" style="margin-top:8px"><button class="link-btn" id="btnIntroAdmin" data-i18n-html="introAdmin">진행자 설정</button></div>
   </div>
 
   <!-- 1-2. 참여 동의 -->
   <div class="panel" id="vConsent" style="display:none">
-    <h2>참여 동의</h2>
-    <div class="lead">아래 내용을 확인해 주세요.</div>
+    <h2 data-i18n-html="cH">참여 동의</h2>
+    <div class="lead" data-i18n-html="cLead">아래 내용을 확인해 주세요.</div>
     <ul class="consent-list">
-      <li>연구의 목적과 진행 방법을 안내받았습니다.</li>
-      <li>실제 비밀번호를 쓰지 않고 시험용 번호만 쓴다는 것을 이해했습니다.</li>
-      <li>스스로 원해서 참여하며, 언제든 불이익 없이 그만둘 수 있다는 것을 이해했습니다.</li>
-      <li>시험 결과는 개인을 알아볼 수 없는 통계 형태로만 연구 보고서, 학술 논문, 표준 기고서에 실릴 수 있다는 것을 이해했습니다.</li>
-      <li>연구 참여에 필요한 필수 개인정보(만 나이, 성별, 기기 사용 경험, 시험 기록, 설문 응답) 수집·이용에 대해 안내받았습니다.</li>
-      <li>나는 만 19세 이상입니다.</li>
+      <li data-i18n-html="c0">연구의 목적과 진행 방법을 안내받았습니다.</li>
+      <li data-i18n-html="c1">실제 비밀번호를 쓰지 않고 시험용 번호만 쓴다는 것을 이해했습니다.</li>
+      <li data-i18n-html="c2">스스로 원해서 참여하며, 언제든 불이익 없이 그만둘 수 있다는 것을 이해했습니다.</li>
+      <li data-i18n-html="c3">시험 결과는 개인을 알아볼 수 없는 통계 형태로만 연구 보고서, 학술 논문, 표준 기고서에 실릴 수 있다는 것을 이해했습니다.</li>
+      <li data-i18n-html="c4">연구 참여에 필요한 필수 개인정보(만 나이, 성별, 기기 사용 경험, 시험 기록, 설문 응답) 수집·이용에 대해 안내받았습니다.</li>
+      <li data-i18n-html="c5">나는 만 19세 이상입니다.</li>
     </ul>
-    <div class="q-title" style="margin-top:18px">이 시험에 참여하시겠습니까?</div>
+    <div class="q-title" style="margin-top:18px" data-i18n-html="cQ">이 시험에 참여하시겠습니까?</div>
     <div class="yn"><button class="btn btn-yes" id="btnYes">Yes</button><button class="btn btn-no" id="btnNo">No</button></div>
-    <div class="hint">No를 누르면 시험을 마칩니다. 이때는 어떤 답변이나 기록도 남기지 않고 참여하지 않은 건수만 셉니다.</div>
+    <div class="hint" data-i18n-html="cHint">No를 누르면 시험을 마칩니다. 이때는 어떤 답변이나 기록도 남기지 않고 참여하지 않은 건수만 셉니다.</div>
   </div>
 
   <!-- 1-3. 사전 문항 -->
@@ -201,40 +205,40 @@
     <div class="q-title" id="qTitle"></div>
     <div id="qBody"></div>
     <div class="err" id="qErr"></div>
-    <div class="q-nav"><button class="btn btn-ghost" id="btnQPrev">이전</button><button class="btn btn-navy" id="btnQNext">다음</button></div>
+    <div class="q-nav"><button class="btn btn-ghost" id="btnQPrev" data-i18n-html="qPrev">이전</button><button class="btn btn-navy" id="btnQNext">다음</button></div>
   </div>
 
   <!-- 1-3b. 번호 안내 -->
   <div class="panel center" id="vNumber" style="display:none">
-    <h2>오늘 쓰실 시험용 번호입니다</h2>
-    <div class="pid-show">참여자 번호 <b id="numPid"></b></div>
+    <h2 data-i18n-html="nH">오늘 쓰실 시험용 번호입니다</h2>
+    <div class="pid-show"><span data-i18n-html="pidLbl">참여자 번호</span> <b id="numPid"></b></div>
     <div class="pin-show" id="numPin"></div>
-    <div class="lead">이 4자리가 오늘 쓰실 <b>시험용 번호</b>입니다. 실제 비밀번호가 아니라 이 시험에서만 쓰는 번호입니다.<br>
+    <div class="lead" data-i18n-html="nLead">이 4자리가 오늘 쓰실 <b>시험용 번호</b>입니다. 실제 비밀번호가 아니라 이 시험에서만 쓰는 번호입니다.<br>
       외우지 않으셔도 됩니다. <b>휴대폰 화면 위쪽에도 번호가 표시됩니다.</b></div>
-    <div style="margin-top:18px"><button class="btn btn-navy btn-big" id="btnNumOk">확인 · 다음</button></div>
+    <div style="margin-top:18px"><button class="btn btn-navy btn-big" id="btnNumOk" data-i18n-html="nOk">확인 · 다음</button></div>
   </div>
 
   <!-- 1-4. 참여하지 않음 -->
   <div class="panel center" id="vDeclined" style="display:none">
-    <h2>참여하지 않기로 하셨습니다</h2>
-    <div class="lead">시간 내 주셔서 감사합니다. 입력하신 내용은 남기지 않았습니다.</div>
-    <div style="margin-top:18px"><button class="btn btn-ghost btn-big" id="btnDeclinedOk">처음 화면으로</button></div>
+    <h2 data-i18n-html="dH">참여하지 않기로 하셨습니다</h2>
+    <div class="lead" data-i18n-html="dLead">시간 내 주셔서 감사합니다. 입력하신 내용은 남기지 않았습니다.</div>
+    <div style="margin-top:18px"><button class="btn btn-ghost btn-big" id="btnDeclinedOk" data-i18n-html="dOk">처음 화면으로</button></div>
   </div>
 
   <!-- 1-5. 참여자 종료 -->
   <div class="panel center" id="vDone" style="display:none">
-    <h2>시험이 끝났습니다</h2>
-    <div class="pid-show">참여자 <b id="donePid"></b></div>
+    <h2 data-i18n-html="eH">시험이 끝났습니다</h2>
+    <div class="pid-show"><span data-i18n-html="eLbl">참여자</span> <b id="donePid"></b></div>
     <div class="lead" id="doneInfo" style="margin-top:8px"></div>
-    <div class="lead" style="margin-top:8px">참여해 주셔서 감사합니다.</div>
-    <div class="callout">결과 파일을 저장했습니다(파일 앱 → 다운로드). 확인 창이 떠 있으면 [다운로드]를 눌러 주세요.</div>
+    <div class="lead" style="margin-top:8px" data-i18n-html="eThanks">참여해 주셔서 감사합니다.</div>
+    <div class="callout" data-i18n-html="eCall">결과 파일을 저장했습니다(파일 앱 → 다운로드). 확인 창이 떠 있으면 [다운로드]를 눌러 주세요.</div>
     <div class="hint" style="font-size:15px" id="doneCount"></div>
   </div>
 
   <!-- 2. 휴대폰 연결 -->
   <div class="panel center" id="vPair" style="display:none">
-    <h2>휴대폰(입력판) 연결</h2>
-    <div>휴대폰 카메라로 아래 QR을 스캔하세요.</div>
+    <h2 data-i18n-html="pH">휴대폰(입력판) 연결</h2>
+    <div data-i18n-html="pScan">휴대폰 카메라로 아래 QR을 스캔하세요.</div>
     <div id="qr"></div>
     <div class="hint" id="pairUrl" style="word-break:break-all"></div>
   </div>
@@ -243,8 +247,8 @@
   <div id="vRun" style="display:none">
     <div class="panel">
       <div class="status">
-        <span><b id="sPid">-</b> · VTK <b id="sTrial">-</b>회차 · 시도 <b id="sAttempt">-</b></span>
-        <span>휴대폰 <b id="sPhone">-</b></span>
+        <span><b id="sPid">-</b> · VTK <span data-i18n-html="sRound">회차</span> <b id="sTrial">-</b> · <span data-i18n-html="sAtt">시도</span> <b id="sAttempt">-</b></span>
+        <span><span data-i18n-html="sPh">휴대폰</span> <b id="sPhone">-</b></span>
       </div>
       <div class="stage" id="stage"><div class="wait-msg">참여자가 휴대폰에서 [회차 시작]을 누르면 숫자판이 나옵니다.</div></div>
     </div>
@@ -309,6 +313,621 @@ const ACTIVE_KEY = 'vtkStudyActive';
 const PART_KEY = 'vtkStudyParticipants';   // 참여자별 사전 문항 응답(동의한 사람만)
 const DECLINE_KEY = 'vtkStudyDeclines';    // 참여 거부: 시각만 기록
 const CAPACITY = 1000;                     // 이 기기에 보관하는 시도 기록 목표 용량
+// ── 언어(참여자 화면만, 진행자 화면은 한국어) ──
+const I18N = {
+ "ko": {
+  "ph_on": "연결됨",
+  "ph_off": "끊김",
+  "b_fail3": "3회 모두 실패 — 이 회차를 마칩니다",
+  "b_retry": "인증 실패 — 숫자판이 새로 섞입니다",
+  "wait": "참여자가 휴대폰에서 [회차 시작]을 누르면 숫자판이 나옵니다.",
+  "sub_next": "휴대폰에서 다음 회차를 시작하거나 종료합니다",
+  "q_prog": "사전 문항 {i} / {n}",
+  "q_finish": "마치고 시험 시작",
+  "q_next": "다음",
+  "q_other": "기타 내용을 적어 주세요",
+  "e_age": "만 나이를 숫자로 적어 주세요. (만 19세 이상만 참여할 수 있습니다)",
+  "e_range": "{min}~{max} 사이 숫자로 적어 주세요.",
+  "e_pick": "하나를 골라 주세요.",
+  "e_full": "이 연령대 번호(99번)가 모두 찼습니다. 진행자에게 알려 주세요.",
+  "done_none": "회차를 시작하기 전에 종료했습니다.",
+  "done_early": "{n}회차까지 하고 종료했습니다.",
+  "done_all": "{n}회차를 모두 마쳤습니다.",
+  "count": "{n}초 뒤 처음 안내 화면으로 돌아갑니다.",
+  "cancelled": "진행을 취소했습니다.",
+  "b_ok": "인증 성공",
+  "q_age": "만 나이를 적어 주세요.",
+  "unit_age": "세",
+  "pre_age": "만 ",
+  "q_gender": "성별",
+  "o_gender": [
+   "남",
+   "여",
+   "응답하지 않음"
+  ],
+  "q_route": "어떤 경로로 참여하셨나요?",
+  "o_route": [
+   "금융기관 직원",
+   "금융앱 이용자",
+   "스마트도어락 사용자",
+   "기타"
+  ],
+  "q_skill": "스마트폰을 얼마나 능숙하게 쓰시나요?",
+  "o_skill": [
+   "1 매우 서툼",
+   "2",
+   "3 보통",
+   "4",
+   "5 매우 능숙"
+  ],
+  "q_years": "스마트폰을 쓴 기간은 얼마나 되나요?",
+  "unit_years": "년 정도",
+  "pre_years": "약 ",
+  "q_bank": "모바일 뱅킹·금융앱을 얼마나 자주 쓰시나요?",
+  "o_bank": [
+   "거의 매일",
+   "주 1회 이상",
+   "월 1회 이상",
+   "거의 안 씀",
+   "써 본 적 없음"
+  ],
+  "q_keypad": "숫자 위치가 섞이는 보안키패드를 써 본 적이 있나요?",
+  "o_keypad": [
+   "자주 씀",
+   "가끔 씀",
+   "없음",
+   "모르겠음"
+  ],
+  "q_doorlock": "스마트도어락(비밀번호 도어락)을 쓰시나요?",
+  "o_doorlock": [
+   "매일 씀",
+   "가끔 씀",
+   "안 씀"
+  ],
+  "q_vision": "화면을 볼 때 시력 보정이 필요하신가요?",
+  "o_vision": [
+   "필요 없음",
+   "안경·렌즈 착용",
+   "돋보기 필요"
+  ],
+  "q_hand": "주로 쓰는 손은 어느 쪽인가요?",
+  "o_hand": [
+   "오른손",
+   "왼손",
+   "양손"
+  ],
+  "q_prior": "오늘 전에 VTK를 써 보거나 시연을 본 적이 있나요?",
+  "o_prior": [
+   "없음",
+   "있음"
+  ]
+ },
+ "en": {
+  "h1": "VTK Usability Test · Number Keypad (VNK)",
+  "adminBtn": "Facilitator",
+  "introH": "VTK (Virtual Twin Keypad) Security Keypad",
+  "introLead": "This test looks at how easily first-time users can enter a number with <b>VTK</b> (Virtual Twin Keypad), and how much faster they become after a few tries. We are evaluating the <b>input method</b>, not you. Mistakes or slow entries are completely fine.",
+  "introCall": "Never enter a password you actually use. Use only the <b>test number</b> provided for this test.",
+  "introH2": "How to enter: tap positions, not digits",
+  "padVnk": "iPad number keypad (VNK)",
+  "padVik": "Phone input keypad (VIK)",
+  "st1": "On the iPad number keypad, find the first digit of your test number. For example, if your number is 2580, first look for where 2 is.",
+  "st2": "On the phone input keypad, tap the same position. If 2 is on the left of the second row, tap the left key in the second row of the input keypad.",
+  "st3": "Enter the remaining digits the same way. Your entry is checked automatically after the last digit. If you tap a wrong key, use [←] at the bottom right of the input keypad to delete it and tap again.",
+  "introHint": "The number keypad is shuffled every time, so don't try to remember positions; look at the keypad each time. Both keypads have the same layout.<br>You will enter the number 5 times with VTK, which takes about 10 minutes. Entry time and success are recorded automatically, using only a participant number instead of your name.",
+  "introNext": "Next (choose whether to take part)",
+  "introAdmin": "Facilitator",
+  "cH": "Consent to participate",
+  "cLead": "Please read the following.",
+  "c0": "I have been informed of the purpose and procedure of this study.",
+  "c1": "I understand that I will use only a test number, not a real password.",
+  "c2": "I am taking part voluntarily, and I understand that I can stop at any time without any disadvantage.",
+  "c3": "I understand that the results may appear in research reports, academic papers and standards contributions only as statistics that cannot identify me.",
+  "c4": "I have been informed about the collection and use of the required personal information (age, gender, device experience, test records and survey answers).",
+  "c5": "I am 19 years of age or older.",
+  "cQ": "Would you like to take part in this test?",
+  "cHint": "Selecting No ends the session. No answers or records are kept; we only count that one person declined.",
+  "qPrev": "Back",
+  "nH": "Your test number for today",
+  "pidLbl": "Participant number",
+  "nLead": "These 4 digits are your <b>test number</b> for today. It is not a real password and is used only in this test.<br>You don't need to memorize it. <b>It is also shown at the top of the phone screen.</b>",
+  "nOk": "OK · Next",
+  "dH": "You chose not to take part",
+  "dLead": "Thank you for your time. Nothing you entered has been kept.",
+  "dOk": "Back to start",
+  "eH": "The test is complete",
+  "eLbl": "Participant",
+  "eThanks": "Thank you for taking part.",
+  "eCall": "The result file has been saved (Files app → Downloads). If a confirmation appears, tap [Download].",
+  "pH": "Connect the phone (input keypad)",
+  "pScan": "Scan the QR code below with the phone camera.",
+  "sRound": "round",
+  "sAtt": "attempt",
+  "sPh": "Phone",
+  "ph_on": "connected",
+  "ph_off": "disconnected",
+  "b_fail3": "All 3 attempts failed: this round is over",
+  "b_retry": "Authentication failed: the keypad will be reshuffled",
+  "wait": "The number keypad appears when the participant taps [Start round] on the phone.",
+  "sub_next": "Start the next round or finish on the phone",
+  "q_prog": "Question {i} / {n}",
+  "q_finish": "Finish and start the test",
+  "q_next": "Next",
+  "q_other": "Please describe",
+  "e_age": "Please enter your age as a number (participants must be 19 or older).",
+  "e_range": "Please enter a number between {min} and {max}.",
+  "e_pick": "Please choose one.",
+  "e_full": "All participant numbers for this age group are used. Please tell the facilitator.",
+  "done_none": "The session ended before any round was started.",
+  "done_early": "Ended after round {n}.",
+  "done_all": "All {n} rounds completed.",
+  "count": "Returning to the start screen in {n} s.",
+  "cancelled": "Cancelled.",
+  "b_ok": "Authentication successful",
+  "q_age": "How old are you?",
+  "unit_age": "years old",
+  "pre_age": "",
+  "q_gender": "Gender",
+  "o_gender": [
+   "Male",
+   "Female",
+   "Prefer not to say"
+  ],
+  "q_route": "How did you come to take part?",
+  "o_route": [
+   "Financial institution employee",
+   "Financial app user",
+   "Smart door lock user",
+   "Other"
+  ],
+  "q_skill": "How comfortable are you using a smartphone?",
+  "o_skill": [
+   "1 Not at all comfortable",
+   "2",
+   "3 Moderately",
+   "4",
+   "5 Very comfortable"
+  ],
+  "q_years": "How long have you been using a smartphone?",
+  "unit_years": "years",
+  "pre_years": "About ",
+  "q_bank": "How often do you use mobile banking or financial apps?",
+  "o_bank": [
+   "Almost every day",
+   "At least once a week",
+   "At least once a month",
+   "Rarely",
+   "Never"
+  ],
+  "q_keypad": "Have you used a security keypad where the number positions are shuffled?",
+  "o_keypad": [
+   "Often",
+   "Sometimes",
+   "Never",
+   "Not sure"
+  ],
+  "q_doorlock": "Do you use a smart door lock with a PIN?",
+  "o_doorlock": [
+   "Every day",
+   "Sometimes",
+   "No"
+  ],
+  "q_vision": "Do you need vision correction to read a screen?",
+  "o_vision": [
+   "Not needed",
+   "Glasses or contact lenses",
+   "Reading glasses"
+  ],
+  "q_hand": "Which hand do you mainly use?",
+  "o_hand": [
+   "Right",
+   "Left",
+   "Both"
+  ],
+  "q_prior": "Before today, have you used VTK or seen a demonstration of it?",
+  "o_prior": [
+   "No",
+   "Yes"
+  ]
+ },
+ "zh": {
+  "h1": "VTK 可用性测试 · 数字键盘（VNK）",
+  "adminBtn": "主持人",
+  "introH": "VTK（Virtual Twin Keypad）安全键盘",
+  "introLead": "本测试旨在了解首次使用者用 <b>VTK</b>（Virtual Twin Keypad）输入号码有多容易，以及练习几次后速度能提高多少。我们评估的是<b>输入方式</b>，而不是您本人。输错或输入较慢都没有关系。",
+  "introCall": "请勿输入您实际使用的密码。只使用本测试提供的<b>测试号码</b>。",
+  "introH2": "输入方法：按位置，而不是按数字",
+  "padVnk": "iPad 数字键盘（VNK）",
+  "padVik": "手机输入键盘（VIK）",
+  "st1": "在 iPad 的数字键盘上找到测试号码的第一位数字。例如号码是 2580，就先看数字 2 在哪里。",
+  "st2": "在手机的输入键盘上按相同的位置。如果 2 在数字键盘第二行的左侧，就按输入键盘第二行左侧的键。",
+  "st3": "其余数字也按同样的方法输入。按下最后一位数字后会自动确认。如果按错了，请用输入键盘右下角的 [←] 删除后重新输入。",
+  "introHint": "数字键盘每次都会重新打乱，请不要记位置，每次都看着数字键盘输入。两个键盘的按键布局完全相同。<br>您将用 VTK 输入 5 次，大约需要 10 分钟。输入时间和是否成功会自动记录，记录中只使用参与者编号，不使用姓名。",
+  "introNext": "下一步（选择是否参与）",
+  "introAdmin": "主持人",
+  "cH": "参与同意",
+  "cLead": "请阅读以下内容。",
+  "c0": "我已了解本研究的目的和流程。",
+  "c1": "我理解本测试只使用测试号码，不使用真实密码。",
+  "c2": "我是自愿参与的，并理解可以随时退出，且不会受到任何不利影响。",
+  "c3": "我理解测试结果只会以无法识别个人身份的统计形式出现在研究报告、学术论文和标准提案中。",
+  "c4": "我已了解参与研究所需的必要个人信息（年龄、性别、设备使用经验、测试记录、问卷回答）的收集和使用。",
+  "c5": "我已年满 19 周岁。",
+  "cQ": "您愿意参加本测试吗？",
+  "cHint": "选择 No 将结束本次测试。不会保留任何回答或记录，只统计一次拒绝参与。",
+  "qPrev": "上一步",
+  "nH": "您今天的测试号码",
+  "pidLbl": "参与者编号",
+  "nLead": "这 4 位数字是您今天使用的<b>测试号码</b>。它不是真实密码，只在本测试中使用。<br>无需记住。<b>手机屏幕上方也会显示该号码。</b>",
+  "nOk": "确定 · 下一步",
+  "dH": "您选择了不参与",
+  "dLead": "感谢您抽出时间。您输入的内容均未保留。",
+  "dOk": "返回开始页面",
+  "eH": "测试已结束",
+  "eLbl": "参与者",
+  "eThanks": "感谢您的参与。",
+  "eCall": "结果文件已保存（“文件”App → 下载）。如果出现确认提示，请点按 [下载]。",
+  "pH": "连接手机（输入键盘）",
+  "pScan": "请用手机相机扫描下方二维码。",
+  "sRound": "轮次",
+  "sAtt": "尝试",
+  "sPh": "手机",
+  "ph_on": "已连接",
+  "ph_off": "已断开",
+  "b_fail3": "3 次均失败，本轮结束",
+  "b_retry": "认证失败，数字键盘将重新打乱",
+  "wait": "参与者在手机上点按 [开始] 后，这里会显示数字键盘。",
+  "sub_next": "请在手机上开始下一轮或结束",
+  "q_prog": "问题 {i} / {n}",
+  "q_finish": "完成并开始测试",
+  "q_next": "下一步",
+  "q_other": "请填写具体内容",
+  "e_age": "请用数字输入您的年龄（须年满 19 周岁）。",
+  "e_range": "请输入 {min} 到 {max} 之间的数字。",
+  "e_pick": "请选择一项。",
+  "e_full": "该年龄段的编号已用完，请告知主持人。",
+  "done_none": "尚未开始任何一轮即已结束。",
+  "done_early": "完成第 {n} 轮后结束。",
+  "done_all": "已完成全部 {n} 轮。",
+  "count": "{n} 秒后返回开始页面。",
+  "cancelled": "已取消。",
+  "b_ok": "认证成功",
+  "q_age": "您的年龄是？",
+  "unit_age": "岁",
+  "pre_age": "",
+  "q_gender": "性别",
+  "o_gender": [
+   "男",
+   "女",
+   "不愿透露"
+  ],
+  "q_route": "您是通过什么途径参与的？",
+  "o_route": [
+   "金融机构员工",
+   "金融 App 用户",
+   "智能门锁用户",
+   "其他"
+  ],
+  "q_skill": "您使用智能手机的熟练程度如何？",
+  "o_skill": [
+   "1 非常不熟练",
+   "2",
+   "3 一般",
+   "4",
+   "5 非常熟练"
+  ],
+  "q_years": "您使用智能手机多久了？",
+  "unit_years": "年",
+  "pre_years": "约 ",
+  "q_bank": "您多久使用一次手机银行或金融 App？",
+  "o_bank": [
+   "几乎每天",
+   "每周至少一次",
+   "每月至少一次",
+   "很少使用",
+   "从未使用"
+  ],
+  "q_keypad": "您用过数字位置会打乱的安全键盘吗？",
+  "o_keypad": [
+   "经常使用",
+   "偶尔使用",
+   "没用过",
+   "不清楚"
+  ],
+  "q_doorlock": "您使用密码智能门锁吗？",
+  "o_doorlock": [
+   "每天使用",
+   "偶尔使用",
+   "不使用"
+  ],
+  "q_vision": "看屏幕时需要视力矫正吗？",
+  "o_vision": [
+   "不需要",
+   "戴眼镜或隐形眼镜",
+   "需要老花镜"
+  ],
+  "q_hand": "您主要使用哪只手？",
+  "o_hand": [
+   "右手",
+   "左手",
+   "双手"
+  ],
+  "q_prior": "今天之前，您用过 VTK 或看过演示吗？",
+  "o_prior": [
+   "没有",
+   "有"
+  ]
+ },
+ "es": {
+  "h1": "Prueba de usabilidad de VTK · Teclado numérico (VNK)",
+  "adminBtn": "Moderador",
+  "introH": "Teclado de seguridad VTK (Virtual Twin Keypad)",
+  "introLead": "Esta prueba analiza con qué facilidad las personas que lo usan por primera vez introducen un número con <b>VTK</b> (Virtual Twin Keypad) y cuánto más rápido lo hacen tras varios intentos. Evaluamos el <b>método de entrada</b>, no a usted. No pasa nada si se equivoca o tarda.",
+  "introCall": "Nunca introduzca una contraseña que use realmente. Utilice solo el <b>número de prueba</b> proporcionado para esta prueba.",
+  "introH2": "Cómo introducirlo: pulse posiciones, no dígitos",
+  "padVnk": "Teclado numérico del iPad (VNK)",
+  "padVik": "Teclado de entrada del teléfono (VIK)",
+  "st1": "En el teclado numérico del iPad, busque el primer dígito de su número de prueba. Por ejemplo, si su número es 2580, busque primero dónde está el 2.",
+  "st2": "En el teclado de entrada del teléfono, pulse la misma posición. Si el 2 está a la izquierda de la segunda fila, pulse la tecla izquierda de la segunda fila del teclado de entrada.",
+  "st3": "Introduzca el resto de dígitos de la misma forma. La entrada se comprueba automáticamente tras el último dígito. Si pulsa una tecla equivocada, bórrela con [←] en la esquina inferior derecha del teclado de entrada y vuelva a pulsar.",
+  "introHint": "El teclado numérico se mezcla cada vez, así que no intente recordar las posiciones; mire el teclado en cada intento. Ambos teclados tienen la misma disposición.<br>Introducirá el número 5 veces con VTK, lo que lleva unos 10 minutos. El tiempo de entrada y el resultado se registran automáticamente, solo con un número de participante y sin su nombre.",
+  "introNext": "Siguiente (decidir si participa)",
+  "introAdmin": "Moderador",
+  "cH": "Consentimiento para participar",
+  "cLead": "Lea lo siguiente.",
+  "c0": "He recibido información sobre el objetivo y el procedimiento de este estudio.",
+  "c1": "Entiendo que solo usaré un número de prueba, no una contraseña real.",
+  "c2": "Participo de forma voluntaria y entiendo que puedo dejarlo en cualquier momento sin ningún perjuicio.",
+  "c3": "Entiendo que los resultados solo podrán aparecer en informes de investigación, artículos académicos y contribuciones a normas en forma de estadísticas que no permiten identificarme.",
+  "c4": "He recibido información sobre la recogida y el uso de los datos personales necesarios (edad, sexo, experiencia con dispositivos, registros de la prueba y respuestas del cuestionario).",
+  "c5": "Tengo 19 años o más.",
+  "cQ": "¿Desea participar en esta prueba?",
+  "cHint": "Si elige No, la sesión termina. No se guarda ninguna respuesta ni registro; solo contamos que una persona no quiso participar.",
+  "qPrev": "Atrás",
+  "nH": "Su número de prueba de hoy",
+  "pidLbl": "Número de participante",
+  "nLead": "Estos 4 dígitos son su <b>número de prueba</b> de hoy. No es una contraseña real y solo se usa en esta prueba.<br>No hace falta que lo memorice. <b>También aparece en la parte superior de la pantalla del teléfono.</b>",
+  "nOk": "Aceptar · Siguiente",
+  "dH": "Ha decidido no participar",
+  "dLead": "Gracias por su tiempo. No se ha guardado nada de lo que introdujo.",
+  "dOk": "Volver al inicio",
+  "eH": "La prueba ha terminado",
+  "eLbl": "Participante",
+  "eThanks": "Gracias por participar.",
+  "eCall": "El archivo de resultados se ha guardado (app Archivos → Descargas). Si aparece una confirmación, pulse [Descargar].",
+  "pH": "Conectar el teléfono (teclado de entrada)",
+  "pScan": "Escanee el código QR de abajo con la cámara del teléfono.",
+  "sRound": "ronda",
+  "sAtt": "intento",
+  "sPh": "Teléfono",
+  "ph_on": "conectado",
+  "ph_off": "desconectado",
+  "b_fail3": "Los 3 intentos fallaron: esta ronda ha terminado",
+  "b_retry": "Autenticación fallida: el teclado se volverá a mezclar",
+  "wait": "El teclado numérico aparecerá cuando el participante pulse [Iniciar ronda] en el teléfono.",
+  "sub_next": "Inicie la siguiente ronda o finalice en el teléfono",
+  "q_prog": "Pregunta {i} / {n}",
+  "q_finish": "Terminar y empezar la prueba",
+  "q_next": "Siguiente",
+  "q_other": "Especifique",
+  "e_age": "Introduzca su edad en números (debe tener 19 años o más).",
+  "e_range": "Introduzca un número entre {min} y {max}.",
+  "e_pick": "Elija una opción.",
+  "e_full": "Se han agotado los números de este grupo de edad. Avise al moderador.",
+  "done_none": "La sesión terminó antes de empezar ninguna ronda.",
+  "done_early": "Finalizó tras la ronda {n}.",
+  "done_all": "Completó las {n} rondas.",
+  "count": "Volviendo a la pantalla de inicio en {n} s.",
+  "cancelled": "Cancelado.",
+  "b_ok": "Autenticación correcta",
+  "q_age": "¿Cuántos años tiene?",
+  "unit_age": "años",
+  "pre_age": "",
+  "q_gender": "Sexo",
+  "o_gender": [
+   "Hombre",
+   "Mujer",
+   "Prefiero no decirlo"
+  ],
+  "q_route": "¿Cómo llegó a participar?",
+  "o_route": [
+   "Empleado/a de una entidad financiera",
+   "Usuario/a de apps financieras",
+   "Usuario/a de cerradura inteligente",
+   "Otro"
+  ],
+  "q_skill": "¿Con qué soltura usa un teléfono inteligente?",
+  "o_skill": [
+   "1 Nada de soltura",
+   "2",
+   "3 Normal",
+   "4",
+   "5 Mucha soltura"
+  ],
+  "q_years": "¿Cuánto tiempo lleva usando un teléfono inteligente?",
+  "unit_years": "años",
+  "pre_years": "Unos ",
+  "q_bank": "¿Con qué frecuencia usa la banca móvil o apps financieras?",
+  "o_bank": [
+   "Casi todos los días",
+   "Al menos una vez por semana",
+   "Al menos una vez al mes",
+   "Casi nunca",
+   "Nunca"
+  ],
+  "q_keypad": "¿Ha usado alguna vez un teclado de seguridad en el que se mezclan las posiciones de los números?",
+  "o_keypad": [
+   "A menudo",
+   "A veces",
+   "Nunca",
+   "No lo sé"
+  ],
+  "q_doorlock": "¿Usa una cerradura inteligente con código?",
+  "o_doorlock": [
+   "Todos los días",
+   "A veces",
+   "No"
+  ],
+  "q_vision": "¿Necesita corrección visual para leer una pantalla?",
+  "o_vision": [
+   "No",
+   "Gafas o lentillas",
+   "Gafas de lectura"
+  ],
+  "q_hand": "¿Qué mano usa principalmente?",
+  "o_hand": [
+   "Derecha",
+   "Izquierda",
+   "Ambas"
+  ],
+  "q_prior": "Antes de hoy, ¿había usado VTK o visto una demostración?",
+  "o_prior": [
+   "No",
+   "Sí"
+  ]
+ },
+ "ja": {
+  "h1": "VTK ユーザビリティテスト · 数字キーパッド（VNK）",
+  "adminBtn": "進行者",
+  "introH": "VTK（Virtual Twin Keypad）セキュリティキーパッド",
+  "introLead": "このテストでは、初めて使う方が <b>VTK</b>（Virtual Twin Keypad）でどれだけ簡単に番号を入力できるか、また数回使うとどれだけ速くなるかを調べます。評価するのは<b>入力方法</b>であり、参加者の方ではありません。間違えたり時間がかかったりしても大丈夫です。",
+  "introCall": "実際にお使いのパスワードは絶対に入力しないでください。このテスト用に用意された<b>テスト番号</b>だけを使います。",
+  "introH2": "入力方法：数字ではなく位置で押します",
+  "padVnk": "iPad の数字キーパッド（VNK）",
+  "padVik": "スマートフォンの入力キーパッド（VIK）",
+  "st1": "iPad の数字キーパッドで、テスト番号の最初の数字を探します。たとえば番号が 2580 なら、まず 2 がどこにあるかを見ます。",
+  "st2": "スマートフォンの入力キーパッドで同じ位置を押します。2 が 2 行目の左にあれば、入力キーパッドの 2 行目の左のキーを押します。",
+  "st3": "残りの数字も同じように押します。最後の数字を押すと自動で確認されます。押し間違えたときは、入力キーパッド右下の [←] で消してから押し直してください。",
+  "introHint": "数字キーパッドは毎回並び替わるので、位置を覚えようとせず、毎回キーパッドを見て押してください。2 つのキーパッドのキー配置は同じです。<br>VTK で 5 回入力し、所要時間は約 10 分です。入力時間と成功・失敗は自動で記録され、記録には名前ではなく参加者番号のみを使います。",
+  "introNext": "次へ（参加するかどうかを選ぶ）",
+  "introAdmin": "進行者",
+  "cH": "参加への同意",
+  "cLead": "以下の内容をご確認ください。",
+  "c0": "研究の目的と進め方について説明を受けました。",
+  "c1": "実際のパスワードではなく、テスト番号だけを使うことを理解しました。",
+  "c2": "自分の意思で参加し、いつでも不利益なくやめられることを理解しました。",
+  "c3": "テスト結果は、個人を特定できない統計の形でのみ、研究報告書、学術論文、標準化提案に掲載される場合があることを理解しました。",
+  "c4": "研究参加に必要な個人情報（年齢、性別、機器の使用経験、テスト記録、アンケート回答）の収集・利用について説明を受けました。",
+  "c5": "私は 19 歳以上です。",
+  "cQ": "このテストに参加しますか？",
+  "cHint": "No を選ぶとテストを終了します。回答や記録は一切残さず、参加しなかった件数だけを数えます。",
+  "qPrev": "戻る",
+  "nH": "本日のテスト番号です",
+  "pidLbl": "参加者番号",
+  "nLead": "この 4 桁が本日お使いいただく<b>テスト番号</b>です。実際のパスワードではなく、このテストだけで使う番号です。<br>覚える必要はありません。<b>スマートフォン画面の上部にも番号が表示されます。</b>",
+  "nOk": "OK · 次へ",
+  "dH": "参加しないことを選ばれました",
+  "dLead": "お時間をいただきありがとうございました。入力された内容は残していません。",
+  "dOk": "最初の画面へ",
+  "eH": "テストが終了しました",
+  "eLbl": "参加者",
+  "eThanks": "ご参加ありがとうございました。",
+  "eCall": "結果ファイルを保存しました（ファイル App → ダウンロード）。確認が表示されたら [ダウンロード] をタップしてください。",
+  "pH": "スマートフォン（入力キーパッド）の接続",
+  "pScan": "スマートフォンのカメラで下の QR コードを読み取ってください。",
+  "sRound": "回",
+  "sAtt": "試行",
+  "sPh": "スマホ",
+  "ph_on": "接続済み",
+  "ph_off": "切断",
+  "b_fail3": "3 回とも失敗しました。この回を終了します",
+  "b_retry": "認証に失敗しました。数字キーパッドを並び替えます",
+  "wait": "参加者がスマートフォンで [開始] を押すと数字キーパッドが表示されます。",
+  "sub_next": "スマートフォンで次の回を始めるか、終了してください",
+  "q_prog": "質問 {i} / {n}",
+  "q_finish": "終えてテストを開始",
+  "q_next": "次へ",
+  "q_other": "内容をご記入ください",
+  "e_age": "年齢を数字で入力してください（19 歳以上の方のみ参加できます）。",
+  "e_range": "{min}〜{max} の数字を入力してください。",
+  "e_pick": "1 つ選んでください。",
+  "e_full": "この年齢層の番号がすべて使われています。進行者にお知らせください。",
+  "done_none": "回を始める前に終了しました。",
+  "done_early": "{n} 回目まで行って終了しました。",
+  "done_all": "{n} 回をすべて終えました。",
+  "count": "{n} 秒後に最初の画面に戻ります。",
+  "cancelled": "キャンセルしました。",
+  "b_ok": "認証成功",
+  "q_age": "年齢を入力してください。",
+  "unit_age": "歳",
+  "pre_age": "満 ",
+  "q_gender": "性別",
+  "o_gender": [
+   "男性",
+   "女性",
+   "回答しない"
+  ],
+  "q_route": "どのような経緯で参加されましたか？",
+  "o_route": [
+   "金融機関の職員",
+   "金融アプリの利用者",
+   "スマートロックの利用者",
+   "その他"
+  ],
+  "q_skill": "スマートフォンをどのくらい使いこなしていますか？",
+  "o_skill": [
+   "1 とても苦手",
+   "2",
+   "3 ふつう",
+   "4",
+   "5 とても得意"
+  ],
+  "q_years": "スマートフォンを使っている期間はどのくらいですか？",
+  "unit_years": "年",
+  "pre_years": "約 ",
+  "q_bank": "モバイルバンキングや金融アプリをどのくらい使いますか？",
+  "o_bank": [
+   "ほぼ毎日",
+   "週 1 回以上",
+   "月 1 回以上",
+   "ほとんど使わない",
+   "使ったことがない"
+  ],
+  "q_keypad": "数字の位置が並び替わるセキュリティキーパッドを使ったことがありますか？",
+  "o_keypad": [
+   "よく使う",
+   "ときどき使う",
+   "ない",
+   "わからない"
+  ],
+  "q_doorlock": "暗証番号式のスマートロックを使っていますか？",
+  "o_doorlock": [
+   "毎日使う",
+   "ときどき使う",
+   "使わない"
+  ],
+  "q_vision": "画面を見るときに視力の矯正が必要ですか？",
+  "o_vision": [
+   "必要ない",
+   "眼鏡・コンタクトレンズ",
+   "老眼鏡が必要"
+  ],
+  "q_hand": "主に使う手はどちらですか？",
+  "o_hand": [
+   "右手",
+   "左手",
+   "両手"
+  ],
+  "q_prior": "今日より前に VTK を使ったり、デモを見たりしたことがありますか？",
+  "o_prior": [
+   "ない",
+   "ある"
+  ]
+ }
+};
+document.querySelectorAll('[data-i18n-html]').forEach(el => { I18N.ko[el.dataset.i18nHtml] = el.innerHTML; });
+let LANG = (() => { const ok = (c) => I18N[c] ? c : null; return ok(new URLSearchParams(location.search).get('lang')) || ok(localStorage.getItem('vtkStudyLang')) || 'ko'; })();
+const LANGS = [["ko", "한국어"], ["en", "English"], ["zh", "中文"], ["es", "Español"], ["ja", "日本語"]];   // 언어를 늘릴 때: 여기와 I18N에 한 덩어리씩 추가
+// 문구 찾기: 고른 언어 → 한국어 순. {n} 같은 자리에 값을 넣음
+function T(key, v) { let t = I18N[LANG] && I18N[LANG][key] !== undefined ? I18N[LANG][key] : I18N.ko[key]; if (typeof t === 'string' && v) t = t.replace(/\{(\w+)\}/g, (m, k) => v[k]); return t; }
+function applyLanguage() {
+  document.documentElement.lang = LANG;
+  document.querySelectorAll('[data-i18n-html]').forEach(el => { const v = I18N[LANG][el.dataset.i18nHtml]; el.innerHTML = v !== undefined ? v : I18N.ko[el.dataset.i18nHtml]; });
+  document.querySelectorAll('.lang-pick button').forEach(b => b.classList.toggle('on', b.dataset.lang === LANG));
+  if ($('vSurvey').style.display !== 'none' && typeof renderQ === 'function' && pending) renderQ();
+}
+function setLanguage(l) { LANG = l; localStorage.setItem('vtkStudyLang', l); applyLanguage(); }
+
 const socket = io();
 const $ = (id) => document.getElementById(id);
 let room = null;          // { key, participant, phoneUrl }
@@ -435,13 +1054,13 @@ function makeXlsx(sheets) {   // sheets: [{name, rows: [[...], ...]}] (첫 행 =
 // 참가자 시트(Excel 「참가자」 열 순서 A~AB). 자동 계산 열(G, P, Q, Z)은 비워 둠. 시험용 번호는 절대 넣지 않음.
 const PART_COLS = ['참여자 번호', '시험일', '장소', '진행자', '모집 경로', '만 나이', '연령대(자동)', '성별', '디지털 숙련도(1~5)', '스마트폰 사용 기간(년)', '금융앱 사용 빈도',
   '보안키패드 경험', '스마트도어락 사용', '시력 보정', '주 사용 손', '조건 순서(자동)', '시험용 번호(자동)', '자릿수', '기기 형태', '데모 버전·기기', '안내 방식', '시간 측정 방법',
-  '연구 동의', '개인정보 동의', '영상 동의', '번호-연령대 확인(자동)', '비고', 'VTK 사전 경험'];
+  '연구 동의', '개인정보 동의', '영상 동의', '번호-연령대 확인(자동)', '비고', 'VTK 사전 경험', '언어'];
 function partLine(pid, p) {
   const a = p.answers || {};
   const note = [a.route === '기타' && a.route_other ? '모집 경로: 기타(' + a.route_other + ')' : '', '앱 동의 ' + (p.consent_at || '').replace('T', ' ').slice(0, 16), p.pin_display ? '번호 표시: ' + p.pin_display : '', p.end_note || ''].filter(Boolean).join(' / ');
   return [pid, p.test_date, '', '', a.route, a.age, '', a.gender === '응답하지 않음' ? '응답 안 함' : a.gender, a.skill ? +String(a.skill)[0] : '', a.years,
     a.bank, a.keypad, a.doorlock, a.vision === '안경·렌즈 착용' ? '안경·렌즈' : a.vision, a.hand, '', '', p.pin_len || '', '분리형(아이패드+휴대폰)', '데모 1 / iPad + 휴대폰',
-    '앱 안내만', '앱 자동 기록(데모 1)', 'Y', 'Y', '', '', note, a.prior];
+    '앱 안내만', '앱 자동 기록(데모 1)', 'Y', 'Y', '', '', note, a.prior, p.lang || 'ko'];
 }
 function dlWorkbook(pid) {   // pid 없으면 이 기기 전체
   const parts = loadParts();
@@ -613,7 +1232,7 @@ function renderState() {
   $('sPid').textContent = state.participant;
   $('sTrial').textContent = state.trial || '-';
   $('sAttempt').textContent = state.attempt || '-';
-  $('sPhone').innerHTML = state.phoneConnected ? '<span class="ok">연결됨</span>' : '<span class="ng">끊김</span>';
+  $('sPhone').innerHTML = state.phoneConnected ? `<span class="ok">${T('ph_on')}</span>` : `<span class="ng">${T('ph_off')}</span>`;
   const showMain = (v) => { if ($('vResults').style.display !== 'none') resReturn = v; else if ($('vLock').style.display !== 'none') lkBack = v; else show(v); };   // 결과 보기 중에는 화면 유지
   if (!state.phoneConnected && state.state === 'paired-wait') { showMain('vPair'); return; }
   showMain('vRun');
@@ -623,12 +1242,12 @@ function renderState() {
   $('btnBegin').disabled = busy || !state.phoneConnected;
   $('btnRedo').disabled = busy || !state.trial || !state.phoneConnected;
   $('btnAbort').disabled = !busy;
-  if (state.state === 'failed') setStage('<div class="banner ng">3회 모두 실패 — 이 회차를 마칩니다</div>');
-  if (state.state === 'retry') setStage('<div class="banner ng">인증 실패 — 숫자판이 새로 섞입니다</div>');
-  if (state.state === 'ready' && !$('stage').querySelector('.banner')) setStage('<div class="wait-msg">참여자가 휴대폰에서 [회차 시작]을 누르면 숫자판이 나옵니다.</div>');
+  if (state.state === 'failed') setStage(`<div class="banner ng">${T('b_fail3')}</div>`);
+  if (state.state === 'retry') setStage(`<div class="banner ng">${T('b_retry')}</div>`);
+  if (state.state === 'ready' && !$('stage').querySelector('.banner')) setStage(`<div class="wait-msg">${T('wait')}</div>`);
   if ((state.state === 'success' || state.state === 'failed') && $('stage').querySelector('.banner')) {
     const b = $('stage').querySelector('.banner');
-    if (!b.querySelector('.sub')) b.insertAdjacentHTML('beforeend', '<div class="sub" style="font-size:16px;font-weight:normal;margin-top:8px">휴대폰에서 다음 회차를 시작하거나 종료합니다</div>');
+    if (!b.querySelector('.sub')) b.insertAdjacentHTML('beforeend', '<div class="sub" style="font-size:16px;font-weight:normal;margin-top:8px">' + T('sub_next') + '</div>');
   }
 }
 
@@ -804,17 +1423,17 @@ $('btnYes').onclick = () => { if (!pending) return toIntro(); pending.consentAt 
 function renderQ() {
   const Q = QUESTIONS[qi], a = pending.answers;
   $('qErr').textContent = '';
-  $('qProg').textContent = `사전 문항 ${qi + 1} / ${QUESTIONS.length}`;
+  $('qProg').textContent = T('q_prog', { i: qi + 1, n: QUESTIONS.length });
   $('qBar').style.width = ((qi + 1) / QUESTIONS.length * 100) + '%';
-  $('qTitle').textContent = Q.q;
-  $('btnQNext').textContent = qi === QUESTIONS.length - 1 ? '마치고 시험 시작' : '다음';
+  $('qTitle').textContent = T('q_' + Q.k);
+  $('btnQNext').textContent = qi === QUESTIONS.length - 1 ? T('q_finish') : T('q_next');
   if (Q.num) {
-    $('qBody').innerHTML = `<div class="q-num">만 <input id="qNum" type="number" inputmode="decimal" min="${Q.num.min}" max="${Q.num.max}" step="${Q.num.step}" value="${a[Q.k] ?? ''}"> ${Q.num.unit}</div>`;
-    if (Q.k === 'years') $('qBody').querySelector('.q-num').firstChild.textContent = '약 ';
+    const pre = T('pre_' + Q.k);
+    $('qBody').innerHTML = `<div class="q-num">${pre}<input id="qNum" type="number" inputmode="decimal" min="${Q.num.min}" max="${Q.num.max}" step="${Q.num.step}" value="${a[Q.k] ?? ''}"> ${T('unit_' + Q.k)}</div>`;
     setTimeout(() => $('qNum') && $('qNum').focus(), 50);
   } else {
-    $('qBody').innerHTML = '<div class="q-opts">' + Q.opts.map(o => `<button class="q-opt${a[Q.k] === o ? ' on' : ''}" data-v="${o}">${o}</button>`).join('') + '</div>'
-      + (Q.other ? `<input class="q-other" id="qOther" placeholder="기타 내용을 적어 주세요" style="display:${a[Q.k] === Q.other ? '' : 'none'}" value="${(a[Q.k + '_other'] || '').replace(/"/g, '&quot;')}">` : '');
+    $('qBody').innerHTML = '<div class="q-opts">' + Q.opts.map((o, i) => `<button class="q-opt${a[Q.k] === o ? ' on' : ''}" data-v="${o}">${(T('o_' + Q.k) || Q.opts)[i]}</button>`).join('') + '</div>'
+      + (Q.other ? `<input class="q-other" id="qOther" placeholder="${T('q_other')}" style="display:${a[Q.k] === Q.other ? '' : 'none'}" value="${(a[Q.k + '_other'] || '').replace(/"/g, '&quot;')}">` : '');
     $('qBody').querySelectorAll('.q-opt').forEach(b => b.onclick = () => {
       a[Q.k] = b.dataset.v;
       $('qBody').querySelectorAll('.q-opt').forEach(x => x.classList.toggle('on', x === b));
@@ -828,10 +1447,10 @@ function nextQ() {
   const Q = QUESTIONS[qi], a = pending.answers;
   if (Q.num) {
     const v = parseFloat($('qNum').value);
-    if (isNaN(v) || v < Q.num.min || v > Q.num.max) { $('qErr').textContent = Q.k === 'age' ? '만 나이를 숫자로 적어 주세요. (만 19세 이상만 참여할 수 있습니다)' : `${Q.num.min}~${Q.num.max} 사이 숫자로 적어 주세요.`; return; }
+    if (isNaN(v) || v < Q.num.min || v > Q.num.max) { $('qErr').textContent = Q.k === 'age' ? T('e_age') : T('e_range', Q.num); return; }
     a[Q.k] = v;
   } else {
-    if (!a[Q.k]) { $('qErr').textContent = '하나를 골라 주세요.'; return; }
+    if (!a[Q.k]) { $('qErr').textContent = T('e_pick'); return; }
     if (Q.other) a[Q.k + '_other'] = a[Q.k] === Q.other ? $('qOther').value.trim() : '';
   }
   if (qi < QUESTIONS.length - 1) { qi++; renderQ(); window.scrollTo(0, 0); }
@@ -843,11 +1462,11 @@ $('btnQPrev').onclick = () => { if (qi > 0) { qi--; renderQ(); } else { show('vC
 function finishSurvey() {
   if (!pending.manual) {
     const pid = nextPid(pending.answers.age);
-    if (!pid) { $('qErr').textContent = '이 연령대 번호(99번)가 모두 찼습니다. 진행자에게 알려 주세요.'; return; }
+    if (!pid) { $('qErr').textContent = T('e_full'); return; }
     pending.participant = pid; pending.pin = randomPin();
   }
   const parts = loadParts();
-  parts[pending.participant] = { test_date: pending.consentAt.slice(0, 10), consent_at: pending.consentAt, pin_len: pending.pin.length, pin_display: '휴대폰', answers: pending.answers };
+  parts[pending.participant] = { test_date: pending.consentAt.slice(0, 10), consent_at: pending.consentAt, pin_len: pending.pin.length, pin_display: '휴대폰', lang: LANG, answers: pending.answers };
   storeSet(PART_KEY, parts); updateCounts();
   const body = { participant: pending.participant, pin: pending.pin, startTrial: pending.startTrial };
   const manual = pending.manual;
@@ -866,12 +1485,13 @@ async function openSession(body) {
     const d = await r.json();
     if (!r.ok) { show('vSetup'); $('setupErr').textContent = (d.error || '오류') + ` — ${body.participant} 사전 문항 응답은 저장되었습니다. 이 번호를 직접 넣고 다시 시작해 주세요.`; return; }
     room = { key: d.key, participant: d.participant, phoneUrl: d.phoneUrl, pin: body.pin };
-    setStage('<div class="wait-msg">참여자가 휴대폰에서 [회차 시작]을 누르면 숫자판이 나옵니다.</div>');   // 앞 참여자 화면 지우기
+    setStage(`<div class="wait-msg">${T('wait')}</div>`);   // 앞 참여자 화면 지우기
     sessionStorage.setItem(ACTIVE_KEY, JSON.stringify(room));
     await joinRoom();
     show('vPair');
     const canvas = document.createElement('canvas');
     $('qr').innerHTML = ''; $('qr').appendChild(canvas);
+    d.phoneUrl += '&lang=' + LANG;   // 휴대폰도 같은 언어로
     QRCode.toCanvas(canvas, d.phoneUrl, { width: 300, margin: 2, color: { dark: '#1E2761', light: '#ffffff' } }, () => {});
     $('pairUrl').textContent = d.phoneUrl;
   } catch (e) { show('vSetup'); $('inPid').value = body.participant; $('setupErr').textContent = '서버 연결 오류: ' + e.message + ` — ${body.participant} 사전 문항 응답은 저장되었습니다. 시험용 번호를 넣고 다시 시작해 주세요.`; }
@@ -915,12 +1535,12 @@ function finishParticipant({ participant: pid, completed, early, by }) {
   room = null; state = null; adminUntil = 0; $('ctlPanel').style.display = 'none';
   $('inPid').value = ''; $('inTrial').value = 1; updateCounts();
   $('donePid').textContent = pid;
-  $('doneInfo').textContent = !completed ? '회차를 시작하기 전에 종료했습니다.' : early ? `${completed}회차까지 하고 종료했습니다.` : `${completed}회차를 모두 마쳤습니다.`;
+  $('doneInfo').textContent = !completed ? T('done_none') : early ? T('done_early', { n: completed }) : T('done_all', { n: completed });
   localStorage.setItem(LAST_KEY, pid); updateLast();
   show('vDone'); window.scrollTo(0, 0);
   try { dlWorkbook(pid); } catch (_) {}   // 자동 내려받기(다시 받기는 진행자 설정 안 [마지막 참여자 파일 다시 받기])
   let left = 5; clearInterval(doneTimer);
-  const tick = () => { if (left <= 0) { clearInterval(doneTimer); if ($('vDone').style.display !== 'none') toIntro(); return; } $('doneCount').textContent = `${left--}초 뒤 처음 안내 화면으로 돌아갑니다.`; };
+  const tick = () => { if (left <= 0) { clearInterval(doneTimer); if ($('vDone').style.display !== 'none') toIntro(); return; } $('doneCount').textContent = T('count', { n: left }); left--; };
   tick(); doneTimer = setInterval(tick, 1000);
 }
 const LAST_KEY = 'vtkStudyLast';
@@ -936,11 +1556,14 @@ socket.on('study-show', ({ pi, attempt }) => {
   requestAnimationFrame(() => requestAnimationFrame(() => socket.emit('study-shown', { key: room.key, attempt, t: serverNow() })));
 });
 socket.on('study-finished', (info) => finishParticipant(info));
-socket.on('study-hide', () => setStage('<div class="wait-msg">진행을 취소했습니다.</div>'));
+socket.on('study-hide', () => setStage(`<div class="wait-msg">${T('cancelled')}</div>`));
 socket.on('study-row', (row) => {
   saveRow(row); renderTable();
-  if (row.result === '성공') setStage('<div class="banner ok">✓ 인증 성공</div>');
+  if (row.result === '성공') setStage(`<div class="banner ok">✓ ${T('b_ok')}</div>`);
 });
+$('langPick').innerHTML = LANGS.map(([c, n]) => `<button data-lang="${c}">${n}</button>`).join('');
+$('langPick').querySelectorAll('button').forEach(btn => btn.onclick = () => setLanguage(btn.dataset.lang));
+applyLanguage();
 show('vIntro');   // /study 를 열면 안내 화면부터
 socket.on('connect', async () => {
   if (!room) { const saved = sessionStorage.getItem(ACTIVE_KEY); if (saved) room = JSON.parse(saved); }

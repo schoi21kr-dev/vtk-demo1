@@ -43,8 +43,8 @@
 </head>
 <body>
 <div class="phone-frame">
-  <div class="header"><h1>VTK · 입력판(VIK)</h1><p>사용성 시험<span id="hint"></span></p></div>
-  <div class="msg" id="msg">연결 중...</div>
+  <div class="header"><h1 id="hTitle">VTK · 입력판(VIK)</h1><p><span id="hSub">사용성 시험</span><span id="hint"></span></p></div>
+  <div class="msg" id="msg"></div>
   <div class="ctl" id="ctl" style="display:none"></div>
   <div class="progress" id="progress"></div>
   <div class="pad-a off" id="padA"></div>
@@ -52,6 +52,161 @@
 <script src="/socket.io/socket.io.js"></script>
 <script>
 const key = new URLSearchParams(location.search).get('k');
+// 언어별 문구 사전(아이패드에서 고른 언어가 주소의 lang으로 넘어옴). 언어를 늘릴 때 여기에 한 덩어리 추가
+const I18N = {
+ "ko": {
+  "title": "VTK · 입력판(VIK)",
+  "sub": "사용성 시험",
+  "connecting": "연결 중...",
+  "checking": "확인 중...",
+  "r_ok": "{n}회차 성공",
+  "r_fail": "{n}회차는 3번 모두 실패했습니다",
+  "r_done": "{n}회차까지 마쳤습니다",
+  "r_ready": "준비되면 시작하세요",
+  "r_all": " · {n}회차를 모두 마쳤습니다",
+  "r_next": " · 다음은 {n}회차",
+  "c_remain": "아직 {n}회차가 남았습니다. 종료할까요?",
+  "c_keep": "계속하기",
+  "c_yes": "종료할게요",
+  "c_finish": "종료",
+  "c_more": "{n}회차 더 하기",
+  "c_start": "{n}회차 시작",
+  "look": "아이패드 숫자판을 보고 같은 자리를 누르세요.",
+  "wait": "잠시 기다려 주세요.",
+  "b_ok": "인증 성공",
+  "b_fail": "인증 실패",
+  "msg_ready": "아이패드 숫자판을 보면서 입력합니다.",
+  "b_retry": "인증 실패 · 숫자판이 새로 섞입니다",
+  "ended": "시험이 끝났습니다. 참여해 주셔서 감사합니다.<br>휴대폰을 진행자에게 돌려주세요.",
+  "rescan": "QR을 다시 스캔해 주세요.",
+  "conn_err": "연결 오류",
+  "test_no": " · 임시번호 ",
+  "connected": "연결되었습니다. 아이패드 숫자판을 보면서 입력합니다."
+ },
+ "en": {
+  "title": "VTK · Input Keypad (VIK)",
+  "sub": "Usability test",
+  "connecting": "Connecting...",
+  "checking": "Checking...",
+  "r_ok": "Round {n} successful",
+  "r_fail": "Round {n}: all 3 attempts failed",
+  "r_done": "Completed {n} round(s)",
+  "r_ready": "Start when you are ready",
+  "r_all": " · All {n} rounds completed",
+  "r_next": " · Next: round {n}",
+  "c_remain": "{n} round(s) remaining. Finish now?",
+  "c_keep": "Continue",
+  "c_yes": "Yes, finish",
+  "c_finish": "Finish",
+  "c_more": "Do round {n}",
+  "c_start": "Start round {n}",
+  "look": "Look at the iPad keypad and tap the same positions.",
+  "wait": "Please wait.",
+  "b_ok": "Authentication successful",
+  "b_fail": "Authentication failed",
+  "msg_ready": "Enter the number while looking at the iPad keypad.",
+  "b_retry": "Authentication failed · the keypad will be reshuffled",
+  "ended": "The test is complete. Thank you for taking part.<br>Please return the phone to the facilitator.",
+  "rescan": "Please scan the QR code again.",
+  "conn_err": "Connection error. The test session has ended or was not found.",
+  "test_no": " · Test number ",
+  "connected": "Connected. Enter the number while looking at the iPad keypad."
+ },
+ "zh": {
+  "title": "VTK · 输入键盘（VIK）",
+  "sub": "可用性测试",
+  "connecting": "正在连接…",
+  "checking": "正在确认…",
+  "r_ok": "第 {n} 轮成功",
+  "r_fail": "第 {n} 轮 3 次均失败",
+  "r_done": "已完成 {n} 轮",
+  "r_ready": "准备好后请开始",
+  "r_all": " · 已完成全部 {n} 轮",
+  "r_next": " · 下一轮：第 {n} 轮",
+  "c_remain": "还剩 {n} 轮。要结束吗？",
+  "c_keep": "继续",
+  "c_yes": "确定结束",
+  "c_finish": "结束",
+  "c_more": "再做第 {n} 轮",
+  "c_start": "开始第 {n} 轮",
+  "look": "请看着 iPad 数字键盘，按相同的位置。",
+  "wait": "请稍候。",
+  "b_ok": "认证成功",
+  "b_fail": "认证失败",
+  "msg_ready": "请看着 iPad 数字键盘输入。",
+  "b_retry": "认证失败 · 数字键盘将重新打乱",
+  "ended": "测试已结束。感谢您的参与。<br>请将手机交还给主持人。",
+  "rescan": "请重新扫描二维码。",
+  "conn_err": "连接错误：测试会话已结束或不存在。",
+  "test_no": " · 测试号码 ",
+  "connected": "已连接。请看着 iPad 数字键盘输入。"
+ },
+ "es": {
+  "title": "VTK · Teclado de entrada (VIK)",
+  "sub": "Prueba de usabilidad",
+  "connecting": "Conectando...",
+  "checking": "Comprobando...",
+  "r_ok": "Ronda {n} correcta",
+  "r_fail": "Ronda {n}: fallaron los 3 intentos",
+  "r_done": "Ha completado {n} ronda(s)",
+  "r_ready": "Empiece cuando esté listo/a",
+  "r_all": " · Ha completado las {n} rondas",
+  "r_next": " · Siguiente: ronda {n}",
+  "c_remain": "Quedan {n} ronda(s). ¿Desea terminar ahora?",
+  "c_keep": "Continuar",
+  "c_yes": "Sí, terminar",
+  "c_finish": "Terminar",
+  "c_more": "Hacer la ronda {n}",
+  "c_start": "Iniciar ronda {n}",
+  "look": "Mire el teclado del iPad y pulse las mismas posiciones.",
+  "wait": "Espere un momento.",
+  "b_ok": "Autenticación correcta",
+  "b_fail": "Autenticación fallida",
+  "msg_ready": "Introduzca el número mirando el teclado del iPad.",
+  "b_retry": "Autenticación fallida · el teclado se volverá a mezclar",
+  "ended": "La prueba ha terminado. Gracias por participar.<br>Devuelva el teléfono al moderador.",
+  "rescan": "Vuelva a escanear el código QR.",
+  "conn_err": "Error de conexión: la sesión de prueba ha terminado o no existe.",
+  "test_no": " · Número de prueba ",
+  "connected": "Conectado. Introduzca el número mirando el teclado del iPad."
+ },
+ "ja": {
+  "title": "VTK · 入力キーパッド（VIK）",
+  "sub": "ユーザビリティテスト",
+  "connecting": "接続中…",
+  "checking": "確認中…",
+  "r_ok": "{n} 回目 成功",
+  "r_fail": "{n} 回目は 3 回とも失敗しました",
+  "r_done": "{n} 回目まで終わりました",
+  "r_ready": "準備ができたら始めてください",
+  "r_all": " · {n} 回をすべて終えました",
+  "r_next": " · 次は {n} 回目",
+  "c_remain": "まだ {n} 回残っています。終了しますか？",
+  "c_keep": "続ける",
+  "c_yes": "終了する",
+  "c_finish": "終了",
+  "c_more": "{n} 回目もやる",
+  "c_start": "{n} 回目を開始",
+  "look": "iPad の数字キーパッドを見て、同じ位置を押してください。",
+  "wait": "少々お待ちください。",
+  "b_ok": "認証成功",
+  "b_fail": "認証失敗",
+  "msg_ready": "iPad の数字キーパッドを見ながら入力します。",
+  "b_retry": "認証失敗 · 数字キーパッドを並び替えます",
+  "ended": "テストが終了しました。ご参加ありがとうございました。<br>スマートフォンを進行者にお返しください。",
+  "rescan": "QR コードをもう一度読み取ってください。",
+  "conn_err": "接続エラー：テストセッションが終了しているか、見つかりません。",
+  "test_no": " · テスト番号 ",
+  "connected": "接続しました。iPad の数字キーパッドを見ながら入力します。"
+ }
+};
+const LANG = I18N[new URLSearchParams(location.search).get('lang')] ? new URLSearchParams(location.search).get('lang') : 'ko';
+function T(key, v) { let t = I18N[LANG][key] !== undefined ? I18N[LANG][key] : I18N.ko[key]; if (v) t = t.replace(/\{(\w+)\}/g, (m, k) => v[k]); return t; }
+document.documentElement.lang = LANG;
+document.getElementById('hTitle').textContent = T('title');
+document.getElementById('hSub').textContent = T('sub');
+document.getElementById('msg').textContent = T('connecting');
+document.title = T('title') + ' · ' + T('sub');
 const socket = io();
 const $ = (id) => document.getElementById(id);
 let open = false, attempt = 0, pinLen = 4, entered = 0;
@@ -99,7 +254,7 @@ function renderPad() {
         if (entered >= pinLen) return;
         entered += 1; press(cell); renderProgress();
         socket.emit('study-touch', { key, attempt, kind: 'cell', cell: i, t: tl + clockOffset, tl });
-        if (entered >= pinLen) { open = false; $('padA').classList.add('off'); setMsg('확인 중...'); }
+        if (entered >= pinLen) { open = false; $('padA').classList.add('off'); setMsg(T('checking')); }
       });
     }
     pad.appendChild(cell);
@@ -113,12 +268,12 @@ function renderCtl() {
   const c = $('ctl');
   if (!st || open || !['ready', 'success', 'failed'].includes(st.state)) { c.style.display = 'none'; confirming = false; return; }
   const target = st.target || 5, done = st.trial || 0, next = done + 1;
-  let info = st.state === 'success' ? `${done}회차 성공` : st.state === 'failed' ? `${done}회차는 3번 모두 실패했습니다` : (done ? `${done}회차까지 마쳤습니다` : '준비되면 시작하세요');
-  info += done >= target ? ` · ${target}회차를 모두 마쳤습니다` : (done ? ` · 다음은 ${next}회차` : '');
+  let info = st.state === 'success' ? T('r_ok', { n: done }) : st.state === 'failed' ? T('r_fail', { n: done }) : (done ? T('r_done', { n: done }) : T('r_ready'));
+  info += done >= target ? T('r_all', { n: target }) : (done ? T('r_next', { n: next }) : '');
   let h;
-  if (confirming) h = `<div class="info">아직 ${target - done}회차가 남았습니다. 종료할까요?</div><div class="btns"><button class="go" id="cKeep">계속하기</button><button class="end" id="cEndYes">종료할게요</button></div>`;
-  else if (done >= target) h = `<div class="info">${info}</div><div class="btns"><button class="go" id="cEnd2">종료</button><button class="end" style="color:var(--navy);border-color:var(--navy)" id="cBegin">${next}회차 더 하기</button></div>`;
-  else h = `<div class="info">${info}</div><div class="btns"><button class="go" id="cBegin">${next}회차 시작</button><button class="end" id="cEnd">종료</button></div>`;
+  if (confirming) h = `<div class="info">${T('c_remain', { n: target - done })}</div><div class="btns"><button class="go" id="cKeep">${T('c_keep')}</button><button class="end" id="cEndYes">${T('c_yes')}</button></div>`;
+  else if (done >= target) h = `<div class="info">${info}</div><div class="btns"><button class="go" id="cEnd2">${T('c_finish')}</button><button class="end" style="color:var(--navy);border-color:var(--navy)" id="cBegin">${T('c_more', { n: next })}</button></div>`;
+  else h = `<div class="info">${info}</div><div class="btns"><button class="go" id="cBegin">${T('c_start', { n: next })}</button><button class="end" id="cEnd">${T('c_finish')}</button></div>`;
   c.innerHTML = h; c.style.display = '';
   const on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
   const lock = () => c.querySelectorAll('button').forEach(b => b.disabled = true);
@@ -133,30 +288,30 @@ socket.on('study-input-open', (d) => {
   $('ctl').style.display = 'none';
   attempt = d.attempt; pinLen = d.pinLen; entered = d.entered || 0; open = true;
   $('padA').classList.remove('off'); renderProgress();
-  setMsg('아이패드 숫자판을 보고 같은 자리를 누르세요.');
+  setMsg(T('look'));
 });
-socket.on('study-input-close', () => { open = false; entered = 0; renderProgress(); $('padA').classList.add('off'); setMsg('잠시 기다려 주세요.'); });
+socket.on('study-input-close', () => { open = false; entered = 0; renderProgress(); $('padA').classList.add('off'); setMsg(T('wait')); });
 socket.on('study-result', ({ ok }) => {
   open = false; entered = 0; renderProgress(); $('padA').classList.add('off');
-  setMsg(ok ? '<div class="banner ok">✓ 인증 성공</div>' : '<div class="banner ng">인증 실패</div>');
+  setMsg(ok ? `<div class="banner ok">✓ ${T('b_ok')}</div>` : `<div class="banner ng">${T('b_fail')}</div>`);
 });
 socket.on('study-state', (s) => {
   const prev = st && st.state; st = s;
-  if (s.state === 'ready' && !open && !$('msg').querySelector('.banner')) setMsg('아이패드 숫자판을 보면서 입력합니다.');
-  if (s.state === 'retry') setMsg('<div class="banner ng">인증 실패 · 숫자판이 새로 섞입니다</div>');
+  if (s.state === 'ready' && !open && !$('msg').querySelector('.banner')) setMsg(T('msg_ready'));
+  if (s.state === 'retry') setMsg(`<div class="banner ng">${T('b_retry')}</div>`);
   if (s.state !== prev) confirming = false;
   renderCtl();
 });
 socket.on('study-ended', () => {
-  st = null; $('ctl').style.display = 'none'; $('hint').innerHTML = ''; open = false; $('padA').classList.add('off'); setMsg('시험이 끝났습니다. 참여해 주셔서 감사합니다.<br>휴대폰을 진행자에게 돌려주세요.'); });
+  st = null; $('ctl').style.display = 'none'; $('hint').innerHTML = ''; open = false; $('padA').classList.add('off'); setMsg(T('ended')); });
 socket.on('connect', () => {
-  if (!key) { setMsg('QR을 다시 스캔해 주세요.'); return; }
+  if (!key) { setMsg(T('rescan')); return; }
   socket.emit('study-join', { key, role: 'phone' }, (res) => {
-    if (!res || !res.ok) { setMsg((res && res.error) || '연결 오류'); return; }
+    if (!res || !res.ok) { setMsg((LANG === 'ko' && res && res.error) || T('conn_err')); return; }
     pinLen = res.state.pinLen; renderProgress();
-    if (/^\d{4,6}$/.test(res.hint || '')) $('hint').innerHTML = ' · 임시번호 <b>' + res.hint + '</b>';
+    if (/^\d{4,6}$/.test(res.hint || '')) $('hint').innerHTML = T('test_no') + '<b>' + res.hint + '</b>';
     st = res.state;
-    if (res.state.state !== 'showing') { setMsg('연결되었습니다. 아이패드 숫자판을 보면서 입력합니다.'); renderCtl(); }
+    if (res.state.state !== 'showing') { setMsg(T('connected')); renderCtl(); }
     syncClock();
   });
 });

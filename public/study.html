@@ -51,6 +51,24 @@
   th, td { border-bottom: 1px solid var(--border); padding: 6px 4px; text-align: center; }
   th { color: var(--text-mid); background: #F8FAFC; }
   details summary { cursor: pointer; color: var(--navy); font-weight: bold; }
+
+  /* 결과 보기 */
+  .res-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .res-head h2 { margin: 0; }
+  .res-sub { font-size: 13px; color: var(--text-muted); }
+  .kpi, #curveTbl, #pidTbl { font-family: inherit; }
+  .kpi td, .kpi th { font-size: 14px; padding: 8px 6px; }
+  .kpi td:first-child { min-width: 150px; }
+  .kpi td { white-space: nowrap; } .kpi td:first-child { white-space: normal; }
+  .kpi td:first-child, .kpi th:first-child { text-align: left; }
+  .kpi .n { display: block; font-size: 11px; color: var(--text-muted); }
+  .judge { font-size: 12px; font-weight: bold; white-space: nowrap; }
+  .judge.ok { color: var(--green); } .judge.ng { color: var(--red); } .judge.na { color: var(--text-muted); font-weight: normal; }
+  .note { font-size: 12px; color: var(--text-muted); margin-top: 8px; line-height: 1.6; }
+  .chart-wrap { position: relative; }
+  .chart-wrap svg { width: 100%; height: auto; display: block; }
+  .tip { position: absolute; pointer-events: none; background: var(--navy-dark); color: #fff; font-size: 13px; padding: 6px 10px; border-radius: 8px; white-space: nowrap; transform: translate(-50%, -120%); display: none; }
+  select { font-size: 16px; padding: 8px 10px; border-radius: 8px; border: 1px solid #CBD5E1; font-family: inherit; }
 </style>
 </head>
 <body>
@@ -72,6 +90,7 @@
     <div class="err" id="setupErr"></div>
     <div class="hint">시험용 번호는 이 시험 세션의 서버 메모리에만 있고 로그에는 남지 않습니다. 참여자 종료 시 지워집니다.<br>
       이 기기에 저장된 기록: <b id="storedCount">0</b>행 · <a href="#" id="lnkDlAll1">회차별 CSV</a> · <a href="#" id="lnkDlAll2">시도별 CSV</a></div>
+    <div style="margin-top:12px"><button class="btn btn-ghost btn-big" id="btnResults1">결과 보기</button></div>
   </div>
 
   <!-- 2. 휴대폰 연결 -->
@@ -98,11 +117,43 @@
         <button class="btn btn-ghost" id="btnAbort">진행 취소</button>
         <button class="btn btn-ghost" id="btnDl1">회차별 CSV</button>
         <button class="btn btn-ghost" id="btnDl2">시도별 CSV</button>
+        <button class="btn btn-ghost" id="btnResults2">결과 보기</button>
         <button class="btn btn-red" id="btnEnd">참여자 종료</button>
       </div>
       <details style="margin-top:14px"><summary>이 참여자 기록 보기</summary>
         <div style="overflow-x:auto;margin-top:8px"><table id="tbl"><thead><tr><th>회차</th><th>시도</th><th>결과</th><th>입력 시간(초)</th><th>첫 터치(초)</th><th>지움</th><th>잘못 누름</th><th>키 누름</th></tr></thead><tbody></tbody></table></div>
       </details>
+    </div>
+  </div>
+
+  <!-- 4. 결과 보기 -->
+  <div id="vResults" style="display:none">
+    <div class="panel">
+      <div class="res-head">
+        <h2>결과 보기</h2>
+        <button class="btn btn-ghost" id="btnResClose">닫기</button>
+      </div>
+      <div class="res-sub" id="resSub"></div>
+      <label class="res-sub" style="display:block;margin-top:6px"><input type="checkbox" id="chkTest"> 점검용 번호(P1xx~P5xx가 아닌 번호)도 포함</label>
+    </div>
+    <div class="panel">
+      <h2>기술지표 (VTK 1~5회차)</h2>
+      <div style="overflow-x:auto"><table class="kpi" id="kpiTbl"></table></div>
+      <div class="note">판정은 전체 열 기준이며, 표본이 30명 미만이면 "표본 부족"으로 표시합니다(지표 12는 65세 이상 10명).
+        첫 사용 성공률은 "도움" 여부를 반영하지 않은 값입니다. 도움 여부와 SUS(지표 11)는 Excel 기록지에서 확인하세요.</div>
+    </div>
+    <div class="panel">
+      <h2>회차별 평균 입력 시간 (학습 곡선)</h2>
+      <div class="chart-wrap" id="curveWrap"><div class="tip" id="curveTip"></div></div>
+      <div style="overflow-x:auto;margin-top:10px"><table id="curveTbl"></table></div>
+    </div>
+    <div class="panel">
+      <h2>참여자별 기록</h2>
+      <div class="row" style="align-items:center">
+        <select id="selPid"></select>
+        <button class="btn btn-red" id="btnDelPid" style="font-size:14px;padding:8px 12px">이 참여자 기록 삭제</button>
+      </div>
+      <div style="overflow-x:auto;margin-top:10px"><table id="pidTbl"></table></div>
     </div>
   </div>
 </div>
@@ -187,8 +238,136 @@ $('lnkDlAll2').onclick = (e) => { e.preventDefault(); dlAttempts(null); };
 $('btnDl1').onclick = () => dlTrials(room && room.participant);
 $('btnDl2').onclick = () => dlAttempts(room && room.participant);
 
+
+// ── 결과 보기(이 아이패드에 저장된 기록 기준) ──
+const AGE_GROUPS = [['1', '19-29세'], ['2', '30-39세'], ['3', '40-49세'], ['4', '50-64세'], ['5', '65세 이상']];
+const ageOf = (pid) => { const m = /^P([1-5])\d\d$/.exec(pid); return m ? m[1] : null; };
+// 회차 단위로 묶기(같은 회차를 다시 했으면 마지막 것만)
+function trialRecords() {
+  const groups = new Map();
+  loadRows().forEach(r => { const g = r.session_id + '#' + r.run; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(r); });
+  const latest = new Map();
+  [...groups.values()].forEach(g => {
+    g.sort((a, b) => a.attempt - b.attempt);
+    const f = g[0], last = g[g.length - 1];
+    const rec = { pid: f.participant_id, age: ageOf(f.participant_id), trial: f.trial, at: f.recorded_at,
+      firstOk: f.result === '성공', attempts: g.length, finalOk: last.result === '성공', time: f.duration_s,
+      failedAttempts: g.filter(r => r.result !== '성공').length,
+      del: g.reduce((s, r) => s + (r.delete_count || 0), 0), wrong: g.reduce((s, r) => s + (r.wrong_key_count || 0), 0), keys: g.reduce((s, r) => s + (r.key_count || 0), 0) };
+    const k = rec.pid + '#' + rec.trial;
+    if (!latest.has(k) || latest.get(k).at < rec.at) latest.set(k, rec);
+  });
+  return [...latest.values()].sort((a, b) => a.pid.localeCompare(b.pid) || a.trial - b.trial);
+}
+const avg = (a) => a.length ? a.reduce((s, v) => s + v, 0) / a.length : null;
+const pct = (v) => v == null ? '–' : (v * 100).toFixed(0) + '%';
+const sec = (v) => v == null ? '–' : v.toFixed(2) + '초';
+function metrics(recs) {
+  const t1 = recs.filter(r => r.trial === 1), t5 = recs.filter(r => r.trial === 5), t15 = recs.filter(r => r.trial >= 1 && r.trial <= 5);
+  const a1 = avg(t1.map(r => r.time).filter(v => v != null)), a5 = avg(t5.map(r => r.time).filter(v => v != null));
+  const attempts = t15.reduce((s, r) => s + r.attempts, 0), fails = t15.reduce((s, r) => s + r.failedAttempts, 0);
+  const keys = t15.reduce((s, r) => s + r.keys, 0), wrong = t15.reduce((s, r) => s + r.wrong, 0);
+  return {
+    people: new Set(recs.map(r => r.pid)).size,
+    firstUse: t1.length ? t1.filter(r => r.firstOk).length / t1.length : null, nFirst: t1.length,
+    within3: t1.length ? t1.filter(r => r.finalOk).length / t1.length : null,
+    t1: a1, t5: a5, n5: t5.length, curve: (a1 && a5) ? a5 / a1 : null,
+    failRate: attempts ? fails / attempts : null, nAttempts: attempts,
+    wrongRate: keys ? wrong / keys : null
+  };
+}
+function judge(v, target, better, n, minN) {
+  if (v == null || n < minN) return '<span class="judge na">표본 부족</span>';
+  const ok = better === 'high' ? v >= target : v <= target;
+  return ok ? '<span class="judge ok">✓ 달성</span>' : '<span class="judge ng">✗ 미달</span>';
+}
+function renderResults() {
+  const incTest = $('chkTest').checked;
+  const all = trialRecords();
+  const recs = all.filter(r => incTest || r.age);
+  const rowsN = loadRows().length;
+  $('resSub').textContent = `이 아이패드에 저장된 기록: 참여자 ${new Set(all.map(r => r.pid)).size}명 · 시도 ${rowsN}행. 같은 회차를 다시 한 경우 마지막 기록만 씁니다.`;
+  const groups = [['전체', recs], ...AGE_GROUPS.map(([k, label]) => [label, recs.filter(r => r.age === k)])];
+  const M = groups.map(([label, g]) => [label, metrics(g)]);
+  const tot = M[0][1], old = M[5][1];
+  const line = (name, f, target, judgeHtml) => `<tr><td>${name}</td>${M.map(([, m]) => `<td>${f(m)}</td>`).join('')}<td>${target}</td><td>${judgeHtml || ''}</td></tr>`;
+  $('kpiTbl').innerHTML = `<thead><tr><th>지표</th>${M.map(([l]) => `<th>${l}</th>`).join('')}<th>목표</th><th>판정</th></tr></thead><tbody>`
+    + line('참여자 수', m => m.people + '명', '', '')
+    + line('7. 첫 사용 성공률', m => pct(m.firstUse) + `<span class="n">n=${m.nFirst}</span>`, '90% 이상', judge(tot.firstUse, 0.9, 'high', tot.nFirst, 30))
+    + line('8. 학습 곡선(5회차÷1회차)', m => pct(m.curve), '65% 이하', judge(tot.curve, 0.65, 'low', tot.n5, 30))
+    + line('9. 5회차 평균 입력 시간', m => sec(m.t5) + `<span class="n">n=${m.n5}</span>`, '5초 이내', judge(tot.t5, 5, 'low', tot.n5, 30))
+    + line('10. 오입력률(실패 시도÷전체 시도)', m => pct(m.failRate) + `<span class="n">${m.nAttempts}회</span>`, '5% 이하', judge(tot.failRate, 0.05, 'low', tot.nFirst, 30))
+    + line('12. 고령자 첫 사용 성공률', m => '', '80% 이상', '')
+    + line('1회차 평균 입력 시간', m => sec(m.t1), '', '')
+    + line('1회차 3회 이내 성공률', m => pct(m.within3), '', '')
+    + line('잘못 누른 키 비율', m => pct(m.wrongRate), '', '')
+    + '</tbody>';
+  // 지표 12: 65세 이상 열에만 값
+  const r12 = [...$('kpiTbl').querySelectorAll('tbody tr')][5];
+  r12.children[6].innerHTML = pct(old.firstUse) + `<span class="n">n=${old.nFirst}</span>`;
+  r12.children[8].innerHTML = judge(old.firstUse, 0.8, 'high', old.nFirst, 10);
+  renderCurve(recs);
+  renderPidSelect(all);
+}
+function renderCurve(recs) {
+  const maxT = Math.max(5, ...recs.map(r => r.trial));
+  const pts = [];
+  for (let t = 1; t <= maxT; t++) { const v = recs.filter(r => r.trial === t && r.time != null).map(r => r.time); if (v.length) pts.push({ t, y: avg(v), n: v.length }); }
+  const W = 640, H = 290, L = 48, R = 16, T = 30, B = 36;
+  const step = Math.max(2, Math.ceil(Math.max(8, ...pts.map(p => p.y)) / 5 / 2) * 2), yMax = step * 5;
+  const x = (t) => L + (t - 1) * (W - L - R) / Math.max(1, maxT - 1);
+  const y = (v) => T + (1 - v / yMax) * (H - T - B);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="회차별 평균 입력 시간">`;
+  for (let v = 0; v <= yMax; v += step) svg += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#EEF2F6"/><text x="${L - 8}" y="${y(v) + 4}" font-size="12" text-anchor="end" fill="#64748B">${v}</text>`;
+  for (let t = 1; t <= maxT; t++) svg += `<text x="${x(t)}" y="${H - 12}" font-size="12" text-anchor="middle" fill="#64748B">${t}회</text>`;
+  svg += `<line x1="${L}" x2="${W - R}" y1="${y(5)}" y2="${y(5)}" stroke="#94A3B8" stroke-dasharray="5 4"/><text x="${W - R}" y="${y(5) - 6}" font-size="12" text-anchor="end" fill="#475569">목표 5초(5회차)</text>`;
+  svg += `<text x="4" y="14" font-size="12" fill="#64748B">(초)</text>`;
+  if (pts.length > 1) svg += `<polyline fill="none" stroke="#1E2761" stroke-width="2" points="${pts.map(p => x(p.t) + ',' + y(p.y)).join(' ')}"/>`;
+  pts.forEach(p => { svg += `<circle cx="${x(p.t)}" cy="${y(p.y)}" r="5" fill="#1E2761" stroke="#fff" stroke-width="2"/><circle class="hit" data-t="${p.t}" data-y="${p.y.toFixed(2)}" data-n="${p.n}" cx="${x(p.t)}" cy="${y(p.y)}" r="18" fill="transparent"/>`; });
+  if (!pts.length) svg += `<text x="${W / 2}" y="${H / 2}" font-size="14" text-anchor="middle" fill="#64748B">아직 기록이 없습니다</text>`;
+  svg += '</svg>';
+  const wrap = $('curveWrap'); wrap.querySelectorAll('svg').forEach(e => e.remove()); wrap.insertAdjacentHTML('beforeend', svg);
+  const tip = $('curveTip'), el = wrap.querySelector('svg');
+  wrap.querySelectorAll('.hit').forEach(c => {
+    const showTip = () => { const k = el.getBoundingClientRect().width / W; tip.style.left = (c.cx.baseVal.value * k) + 'px'; tip.style.top = (c.cy.baseVal.value * k) + 'px'; tip.textContent = `${c.dataset.t}회차 · 평균 ${c.dataset.y}초 · ${c.dataset.n}명`; tip.style.display = 'block'; };
+    c.addEventListener('pointerenter', showTip); c.addEventListener('pointerdown', showTip);
+    c.addEventListener('pointerleave', () => tip.style.display = 'none');
+  });
+  $('curveTbl').innerHTML = `<thead><tr><th>회차</th>${pts.map(p => `<th>${p.t}</th>`).join('')}</tr></thead><tbody><tr><td>평균(초)</td>${pts.map(p => `<td>${p.y.toFixed(2)}</td>`).join('')}</tr><tr><td>인원</td>${pts.map(p => `<td>${p.n}</td>`).join('')}</tr></tbody>`;
+}
+function renderPidSelect(all) {
+  const sel = $('selPid'); const cur = sel.value;
+  const pids = [...new Set(all.map(r => r.pid))];
+  sel.innerHTML = pids.map(p => `<option value="${p}">${p}${ageOf(p) ? ' · ' + AGE_GROUPS[+ageOf(p) - 1][1] : ' · 점검용'}</option>`).join('');
+  if (pids.includes(cur)) sel.value = cur;
+  else if (room && pids.includes(room.participant)) sel.value = room.participant;
+  renderPid(all);
+}
+function renderPid(all) {
+  const pid = $('selPid').value;
+  const recs = (all || trialRecords()).filter(r => r.pid === pid);
+  $('btnDelPid').disabled = !pid;
+  $('pidTbl').innerHTML = pid ? `<thead><tr><th>회차</th><th>첫 시도</th><th>시도 수</th><th>최종</th><th>입력 시간(초)</th><th>지움</th><th>잘못 누름</th><th>키 누름</th></tr></thead><tbody>`
+    + recs.map(r => `<tr><td>${r.trial}</td><td class="${r.firstOk ? 'ok' : 'ng'}">${r.firstOk ? '성공' : '실패'}</td><td>${r.attempts}</td><td class="${r.finalOk ? 'ok' : 'ng'}">${r.finalOk ? '성공' : '실패'}</td><td>${r.time ?? '–'}</td><td>${r.del}</td><td>${r.wrong}</td><td>${r.keys}</td></tr>`).join('') + '</tbody>'
+    : '<tbody><tr><td>아직 기록이 없습니다</td></tr></tbody>';
+}
+let resReturn = 'vSetup';
+function openResults() { resReturn = ['vSetup', 'vPair', 'vRun'].find(v => $(v).style.display !== 'none') || 'vSetup'; show('vResults'); renderResults(); window.scrollTo(0, 0); }
+$('btnResults1').onclick = openResults;
+$('btnResults2').onclick = openResults;
+$('btnResClose').onclick = () => show(resReturn);
+$('chkTest').onchange = renderResults;
+$('selPid').onchange = () => renderPid();
+$('btnDelPid').onclick = () => {
+  const pid = $('selPid').value; if (!pid) return;
+  if (!confirm(pid + ' 기록을 이 아이패드에서 지웁니다. 지우기 전에 CSV를 내려받으셨나요?')) return;
+  localStorage.setItem(STORE_KEY, JSON.stringify(loadRows().filter(r => r.participant_id !== pid)));
+  $('storedCount').textContent = loadRows().length;
+  renderResults();
+};
+
 // ── 화면 ──
-function show(view) { ['vSetup', 'vPair', 'vRun'].forEach(v => $(v).style.display = (v === view ? '' : 'none')); }
+function show(view) { ['vSetup', 'vPair', 'vRun', 'vResults'].forEach(v => $(v).style.display = (v === view ? '' : 'none')); }
 function padHtml(pi) {
   const cellDigit = new Array(12).fill(null);
   for (let d = 0; d < 10; d++) cellDigit[NUMERIC_INDICES[pi[d]]] = d;
@@ -207,8 +386,9 @@ function renderState() {
   $('sTrial').textContent = state.trial || '-';
   $('sAttempt').textContent = state.attempt || '-';
   $('sPhone').innerHTML = state.phoneConnected ? '<span class="ok">연결됨</span>' : '<span class="ng">끊김</span>';
-  if (!state.phoneConnected && state.state === 'paired-wait') { show('vPair'); return; }
-  show('vRun');
+  const showMain = (v) => { if ($('vResults').style.display !== 'none') resReturn = v; else show(v); };   // 결과 보기 중에는 화면 유지
+  if (!state.phoneConnected && state.state === 'paired-wait') { showMain('vPair'); return; }
+  showMain('vRun');
   const busy = state.state === 'showing' || state.state === 'retry';
   const next = (state.trial || 0) + 1;
   $('btnBegin').textContent = next + '회차 시작';

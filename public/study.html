@@ -109,6 +109,8 @@
   .pid-show b { font-size: 30px; color: var(--navy); }
   .link-btn { background: none; border: none; color: var(--text-muted); font-size: 14px; text-decoration: underline; cursor: pointer; font-family: inherit; padding: 6px; }
   .header .badge { border: none; cursor: pointer; font-family: inherit; }
+  .lk-in { width: min(320px, 90%); padding: 14px; border: 2px solid #CBD5E1; border-radius: 10px; font-size: 30px; letter-spacing: 10px; text-align: center; font-family: 'Consolas', monospace; margin: 8px auto 0; display: block; }
+  .rc-show { font-family: 'Consolas', monospace; font-size: 34px; letter-spacing: 4px; color: var(--navy); background: var(--ice); border-radius: 12px; padding: 16px; margin: 14px 0; }
   .cap-warn { color: var(--red); font-weight: bold; }
   select { font-size: 16px; padding: 8px 10px; border-radius: 8px; border: 1px solid #CBD5E1; font-family: inherit; }
 </style>
@@ -139,6 +141,17 @@
       이 기기에 저장된 기록: 시도 <b id="storedCount">0</b> / 1,000건 · 참여자 <b id="partCount">0</b>명 · 참여 거부 <b id="declineCount">0</b>건 <span id="capWarn" class="cap-warn"></span><br>
       <a href="#" id="lnkDlAll3">전체 엑셀 파일</a> · <a href="#" id="lnkDlAll1">회차별 CSV</a> · <a href="#" id="lnkDlAll2">시도별 CSV</a></div>
     <div style="margin-top:12px"><button class="btn btn-ghost btn-big" id="btnResults1">결과 보기</button></div>
+    <div class="center" style="margin-top:6px"><button class="link-btn" id="btnPwChange">진행자 암호 바꾸기</button></div>
+  </div>
+
+  <!-- 0. 진행자 암호 -->
+  <div class="panel center" id="vLock" style="display:none">
+    <h2 id="lkTitle">진행자 암호</h2>
+    <div class="lead" id="lkMsg"></div>
+    <div id="lkBody"></div>
+    <div class="err" id="lkErr"></div>
+    <div class="q-nav"><button class="btn btn-ghost" id="lkCancel">취소</button><button class="btn btn-navy" id="lkOk">확인</button></div>
+    <div style="margin-top:8px"><button class="link-btn" id="lkLink"></button></div>
   </div>
 
   <!-- 1-1. 시험 안내(참여자에게 보여 줌) -->
@@ -435,8 +448,8 @@ function dlWorkbook(pid) {   // pid 없으면 이 기기 전체
 $('lnkDlAll3').onclick = (e) => { e.preventDefault(); dlWorkbook(null); };
 $('lnkDlAll1').onclick = (e) => { e.preventDefault(); dlTrials(null); };
 $('lnkDlAll2').onclick = (e) => { e.preventDefault(); dlAttempts(null); };
-$('btnDl1').onclick = () => dlTrials(room && room.participant);
-$('btnDl2').onclick = () => dlAttempts(room && room.participant);
+$('btnDl1').onclick = () => guard(() => { show('vRun'); dlTrials(room && room.participant); });
+$('btnDl2').onclick = () => guard(() => { show('vRun'); dlAttempts(room && room.participant); });
 
 
 // ── 결과 보기(이 아이패드에 저장된 기록 기준) ──
@@ -552,9 +565,9 @@ function renderPid(all) {
     : '<tbody><tr><td>아직 기록이 없습니다</td></tr></tbody>';
 }
 let resReturn = 'vSetup';
-function openResults() { resReturn = ['vSetup', 'vIntro', 'vPair', 'vRun'].find(v => $(v).style.display !== 'none') || 'vSetup'; show('vResults'); renderResults(); window.scrollTo(0, 0); }
+function openResults() { resReturn = room ? 'vRun' : 'vSetup'; show('vResults'); renderResults(); window.scrollTo(0, 0); }
 $('btnResults1').onclick = openResults;
-$('btnResults2').onclick = openResults;
+$('btnResults2').onclick = () => guard(openResults);
 $('btnResClose').onclick = () => show(resReturn);
 $('chkTest').onchange = renderResults;
 $('selPid').onchange = () => renderPid();
@@ -569,7 +582,7 @@ $('btnDelPid').onclick = () => {
 };
 
 // ── 화면 ──
-function show(view) { ['vSetup', 'vIntro', 'vConsent', 'vSurvey', 'vNumber', 'vDeclined', 'vPair', 'vRun', 'vResults'].forEach(v => $(v).style.display = (v === view ? '' : 'none')); }
+function show(view) { ['vLock', 'vSetup', 'vIntro', 'vConsent', 'vSurvey', 'vNumber', 'vDeclined', 'vPair', 'vRun', 'vResults'].forEach(v => $(v).style.display = (v === view ? '' : 'none')); }
 function padHtml(pi) {
   const cellDigit = new Array(12).fill(null);
   for (let d = 0; d < 10; d++) cellDigit[NUMERIC_INDICES[pi[d]]] = d;
@@ -588,7 +601,7 @@ function renderState() {
   $('sTrial').textContent = state.trial || '-';
   $('sAttempt').textContent = state.attempt || '-';
   $('sPhone').innerHTML = state.phoneConnected ? '<span class="ok">연결됨</span>' : '<span class="ng">끊김</span>';
-  const showMain = (v) => { if ($('vResults').style.display !== 'none') resReturn = v; else show(v); };   // 결과 보기 중에는 화면 유지
+  const showMain = (v) => { if ($('vResults').style.display !== 'none') resReturn = v; else if ($('vLock').style.display !== 'none') lkBack = v; else show(v); };   // 결과 보기 중에는 화면 유지
   if (!state.phoneConnected && state.state === 'paired-wait') { showMain('vPair'); return; }
   showMain('vRun');
   const busy = state.state === 'showing' || state.state === 'retry';
@@ -622,9 +635,108 @@ let qi = 0;
 const nowLocal = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; };
 function toIntro() { pending = null; show('vIntro'); window.scrollTo(0, 0); }
 function openAdmin() { if (room) return; pending = null; updateCounts(); show('vSetup'); window.scrollTo(0, 0); }
-$('btnAdmin').onclick = () => { if ($('vResults').style.display !== 'none') return; openAdmin(); };
-$('btnIntroAdmin').onclick = openAdmin;
-$('btnSetupClose').onclick = toIntro;
+$('btnAdmin').onclick = () => {
+  if (['vResults', 'vLock', 'vSetup'].some(v => $(v).style.display !== 'none')) return;
+  if (room) return guard(openResults);   // 시험 중에는 결과 보기로
+  guard(openAdmin);
+};
+$('btnIntroAdmin').onclick = () => guard(openAdmin);
+$('btnSetupClose').onclick = () => { adminUntil = 0; toIntro(); };
+$('btnPwChange').onclick = () => guard(() => lockOpen('new1', openAdmin, 'vSetup'));
+
+// ── 진행자 암호(숫자 6자리) — 이 기기 브라우저에 해시로만 저장 ──
+const ADMIN_KEY = 'vtkStudyAdmin';         // { salt, hash, rcSalt, rcHash, iter }
+const ADMIN_FAIL_KEY = 'vtkStudyAdminFail'; // { n, until }
+const ADMIN_TTL_MS = 10 * 60 * 1000;       // 한 번 열면 10분간 다시 묻지 않음(안내 화면으로 돌아가면 바로 잠김)
+let adminUntil = 0, lkMode = null, lkNext = null, lkBack = 'vIntro', lkNew = null, lkTimer = null;
+const b64 = (u8) => btoa(String.fromCharCode(...u8));
+const unb64 = (s) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function pbkdf2(text, salt, iter) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(text), 'PBKDF2', false, ['deriveBits']);
+  return b64(new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: iter }, k, 256)));
+}
+const loadAdmin = () => { try { return JSON.parse(localStorage.getItem(ADMIN_KEY) || 'null'); } catch (_) { return null; } };
+const loadFail = () => { try { return JSON.parse(localStorage.getItem(ADMIN_FAIL_KEY) || '{"n":0,"until":0}'); } catch (_) { return { n: 0, until: 0 }; } };
+function addFail() {   // 5번 틀리면 30초, 그 뒤로 틀릴 때마다 두 배(최대 15분)
+  const f = loadFail(); f.n++;
+  if (f.n >= 5) f.until = Date.now() + Math.min(15 * 60, 30 * 2 ** (f.n - 5)) * 1000;
+  localStorage.setItem(ADMIN_FAIL_KEY, JSON.stringify(f)); return f;
+}
+const clearFail = () => localStorage.removeItem(ADMIN_FAIL_KEY);
+function guard(action) {
+  if (Date.now() < adminUntil) { adminUntil = Date.now() + ADMIN_TTL_MS; return action(); }
+  const back = ['vIntro', 'vRun', 'vPair', 'vSetup', 'vResults'].find(v => $(v).style.display !== 'none') || 'vIntro';
+  lockOpen(loadAdmin() ? 'enter' : 'new1', action, back);
+}
+function lockOpen(mode, next, back) { lkNext = next; lkBack = back; lkNew = null; lkRender(mode); show('vLock'); window.scrollTo(0, 0); }
+function lkRender(mode) {
+  lkMode = mode; clearInterval(lkTimer);
+  $('lkErr').textContent = ''; $('lkCancel').style.display = ''; $('lkOk').disabled = false; $('lkLink').style.display = 'none';
+  const pw = (ph) => `<input class="lk-in" id="lkIn" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="${ph}" autocomplete="off">`;
+  const T = {
+    enter: ['진행자 암호', '진행자 기능(결과 보기, 파일 받기, 기록 삭제, 번호 직접 입력)은 암호를 넣어야 열립니다.', pw(6), '암호를 잊으셨나요?'],
+    new1: ['진행자 암호 정하기', loadAdmin() ? '새 진행자 암호(숫자 6자리)를 넣어 주세요.' : '처음 한 번만 정합니다. 진행자 암호로 쓸 숫자 6자리를 넣어 주세요. 참여자가 모르는 번호로 정해 주세요.', pw(6)],
+    new2: ['진행자 암호 확인', '같은 6자리를 한 번 더 넣어 주세요.', pw(6)],
+    code: ['복구 코드를 적어 두세요', '암호를 잊었을 때 이 코드로 기록을 지우지 않고 암호를 다시 정할 수 있습니다. 이 화면은 다시 볼 수 없으니 종이에 적어 아이패드와 따로 보관해 주세요.', `<div class="rc-show" id="lkCode"></div>`],
+    forgot: ['암호 다시 정하기', '암호를 정할 때 받아 적은 복구 코드 12자리를 넣어 주세요. 시험 기록은 그대로 남습니다.', pw(12), '복구 코드도 없으면'],
+    wipe: ['기록을 지우고 처음부터', '복구 코드가 없으면 이 아이패드의 시험 기록(사전 문항, 시도 기록, 거부 건수)과 암호를 모두 지운 뒤 새 암호를 정해야 합니다. 참여자마다 종료할 때 받은 엑셀 파일(파일 앱 → 다운로드)은 지워지지 않습니다. 계속하려면 아래 칸에 "초기화"라고 적어 주세요.', `<input class="lk-in" id="lkIn" style="letter-spacing:2px;font-size:24px" autocomplete="off">`]
+  }[mode];
+  $('lkTitle').textContent = T[0]; $('lkMsg').textContent = T[1]; $('lkBody').innerHTML = T[2];
+  if (T[3]) { $('lkLink').textContent = T[3]; $('lkLink').style.display = ''; }
+  $('lkOk').textContent = mode === 'code' ? '적어 두었습니다' : mode === 'wipe' ? '모두 지우고 초기화' : '확인';
+  $('lkOk').className = 'btn ' + (mode === 'wipe' ? 'btn-red' : 'btn-navy');
+  if (mode === 'code') $('lkCancel').style.display = 'none';
+  if (mode === 'enter' || mode === 'forgot') lkWaitCheck();
+  const inp = $('lkIn'); if (inp) { inp.onkeydown = (e) => { if (e.key === 'Enter') $('lkOk').click(); }; setTimeout(() => inp.focus(), 50); }
+}
+function lkWaitCheck() {
+  const tick = () => {
+    const left = Math.ceil((loadFail().until - Date.now()) / 1000);
+    if (left > 0) { $('lkOk').disabled = true; $('lkErr').textContent = `여러 번 틀려서 ${left}초 뒤에 다시 넣을 수 있습니다.`; }
+    else { $('lkOk').disabled = false; if (/초 뒤에/.test($('lkErr').textContent)) $('lkErr').textContent = ''; clearInterval(lkTimer); }
+  };
+  tick(); if ($('lkOk').disabled) lkTimer = setInterval(tick, 1000);
+}
+function lkDone() { clearInterval(lkTimer); adminUntil = Date.now() + ADMIN_TTL_MS; const n = lkNext; lkNext = null; if (n) n(); else show(lkBack); }
+$('lkCancel').onclick = () => { clearInterval(lkTimer); lkNext = null; show(lkBack); };
+$('lkLink').onclick = () => lkRender(lkMode === 'enter' ? 'forgot' : 'wipe');
+$('lkOk').onclick = async () => {
+  const v = ($('lkIn') ? $('lkIn').value : '').trim(), A = loadAdmin();
+  $('lkErr').textContent = '';
+  if (lkMode === 'enter' || lkMode === 'forgot') {
+    const len = lkMode === 'enter' ? 6 : 12;
+    if (!new RegExp(`^\\d{${len}}$`).test(v)) { $('lkErr').textContent = `숫자 ${len}자리를 넣어 주세요.`; return; }
+    if (Date.now() < loadFail().until) return lkWaitCheck();
+    $('lkOk').disabled = true;
+    const ok = lkMode === 'enter' ? await pbkdf2(v, unb64(A.salt), A.iter) === A.hash : await pbkdf2(v, unb64(A.rcSalt), A.iter) === A.rcHash;
+    $('lkOk').disabled = false;
+    if (!ok) { const f = addFail(); $('lkIn').value = ''; $('lkErr').textContent = lkMode === 'enter' ? '암호가 맞지 않습니다.' : '복구 코드가 맞지 않습니다.'; if (f.until > Date.now()) lkWaitCheck(); return; }
+    clearFail();
+    if (lkMode === 'enter') return lkDone();
+    return lkRender('new1');   // 복구 코드가 맞으면 새 암호
+  }
+  if (lkMode === 'new1') {
+    if (!/^\d{6}$/.test(v)) { $('lkErr').textContent = '숫자 6자리를 넣어 주세요.'; return; }
+    if (/^(\d)\1{5}$/.test(v) || '0123456789'.includes(v) || '9876543210'.includes(v)) { $('lkErr').textContent = '같은 숫자나 연속 숫자는 쓸 수 없습니다.'; $('lkIn').value = ''; return; }
+    lkNew = v; return lkRender('new2');
+  }
+  if (lkMode === 'new2') {
+    if (v !== lkNew) { lkNew = null; lkRender('new1'); $('lkErr').textContent = '두 번 넣은 번호가 다릅니다. 처음부터 다시 넣어 주세요.'; return; }
+    $('lkOk').disabled = true;
+    const iter = 150000, salt = crypto.getRandomValues(new Uint8Array(16)), rcSalt = crypto.getRandomValues(new Uint8Array(16));
+    const r = crypto.getRandomValues(new Uint32Array(12)), code = [...r].map(x => x % 10).join('');
+    const rec = { iter, salt: b64(salt), hash: await pbkdf2(lkNew, salt, iter), rcSalt: b64(rcSalt), rcHash: await pbkdf2(code, rcSalt, iter) };
+    localStorage.setItem(ADMIN_KEY, JSON.stringify(rec)); clearFail(); lkNew = null;
+    lkRender('code'); $('lkCode').textContent = code.replace(/(\d{4})(?=\d)/g, '$1-');
+    return;
+  }
+  if (lkMode === 'code') { $('lkCode').textContent = ''; return lkDone(); }
+  if (lkMode === 'wipe') {
+    if (v !== '초기화') { $('lkErr').textContent = '"초기화"라고 정확히 적어 주세요.'; return; }
+    [STORE_KEY, PART_KEY, DECLINE_KEY, ADMIN_KEY, ADMIN_FAIL_KEY].forEach(k => localStorage.removeItem(k));
+    updateCounts(); return lkRender('new1');
+  }
+};
 // 나이 → 연령대 번호(P1xx~P5xx), 이 기기에서 아직 안 쓴 다음 번호
 function ageDigit(age) { return age < 30 ? 1 : age < 40 ? 2 : age < 50 ? 3 : age < 65 ? 4 : 5; }
 function nextPid(age) {
@@ -650,7 +762,7 @@ $('btnStart').onclick = () => {
   $('inPin').value = '';
   show('vIntro'); window.scrollTo(0, 0);
 };
-$('btnIntroNext').onclick = () => { $('endNote').style.display = 'none'; if (!pending) pending = { answers: {}, startTrial: 1 }; show('vConsent'); window.scrollTo(0, 0); };
+$('btnIntroNext').onclick = () => { adminUntil = 0; $('endNote').style.display = 'none'; if (!pending) pending = { answers: {}, startTrial: 1 }; show('vConsent'); window.scrollTo(0, 0); };
 $('btnNo').onclick = () => {
   const list = loadDeclines(); list.push({ at: nowLocal() }); storeSet(DECLINE_KEY, list);   // 번호·답변 없이 시각만
   pending = null; updateCounts(); show('vDeclined'); window.scrollTo(0, 0);

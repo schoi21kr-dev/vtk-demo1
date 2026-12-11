@@ -220,6 +220,17 @@
     <div style="margin-top:18px"><button class="btn btn-ghost btn-big" id="btnDeclinedOk">처음 화면으로</button></div>
   </div>
 
+  <!-- 1-5. 참여자 종료 -->
+  <div class="panel center" id="vDone" style="display:none">
+    <h2>시험이 끝났습니다</h2>
+    <div class="pid-show">참여자 <b id="donePid"></b></div>
+    <div class="lead" id="doneInfo" style="margin-top:8px"></div>
+    <div class="lead" style="margin-top:8px">참여해 주셔서 감사합니다.</div>
+    <div class="hint" style="font-size:15px">결과 파일을 자동으로 내려받고 있습니다. 확인 창이 뜨면 [다운로드]를 눌러 주세요(파일 앱 → 다운로드 폴더).<br>내려받기가 시작되지 않았으면 아래 [결과 파일 저장]을 눌러 주세요.</div>
+    <div style="margin-top:16px"><button class="btn btn-amber btn-big" id="btnDoneSave">결과 파일 저장</button></div>
+    <div style="margin-top:10px"><button class="btn btn-ghost btn-big" id="btnDoneNext">다음 참여자 안내 화면으로</button></div>
+  </div>
+
   <!-- 2. 휴대폰 연결 -->
   <div class="panel center" id="vPair" style="display:none">
     <h2>휴대폰(입력판) 연결</h2>
@@ -235,9 +246,11 @@
         <span><b id="sPid">-</b> · VTK <b id="sTrial">-</b>회차 · 시도 <b id="sAttempt">-</b></span>
         <span>휴대폰 <b id="sPhone">-</b></span>
       </div>
-      <div class="stage" id="stage"><div class="wait-msg">준비되면 아래 [회차 시작]을 누르세요.</div></div>
+      <div class="stage" id="stage"><div class="wait-msg">참여자가 휴대폰에서 [회차 시작]을 누르면 숫자판이 나옵니다.</div></div>
     </div>
-    <div class="panel" id="ctlPanel">
+    <div class="panel" id="ctlPanel" style="display:none">
+      <div class="res-head"><h2 style="margin:0">진행자 비상 버튼 <span class="res-sub admin-st"></span></h2><button class="btn btn-navy" id="btnCtlLock" style="font-size:15px;padding:10px 16px">🔒 잠그기</button></div>
+      <div class="hint" style="margin:0 0 10px">평소에는 참여자가 휴대폰에서 회차 시작과 종료를 합니다. 휴대폰이 안 될 때만 이 버튼을 쓰세요.</div>
       <button class="btn btn-amber btn-big" id="btnBegin">1회차 시작</button>
       <div class="controls">
         <button class="btn btn-ghost" id="btnRedo">이 회차 다시</button>
@@ -425,7 +438,7 @@ const PART_COLS = ['참여자 번호', '시험일', '장소', '진행자', '모�
   '연구 동의', '개인정보 동의', '영상 동의', '번호-연령대 확인(자동)', '비고', 'VTK 사전 경험'];
 function partLine(pid, p) {
   const a = p.answers || {};
-  const note = [a.route === '기타' && a.route_other ? '모집 경로: 기타(' + a.route_other + ')' : '', '앱 동의 ' + (p.consent_at || '').replace('T', ' ').slice(0, 16), p.pin_display ? '번호 표시: ' + p.pin_display : ''].filter(Boolean).join(' / ');
+  const note = [a.route === '기타' && a.route_other ? '모집 경로: 기타(' + a.route_other + ')' : '', '앱 동의 ' + (p.consent_at || '').replace('T', ' ').slice(0, 16), p.pin_display ? '번호 표시: ' + p.pin_display : '', p.end_note || ''].filter(Boolean).join(' / ');
   return [pid, p.test_date, '', '', a.route, a.age, '', a.gender === '응답하지 않음' ? '응답 안 함' : a.gender, a.skill ? +String(a.skill)[0] : '', a.years,
     a.bank, a.keypad, a.doorlock, a.vision === '안경·렌즈 착용' ? '안경·렌즈' : a.vision, a.hand, '', '', p.pin_len || '', '분리형(아이패드+휴대폰)', '데모 1 / iPad + 휴대폰',
     '앱 안내만', '앱 자동 기록(데모 1)', 'Y', 'Y', '', '', note, a.prior];
@@ -582,7 +595,7 @@ $('btnDelPid').onclick = () => {
 };
 
 // ── 화면 ──
-function show(view) { ['vLock', 'vSetup', 'vIntro', 'vConsent', 'vSurvey', 'vNumber', 'vDeclined', 'vPair', 'vRun', 'vResults'].forEach(v => $(v).style.display = (v === view ? '' : 'none')); }
+function show(view) { ['vLock', 'vSetup', 'vIntro', 'vConsent', 'vSurvey', 'vNumber', 'vDeclined', 'vDone', 'vPair', 'vRun', 'vResults'].forEach(v => $(v).style.display = (v === view ? '' : 'none')); }
 function padHtml(pi) {
   const cellDigit = new Array(12).fill(null);
   for (let d = 0; d < 10; d++) cellDigit[NUMERIC_INDICES[pi[d]]] = d;
@@ -612,7 +625,11 @@ function renderState() {
   $('btnAbort').disabled = !busy;
   if (state.state === 'failed') setStage('<div class="banner ng">3회 모두 실패 — 이 회차를 마칩니다</div>');
   if (state.state === 'retry') setStage('<div class="banner ng">인증 실패 — 숫자판이 새로 섞입니다</div>');
-  if (state.state === 'ready' && !$('stage').querySelector('.banner')) setStage('<div class="wait-msg">준비되면 아래 [회차 시작]을 누르세요.</div>');
+  if (state.state === 'ready' && !$('stage').querySelector('.banner')) setStage('<div class="wait-msg">참여자가 휴대폰에서 [회차 시작]을 누르면 숫자판이 나옵니다.</div>');
+  if ((state.state === 'success' || state.state === 'failed') && $('stage').querySelector('.banner')) {
+    const b = $('stage').querySelector('.banner');
+    if (!b.querySelector('.sub')) b.insertAdjacentHTML('beforeend', '<div class="sub" style="font-size:16px;font-weight:normal;margin-top:8px">휴대폰에서 다음 회차를 시작하거나 종료합니다</div>');
+  }
 }
 
 // ── 시작 ──
@@ -637,7 +654,7 @@ function toIntro() { pending = null; show('vIntro'); window.scrollTo(0, 0); }
 function openAdmin() { if (room) return; pending = null; updateCounts(); $('setupErr').textContent = ''; show('vSetup'); window.scrollTo(0, 0); }
 $('btnAdmin').onclick = () => {
   if (['vResults', 'vLock', 'vSetup'].some(v => $(v).style.display !== 'none')) return;
-  if (room) return guard(openResults);   // 시험 중에는 결과 보기로
+  if (room) return guard(showCtl);   // 시험 중에는 진행자 비상 버튼
   guard(openAdmin);
 };
 $('btnIntroAdmin').onclick = () => guard(openAdmin);
@@ -698,17 +715,19 @@ function lkWaitCheck() {
   tick(); if ($('lkOk').disabled) lkTimer = setInterval(tick, 1000);
 }
 // 열림 상태 표시 + 시간이 지나면 자동 잠금
+function showCtl() { show('vRun'); $('ctlPanel').style.display = ''; $('ctlPanel').scrollIntoView({ behavior: 'smooth' }); }
 function lockNow() {
-  adminUntil = 0;
+  adminUntil = 0; $('ctlPanel').style.display = 'none';
   if (room) show('vRun'); else { $('setupErr').textContent = ''; toIntro(); }
 }
 setInterval(() => {
-  const open = ['vSetup', 'vResults'].some(v => $(v).style.display !== 'none');
+  const open = ['vSetup', 'vResults'].some(v => $(v).style.display !== 'none') || $('ctlPanel').style.display !== 'none';
   const left = adminUntil - Date.now();
   document.querySelectorAll('.admin-st').forEach(e => e.textContent = left > 0 ? `· 열림, ${Math.max(1, Math.ceil(left / 60000))}분 후 자동 잠금` : '');
   if (open && left <= 0) lockNow();
 }, 1000);
 $('btnResLock').onclick = lockNow;
+$('btnCtlLock').onclick = lockNow;
 function lkDone() { clearInterval(lkTimer); adminUntil = Date.now() + ADMIN_TTL_MS; const n = lkNext; lkNext = null; if (n) n(); else show(lkBack); }
 $('lkCancel').onclick = () => { clearInterval(lkTimer); lkNext = null; show(lkBack); };
 $('lkLink').onclick = () => lkRender(lkMode === 'enter' ? 'forgot' : 'wipe');
@@ -847,6 +866,7 @@ async function openSession(body) {
     const d = await r.json();
     if (!r.ok) { show('vSetup'); $('setupErr').textContent = (d.error || '오류') + ` — ${body.participant} 사전 문항 응답은 저장되었습니다. 이 번호를 직접 넣고 다시 시작해 주세요.`; return; }
     room = { key: d.key, participant: d.participant, phoneUrl: d.phoneUrl, pin: body.pin };
+    setStage('<div class="wait-msg">참여자가 휴대폰에서 [회차 시작]을 누르면 숫자판이 나옵니다.</div>');   // 앞 참여자 화면 지우기
     sessionStorage.setItem(ACTIVE_KEY, JSON.stringify(room));
     await joinRoom();
     show('vPair');
@@ -874,18 +894,34 @@ $('btnShowPin').onclick = () => {
   const b = $('btnShowPin'); b.textContent = '시험용 번호: ' + room.pin; b.disabled = true;
   setTimeout(() => { b.textContent = '시험용 번호 보기'; b.disabled = false; }, 4000);
 };
+// 진행자 비상 종료: 서버가 'study-finished'로 돌려주면 그때 마무리. 서버 세션이 이미 없으면 3초 뒤 이 기기에서 마무리
 $('btnEnd').onclick = () => {
   if (!room) return;
-  const pid = room.participant;
-  socket.emit('study-end', { key: room.key });
-  sessionStorage.removeItem(ACTIVE_KEY);
-  room = null; state = null; $('inPid').value = ''; $('inTrial').value = 1; updateCounts();
-  show('vIntro');   // 다음 참여자를 위해 안내 화면으로
-  dlWorkbook(pid);   // 이 참여자의 사전 문항 + 모든 회차 기록을 엑셀 파일 하나로 내려받기
-  $('endNote').style.display = '';
-  $('endNote').innerHTML = `${pid} 기록 파일(VTK_${pid}_….xlsx)을 내려받고 있습니다. 화면에 확인 창이 뜨면 [다운로드]를 눌러 주세요. 파일은 <b>파일 앱 → 다운로드</b> 폴더에 저장됩니다. 기록은 이 아이패드에도 그대로 남아 있습니다.`;
-  window.scrollTo(0, 0);
+  const r = room;
+  socket.emit('study-end', { key: r.key });
+  setTimeout(() => {
+    if (room !== r) return;
+    const done = new Set(loadRows().filter(x => x.session_id === r.key.slice(0, 8)).map(x => x.trial)).size;
+    finishParticipant({ participant: r.participant, completed: done, early: done < 5, by: 'display' });
+  }, 3000);
 };
+// 참여자 종료 마무리: 종료 정보 기록 → 결과 파일 자동 내려받기 → 종료 화면(파일 저장 버튼) → 안내 화면
+let doneTimer = null;
+function finishParticipant({ participant: pid, completed, early, by }) {
+  if (!room || room.participant !== pid) return;
+  const parts = loadParts();
+  if (parts[pid]) { parts[pid].end_note = (early ? `조기 종료(완료 회차 ${completed})` : `종료(완료 회차 ${completed})`) + (by === 'display' ? ' · 진행자 종료' : ''); storeSet(PART_KEY, parts); }
+  sessionStorage.removeItem(ACTIVE_KEY);
+  room = null; state = null; adminUntil = 0; $('ctlPanel').style.display = 'none';
+  $('inPid').value = ''; $('inTrial').value = 1; updateCounts();
+  $('donePid').textContent = pid;
+  $('doneInfo').textContent = !completed ? '회차를 시작하기 전에 종료했습니다.' : early ? `${completed}회차까지 하고 종료했습니다.` : `${completed}회차를 모두 마쳤습니다.`;
+  $('btnDoneSave').onclick = () => dlWorkbook(pid);
+  show('vDone'); window.scrollTo(0, 0);
+  try { dlWorkbook(pid); } catch (_) {}   // 자동 내려받기 시도(브라우저가 막으면 화면의 버튼으로 저장)
+  clearTimeout(doneTimer); doneTimer = setTimeout(() => { if ($('vDone').style.display !== 'none') toIntro(); }, 3 * 60 * 1000);
+}
+$('btnDoneNext').onclick = () => { clearTimeout(doneTimer); toIntro(); };
 
 // ── 서버 이벤트 ──
 socket.on('study-state', (s) => { state = s; renderState(); });
@@ -894,6 +930,7 @@ socket.on('study-show', ({ pi, attempt }) => {
   // 실제로 화면에 그려진 뒤(다음 프레임 2번) 서버 시각으로 환산해 알림
   requestAnimationFrame(() => requestAnimationFrame(() => socket.emit('study-shown', { key: room.key, attempt, t: serverNow() })));
 });
+socket.on('study-finished', (info) => finishParticipant(info));
 socket.on('study-hide', () => setStage('<div class="wait-msg">진행을 취소했습니다.</div>'));
 socket.on('study-row', (row) => {
   saveRow(row); renderTable();

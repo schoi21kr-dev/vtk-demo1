@@ -24,6 +24,7 @@ const RETRY_DELAY_MS = 1500;            // 실패 후 새 숫자판을 띄우기
 const NUMERIC_INDICES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10];   // server.js와 같은 격자 규칙
 const LOG_FILE = path.join(__dirname, 'study-log.jsonl');  // 서버 보조 보관(재배포·재시작 시 사라질 수 있음)
 const ROOM_TTL_MS = 3 * 60 * 60 * 1000;
+const TARGET_TRIALS = 5;                // 프로토콜 기본 회차 수(이보다 먼저 끝내면 조기 종료로 기록)
 
 function generatePi() {
   const arr = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
@@ -82,7 +83,7 @@ module.exports = function attachStudy(app, io) {
   function snapshot(room) {
     return {
       participant: room.participant, condition: room.condition, trial: room.trial, attempt: room.attempt,
-      state: room.state, pinLen: room.pinLen, phoneConnected: room.phoneConnected,
+      state: room.state, pinLen: room.pinLen, phoneConnected: room.phoneConnected, target: TARGET_TRIALS,
       deviceDisplay: room.deviceDisplay, devicePhone: room.devicePhone
     };
   }
@@ -182,10 +183,12 @@ module.exports = function attachStudy(app, io) {
       if (socket.data.studyRole === 'display') room.rttDisplay = rtt; else room.rttPhone = rtt;
     });
 
-    // 진행자: 회차 시작(같은 회차 다시 하기 = redo)
+    // 회차 시작: 참여자(휴대폰)는 다음 회차만, 진행자(아이패드 비상 버튼)는 같은 회차 다시 하기(redo)도 가능
     socket.on('study-begin', ({ key, redo, trial }) => {
       const room = rooms.get(key);
-      if (!room || socket.data.studyRole !== 'display') return;
+      if (!room) return;
+      if (socket.data.studyRole === 'phone') { redo = false; trial = null; }
+      else if (socket.data.studyRole !== 'display') return;
       if (room.state === 'showing' || room.state === 'retry') return;
       if (!room.phoneConnected) return;
       room.prevTrial = room.trial;
@@ -239,10 +242,13 @@ module.exports = function attachStudy(app, io) {
       if (c.input.length === room.pinLen) finishAttempt(room);
     });
 
-    // 진행자: 참여자 종료(시험용 번호를 메모리에서 지움)
+    // 참여자 종료(휴대폰 [종료] 또는 진행자 비상 버튼). 시험용 번호를 메모리에서 지움
     socket.on('study-end', ({ key }) => {
       const room = rooms.get(key);
-      if (!room || socket.data.studyRole !== 'display') return;
+      if (!room || !['display', 'phone'].includes(socket.data.studyRole)) return;
+      if (room.state === 'showing' || room.state === 'retry') return;   // 입력 중에는 끝내지 않음
+      const completed = (room.state === 'success' || room.state === 'failed') ? room.trial : Math.max(0, room.trial);
+      io.to(`study-display-${key}`).emit('study-finished', { participant: room.participant, completed, early: completed < TARGET_TRIALS, by: socket.data.studyRole });
       io.to(`study-phone-${key}`).emit('study-ended');
       rooms.delete(key);
       console.log(`[Study] end ${room.participant}`);

@@ -103,6 +103,12 @@
   .q-other { width: 100%; margin-top: 10px; font-size: 18px; }
   .q-nav { display: flex; gap: 10px; margin-top: 22px; }
   .q-nav .btn { flex: 1; font-size: 18px; padding: 14px 0; }
+  .pin-show { display: flex; justify-content: center; gap: 14px; margin: 18px 0; }
+  .pin-show div { width: 84px; height: 104px; border-radius: 14px; background: var(--navy); color: #fff; font-size: 60px; font-weight: bold; display: flex; align-items: center; justify-content: center; font-family: 'Consolas', monospace; }
+  .pid-show { font-size: 20px; color: var(--text-mid); }
+  .pid-show b { font-size: 30px; color: var(--navy); }
+  .link-btn { background: none; border: none; color: var(--text-muted); font-size: 14px; text-decoration: underline; cursor: pointer; font-family: inherit; padding: 6px; }
+  .header .badge { border: none; cursor: pointer; font-family: inherit; }
   .cap-warn { color: var(--red); font-weight: bold; }
   select { font-size: 16px; padding: 8px 10px; border-radius: 8px; border: 1px solid #CBD5E1; font-family: inherit; }
 </style>
@@ -111,24 +117,27 @@
 <div class="wrap">
   <div class="header">
     <h1>VTK 사용성 시험 · 숫자판(VNK)</h1>
-    <span class="badge">시험 모드</span>
+    <button class="badge" id="btnAdmin" title="진행자 설정">진행자 설정</button>
   </div>
 
-  <!-- 1. 참여자 설정 -->
-  <div class="panel" id="vSetup">
-    <h2>참여자 설정 (진행자)</h2>
+  <div class="callout" id="endNote" style="display:none;margin:0 0 14px"></div>
+
+  <!-- 1. 진행자 설정(평소에는 숨김) -->
+  <div class="panel" id="vSetup" style="display:none">
+    <div class="res-head"><h2 style="margin:0">진행자 설정</h2><button class="btn btn-ghost" id="btnSetupClose" style="font-size:14px;padding:8px 14px">안내 화면으로</button></div>
+    <div class="hint" style="margin:0 0 12px">평소에는 이 화면을 쓰지 않아도 됩니다. /study 를 열면 안내 화면부터 나오고, 참여자 번호와 시험용 번호는 사전 문항을 마치면 자동으로 정해집니다.
+      아래 칸은 번호를 직접 정해야 할 때(재시험, 번호배정 시트의 번호 사용 등)만 씁니다.</div>
     <div class="row">
       <div class="field"><label>참여자 번호</label><input id="inPid" placeholder="P101" autocomplete="off" autocapitalize="characters"></div>
       <div class="field"><label>시험용 번호(번호배정 시트)</label><input id="inPin" type="password" inputmode="numeric" placeholder="4자리" autocomplete="off"></div>
       <div class="field" style="flex:0 1 110px"><label>시작 회차</label><input id="inTrial" type="number" min="1" value="1"></div>
     </div>
-    <div style="margin-top:14px"><button class="btn btn-navy btn-big" id="btnStart">참여자 안내 시작</button></div>
+    <div style="margin-top:14px"><button class="btn btn-navy btn-big" id="btnStart">이 번호로 안내 시작</button></div>
     <div class="err" id="setupErr"></div>
-    <div class="hint">[참여자 안내 시작]을 누르면 아이패드에 안내 → 참여 동의(Yes/No) → 사전 문항이 차례로 나오고, 다 마치면 휴대폰 연결 화면으로 넘어갑니다. 진행자는 번호를 넣은 뒤 아이패드를 참여자에게 건네면 됩니다.<br>
+    <div class="hint">직접 넣은 번호로 시작하면 안내 → 참여 동의 → 사전 문항을 거친 뒤 바로 휴대폰 연결로 갑니다(번호 카드를 따로 드리는 경우).<br>
       시험용 번호는 이 시험 세션의 서버 메모리에만 있고 로그에는 남지 않습니다. 참여자 종료 시 지워집니다.<br>
       이 기기에 저장된 기록: 시도 <b id="storedCount">0</b> / 1,000건 · 참여자 <b id="partCount">0</b>명 · 참여 거부 <b id="declineCount">0</b>건 <span id="capWarn" class="cap-warn"></span><br>
       <a href="#" id="lnkDlAll3">전체 엑셀 파일</a> · <a href="#" id="lnkDlAll1">회차별 CSV</a> · <a href="#" id="lnkDlAll2">시도별 CSV</a></div>
-    <div class="callout" id="endNote" style="display:none"></div>
     <div style="margin-top:12px"><button class="btn btn-ghost btn-big" id="btnResults1">결과 보기</button></div>
   </div>
 
@@ -150,7 +159,8 @@
     </ol>
     <div class="hint" style="font-size:15px">숫자판은 매번 새로 섞이니 지난번 위치를 외우지 말고 매번 숫자판을 보고 누르세요. 숫자판과 입력판의 칸 배치는 똑같습니다.<br>
       VTK로 5번 입력하며 약 10분 걸립니다. 입력 시간과 성공 여부는 자동으로 기록되고, 기록에는 이름 대신 참여자 번호만 씁니다.</div>
-    <div class="q-nav"><button class="btn btn-ghost" id="btnIntroBack">취소</button><button class="btn btn-navy" id="btnIntroNext">다음</button></div>
+    <div class="q-nav"><button class="btn btn-navy" id="btnIntroNext">다음 (참여 여부 선택)</button></div>
+    <div class="center" style="margin-top:8px"><button class="link-btn" id="btnIntroAdmin">진행자 설정</button></div>
   </div>
 
   <!-- 1-2. 참여 동의 -->
@@ -180,11 +190,21 @@
     <div class="q-nav"><button class="btn btn-ghost" id="btnQPrev">이전</button><button class="btn btn-navy" id="btnQNext">다음</button></div>
   </div>
 
+  <!-- 1-3b. 번호 안내 -->
+  <div class="panel center" id="vNumber" style="display:none">
+    <h2>시험용 번호를 기억해 주세요</h2>
+    <div class="pid-show">참여자 번호 <b id="numPid"></b></div>
+    <div class="pin-show" id="numPin"></div>
+    <div class="lead">이 4자리가 오늘 쓰실 <b>시험용 번호</b>입니다. 실제 비밀번호가 아니라 이 시험에서만 쓰는 번호입니다.<br>
+      시험 중에 잊으시면 진행자에게 말씀해 주세요.</div>
+    <div style="margin-top:18px"><button class="btn btn-navy btn-big" id="btnNumOk">기억했어요 · 다음</button></div>
+  </div>
+
   <!-- 1-4. 참여하지 않음 -->
   <div class="panel center" id="vDeclined" style="display:none">
     <h2>참여하지 않기로 하셨습니다</h2>
     <div class="lead">시간 내 주셔서 감사합니다. 입력하신 내용은 남기지 않았습니다.</div>
-    <div style="margin-top:18px"><button class="btn btn-ghost btn-big" id="btnDeclinedOk">처음 화면으로 (진행자)</button></div>
+    <div style="margin-top:18px"><button class="btn btn-ghost btn-big" id="btnDeclinedOk">처음 화면으로</button></div>
   </div>
 
   <!-- 2. 휴대폰 연결 -->
@@ -209,6 +229,7 @@
       <div class="controls">
         <button class="btn btn-ghost" id="btnRedo">이 회차 다시</button>
         <button class="btn btn-ghost" id="btnAbort">진행 취소</button>
+        <button class="btn btn-ghost" id="btnShowPin">시험용 번호 보기</button>
         <button class="btn btn-ghost" id="btnDl1">회차별 CSV</button>
         <button class="btn btn-ghost" id="btnDl2">시도별 CSV</button>
         <button class="btn btn-ghost" id="btnResults2">결과 보기</button>
@@ -531,7 +552,7 @@ function renderPid(all) {
     : '<tbody><tr><td>아직 기록이 없습니다</td></tr></tbody>';
 }
 let resReturn = 'vSetup';
-function openResults() { resReturn = ['vSetup', 'vPair', 'vRun'].find(v => $(v).style.display !== 'none') || 'vSetup'; show('vResults'); renderResults(); window.scrollTo(0, 0); }
+function openResults() { resReturn = ['vSetup', 'vIntro', 'vPair', 'vRun'].find(v => $(v).style.display !== 'none') || 'vSetup'; show('vResults'); renderResults(); window.scrollTo(0, 0); }
 $('btnResults1').onclick = openResults;
 $('btnResults2').onclick = openResults;
 $('btnResClose').onclick = () => show(resReturn);
@@ -548,7 +569,7 @@ $('btnDelPid').onclick = () => {
 };
 
 // ── 화면 ──
-function show(view) { ['vSetup', 'vIntro', 'vConsent', 'vSurvey', 'vDeclined', 'vPair', 'vRun', 'vResults'].forEach(v => $(v).style.display = (v === view ? '' : 'none')); }
+function show(view) { ['vSetup', 'vIntro', 'vConsent', 'vSurvey', 'vNumber', 'vDeclined', 'vPair', 'vRun', 'vResults'].forEach(v => $(v).style.display = (v === view ? '' : 'none')); }
 function padHtml(pi) {
   const cellDigit = new Array(12).fill(null);
   for (let d = 0; d < 10; d++) cellDigit[NUMERIC_INDICES[pi[d]]] = d;
@@ -599,7 +620,24 @@ const QUESTIONS = [
 let pending = null;   // { participant, pin, startTrial, answers, consentAt } — 시험 세션을 열기 전까지 이 화면 메모리에만 있음
 let qi = 0;
 const nowLocal = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; };
-function cancelPending() { pending = null; show('vSetup'); window.scrollTo(0, 0); }
+function toIntro() { pending = null; show('vIntro'); window.scrollTo(0, 0); }
+function openAdmin() { if (room) return; pending = null; updateCounts(); show('vSetup'); window.scrollTo(0, 0); }
+$('btnAdmin').onclick = () => { if ($('vResults').style.display !== 'none') return; openAdmin(); };
+$('btnIntroAdmin').onclick = openAdmin;
+$('btnSetupClose').onclick = toIntro;
+// 나이 → 연령대 번호(P1xx~P5xx), 이 기기에서 아직 안 쓴 다음 번호
+function ageDigit(age) { return age < 30 ? 1 : age < 40 ? 2 : age < 50 ? 3 : age < 65 ? 4 : 5; }
+function nextPid(age) {
+  const g = ageDigit(age), used = new Set([...Object.keys(loadParts()), ...loadRows().map(r => r.participant_id)]);
+  for (let n = 1; n <= 99; n++) { const pid = 'P' + g + String(n).padStart(2, '0'); if (!used.has(pid)) return pid; }
+  return null;
+}
+function randomPin() {   // 숫자가 겹치지 않는 4자리
+  const d = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], r = new Uint32Array(10); crypto.getRandomValues(r);
+  for (let i = 9; i > 0; i--) { const j = r[i] % (i + 1); [d[i], d[j]] = [d[j], d[i]]; }
+  const pin = d.slice(0, 4).join('');
+  return ('0123456789'.includes(pin) || '9876543210'.includes(pin)) ? randomPin() : pin;   // 1234 같은 연속 번호는 다시 뽑기
+}
 
 $('btnStart').onclick = () => {
   $('setupErr').textContent = ''; $('endNote').style.display = 'none';
@@ -608,18 +646,17 @@ $('btnStart').onclick = () => {
   if (!/^\d{4}$|^\d{6}$/.test(pin)) { $('setupErr').textContent = '시험용 번호는 4자리 또는 6자리 숫자'; return; }
   if (loadRows().length >= CAPACITY && !confirm('이 아이패드에 시도 기록이 1,000건 쌓였습니다. 전체 파일을 받아 두고 지난 기록을 지우는 것을 권합니다. 그래도 계속할까요?')) return;
   if (loadParts()[participant] && !confirm(participant + ' 의 사전 문항 응답이 이미 있습니다. 새로 받으면 덮어씁니다. 계속할까요?')) return;
-  pending = { participant, pin, startTrial: $('inTrial').value, answers: {} };
+  pending = { participant, pin, startTrial: $('inTrial').value, answers: {}, manual: true };
   $('inPin').value = '';
   show('vIntro'); window.scrollTo(0, 0);
 };
-$('btnIntroBack').onclick = cancelPending;
-$('btnIntroNext').onclick = () => { show('vConsent'); window.scrollTo(0, 0); };
+$('btnIntroNext').onclick = () => { $('endNote').style.display = 'none'; if (!pending) pending = { answers: {}, startTrial: 1 }; show('vConsent'); window.scrollTo(0, 0); };
 $('btnNo').onclick = () => {
   const list = loadDeclines(); list.push({ at: nowLocal() }); storeSet(DECLINE_KEY, list);   // 번호·답변 없이 시각만
   pending = null; updateCounts(); show('vDeclined'); window.scrollTo(0, 0);
 };
-$('btnDeclinedOk').onclick = () => { show('vSetup'); $('inPid').value = ''; $('inTrial').value = 1; };
-$('btnYes').onclick = () => { if (!pending) return cancelPending(); pending.consentAt = nowLocal(); qi = 0; renderQ(); show('vSurvey'); window.scrollTo(0, 0); };
+$('btnDeclinedOk').onclick = () => { $('inPid').value = ''; $('inTrial').value = 1; toIntro(); };
+$('btnYes').onclick = () => { if (!pending) return toIntro(); pending.consentAt = nowLocal(); qi = 0; renderQ(); show('vSurvey'); window.scrollTo(0, 0); };
 
 function renderQ() {
   const Q = QUESTIONS[qi], a = pending.answers;
@@ -661,12 +698,22 @@ $('btnQNext').onclick = nextQ;
 $('btnQPrev').onclick = () => { if (qi > 0) { qi--; renderQ(); } else { show('vConsent'); } };
 
 function finishSurvey() {
+  if (!pending.manual) {
+    const pid = nextPid(pending.answers.age);
+    if (!pid) { $('qErr').textContent = '이 연령대 번호(99번)가 모두 찼습니다. 진행자에게 알려 주세요.'; return; }
+    pending.participant = pid; pending.pin = randomPin();
+  }
   const parts = loadParts();
   parts[pending.participant] = { test_date: pending.consentAt.slice(0, 10), consent_at: pending.consentAt, pin_len: pending.pin.length, answers: pending.answers };
   storeSet(PART_KEY, parts); updateCounts();
   const body = { participant: pending.participant, pin: pending.pin, startTrial: pending.startTrial };
+  const manual = pending.manual;
   pending = null;
-  openSession(body);
+  if (manual) return openSession(body);
+  $('numPid').textContent = body.participant;
+  $('numPin').innerHTML = body.pin.split('').map(c => `<div>${c}</div>`).join('');
+  $('btnNumOk').onclick = () => { $('numPin').innerHTML = ''; openSession(body); };   // 화면에서 번호 지움
+  show('vNumber'); window.scrollTo(0, 0);
 }
 
 async function openSession(body) {
@@ -674,8 +721,8 @@ async function openSession(body) {
   try {
     const r = await fetch('/api/study/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const d = await r.json();
-    if (!r.ok) { show('vSetup'); $('setupErr').textContent = (d.error || '오류') + ' — 사전 문항 응답은 저장되었습니다. 번호를 다시 넣고 시작하면 문항을 다시 받습니다.'; return; }
-    room = { key: d.key, participant: d.participant, phoneUrl: d.phoneUrl };
+    if (!r.ok) { show('vSetup'); $('setupErr').textContent = (d.error || '오류') + ` — ${body.participant} 사전 문항 응답은 저장되었습니다. 이 번호를 직접 넣고 다시 시작해 주세요.`; return; }
+    room = { key: d.key, participant: d.participant, phoneUrl: d.phoneUrl, pin: body.pin };
     sessionStorage.setItem(ACTIVE_KEY, JSON.stringify(room));
     await joinRoom();
     show('vPair');
@@ -683,7 +730,7 @@ async function openSession(body) {
     $('qr').innerHTML = ''; $('qr').appendChild(canvas);
     QRCode.toCanvas(canvas, d.phoneUrl, { width: 300, margin: 2, color: { dark: '#1E2761', light: '#ffffff' } }, () => {});
     $('pairUrl').textContent = d.phoneUrl;
-  } catch (e) { show('vSetup'); $('setupErr').textContent = '서버 연결 오류: ' + e.message; }
+  } catch (e) { show('vSetup'); $('inPid').value = body.participant; $('setupErr').textContent = '서버 연결 오류: ' + e.message + ` — ${body.participant} 사전 문항 응답은 저장되었습니다. 시험용 번호를 넣고 다시 시작해 주세요.`; }
 }
 
 function joinRoom() {
@@ -698,12 +745,18 @@ function joinRoom() {
 $('btnBegin').onclick = () => { if (room) { setStage(''); socket.emit('study-begin', { key: room.key }); } };
 $('btnRedo').onclick = () => { if (room) { setStage(''); socket.emit('study-begin', { key: room.key, redo: true }); } };
 $('btnAbort').onclick = () => { if (room) socket.emit('study-abort', { key: room.key }); };
+$('btnShowPin').onclick = () => {
+  if (!room || !room.pin) return;
+  const b = $('btnShowPin'); b.textContent = '시험용 번호: ' + room.pin; b.disabled = true;
+  setTimeout(() => { b.textContent = '시험용 번호 보기'; b.disabled = false; }, 4000);
+};
 $('btnEnd').onclick = () => {
   if (!room) return;
   const pid = room.participant;
   socket.emit('study-end', { key: room.key });
   sessionStorage.removeItem(ACTIVE_KEY);
-  room = null; state = null; show('vSetup'); $('inPid').value = ''; $('inTrial').value = 1;
+  room = null; state = null; $('inPid').value = ''; $('inTrial').value = 1; updateCounts();
+  show('vIntro');   // 다음 참여자를 위해 안내 화면으로
   dlWorkbook(pid);   // 이 참여자의 사전 문항 + 모든 회차 기록을 엑셀 파일 하나로 내려받기
   $('endNote').style.display = '';
   $('endNote').innerHTML = `${pid} 기록 파일(VTK_${pid}_….xlsx)을 내려받고 있습니다. 화면에 확인 창이 뜨면 [다운로드]를 눌러 주세요. 파일은 <b>파일 앱 → 다운로드</b> 폴더에 저장됩니다. 기록은 이 아이패드에도 그대로 남아 있습니다.`;
@@ -722,6 +775,7 @@ socket.on('study-row', (row) => {
   saveRow(row); renderTable();
   if (row.result === '성공') setStage('<div class="banner ok">✓ 인증 성공</div>');
 });
+show('vIntro');   // /study 를 열면 안내 화면부터
 socket.on('connect', async () => {
   if (!room) { const saved = sessionStorage.getItem(ACTIVE_KEY); if (saved) room = JSON.parse(saved); }
   if (room) await joinRoom();

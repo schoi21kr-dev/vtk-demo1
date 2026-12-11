@@ -31,6 +31,7 @@ const io = new Server(server, { cors: { origin: "*", methods: ["GET", "POST"] } 
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(express.json());
 app.set('trust proxy', true);   // Render 프록시 뒤에서 실제 클라이언트 IP·프로토콜 획득
+require('./study')(app, io);   // 사용성 시험 모드(/study, /study/m) — 입력 시간 자동 기록
 
 const QR_TTL_MS = 1 * 60 * 1000;   // QR 1회용 유효시간(1분)
 const DEMO_PASSWORD = '2468';      // 데모 기본 비밀번호(화면엔 **** 마스킹)

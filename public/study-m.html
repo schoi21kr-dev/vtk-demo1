@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>VTK 사용성 시험 · 입력판(VIK)</title>
+<style>
+  :root {
+    --navy: #1E2761; --navy-dark: #0F1838; --amber: #D4A574; --amber-bright: #E8B97D; --amber-txt: #92400E;
+    --text-muted: #64748B; --green: #166534; --green-bg: #DCFCE7; --red: #991B1B; --red-bg: #FEE2E2;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+  html, body { touch-action: manipulation; overscroll-behavior: none; }
+  body { font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; background: #EBEEF2; color: #1F2937; min-height: 100vh; padding: 10px; display: flex; align-items: center; justify-content: center; }
+  .phone-frame { max-width: 440px; width: 100%; background: #fff; border-radius: 24px; padding: 18px; box-shadow: 0 8px 24px rgba(30,41,59,0.15); border: 1px solid #E2E8F0; }
+  .header { text-align: center; margin: 4px 0 12px; padding-bottom: 10px; border-bottom: 1px solid #E2E8F0; }
+  .header h1 { font-size: 18px; color: var(--navy); letter-spacing: 1px; }
+  .header p { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+  .msg { text-align: center; color: var(--text-muted); font-size: 16px; min-height: 28px; margin-bottom: 8px; line-height: 1.5; }
+  .progress { display: flex; gap: 10px; justify-content: center; margin: 4px 0 12px; }
+  .dot { width: 14px; height: 14px; border-radius: 50%; background: #D9DEE6; border: 1px solid #C3C9D2; }
+  .dot.filled { background: var(--amber); border-color: var(--amber-bright); }
+  /* 입력판(VIK) — 데모 1 휴대폰 화면과 같은 모양 */
+  .pad-a { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 2px; }
+  .a-cell { aspect-ratio: 1; background: #C4E0F5; border: 2px solid #A6D2F0; border-radius: 12px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: transform .08s, background .12s; }
+  .a-cell .pt { width: 7px; height: 7px; border-radius: 50%; background: rgba(30,39,97,0.4); }
+  .a-cell.clicked { transform: scale(.94); }
+  .a-cell.empty { background: #F1F5F9; border: 2px dashed #E2E8F0; cursor: default; }
+  .a-cell.back { background: #E8EDF3; border: 2px solid #CBD5E1; color: #334155; font-size: 30px; font-weight: bold; line-height: 1; }
+  .pad-a.off { opacity: .35; pointer-events: none; }
+  .banner { font-size: 20px; font-weight: bold; padding: 14px; border-radius: 12px; text-align: center; margin-bottom: 8px; }
+  .banner.ok { background: var(--green-bg); color: var(--green); }
+  .banner.ng { background: var(--red-bg); color: var(--red); }
+</style>
+</head>
+<body>
+<div class="phone-frame">
+  <div class="header"><h1>VTK · 입력판(VIK)</h1><p>사용성 시험</p></div>
+  <div class="msg" id="msg">연결 중...</div>
+  <div class="progress" id="progress"></div>
+  <div class="pad-a off" id="padA"></div>
+</div>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const key = new URLSearchParams(location.search).get('k');
+const socket = io();
+const $ = (id) => document.getElementById(id);
+let open = false, attempt = 0, pinLen = 4, entered = 0;
+let clockOffset = 0;
+
+function tsyncOnce() {
+  return new Promise((resolve) => {
+    const c0 = Date.now();
+    const timer = setTimeout(() => resolve(null), 3000);
+    socket.emit('study-tsync', c0, (r) => { clearTimeout(timer); const c1 = Date.now(); resolve({ rtt: c1 - c0, off: r.s - (c0 + c1) / 2 }); });
+  });
+}
+async function syncClock() {
+  let best = null;
+  for (let i = 0; i < 8; i++) { const r = await tsyncOnce(); if (r && (!best || r.rtt < best.rtt)) best = r; }
+  if (best) { clockOffset = best.off; socket.emit('study-clock', { key, rtt: best.rtt }); }
+}
+setInterval(() => { if (!open) syncClock(); }, 30000);   // 입력 중에는 시계 맞춤을 쉬어 통신을 비움
+
+function setMsg(html) { $('msg').innerHTML = html; }
+function renderProgress() {
+  const p = $('progress'); p.innerHTML = '';
+  for (let i = 0; i < pinLen; i++) { const d = document.createElement('div'); d.className = 'dot' + (i < entered ? ' filled' : ''); p.appendChild(d); }
+}
+function press(el) { el.classList.add('clicked'); setTimeout(() => el.classList.remove('clicked'), 160); }
+function renderPad() {
+  const pad = $('padA'); pad.innerHTML = '';
+  for (let i = 0; i < 12; i++) {
+    const cell = document.createElement('div');
+    if (i === 11) { cell.className = 'a-cell back'; cell.innerHTML = '←'; }
+    else if (i === 9) { cell.className = 'a-cell empty'; }
+    else { cell.className = 'a-cell'; cell.innerHTML = '<span class="pt"></span>'; }
+    if (i !== 9) {
+      // 누르는 순간(pointerdown)을 기록 — 손을 뗄 때까지 기다리지 않음
+      cell.addEventListener('pointerdown', (ev) => {
+        ev.preventDefault();
+        const tl = Date.now();
+        if (!open) return;
+        if (i === 11) {
+          if (entered === 0) return;
+          entered -= 1; press(cell); renderProgress();
+          socket.emit('study-touch', { key, attempt, kind: 'back', t: tl + clockOffset, tl });
+          return;
+        }
+        if (entered >= pinLen) return;
+        entered += 1; press(cell); renderProgress();
+        socket.emit('study-touch', { key, attempt, kind: 'cell', cell: i, t: tl + clockOffset, tl });
+        if (entered >= pinLen) { open = false; $('padA').classList.add('off'); setMsg('확인 중...'); }
+      });
+    }
+    pad.appendChild(cell);
+  }
+}
+renderPad(); renderProgress();
+
+socket.on('study-input-open', (d) => {
+  attempt = d.attempt; pinLen = d.pinLen; entered = d.entered || 0; open = true;
+  $('padA').classList.remove('off'); renderProgress();
+  setMsg('아이패드 숫자판을 보고 같은 자리를 누르세요.');
+});
+socket.on('study-input-close', () => { open = false; entered = 0; renderProgress(); $('padA').classList.add('off'); setMsg('잠시 기다려 주세요.'); });
+socket.on('study-result', ({ ok }) => {
+  open = false; entered = 0; renderProgress(); $('padA').classList.add('off');
+  setMsg(ok ? '<div class="banner ok">✓ 인증 성공</div>' : '<div class="banner ng">인증 실패</div>');
+});
+socket.on('study-state', (s) => {
+  if (s.state === 'ready' && !open && !$('msg').querySelector('.banner')) setMsg('진행자가 시작하면 입력하세요.');
+  if (s.state === 'success' || s.state === 'failed') setTimeout(() => { if (!open) setMsg('진행자가 다음 회차를 시작하면 입력하세요.'); }, 1500);
+});
+socket.on('study-ended', () => { open = false; $('padA').classList.add('off'); setMsg('시험이 끝났습니다. 수고하셨습니다.'); });
+socket.on('connect', () => {
+  if (!key) { setMsg('QR을 다시 스캔해 주세요.'); return; }
+  socket.emit('study-join', { key, role: 'phone' }, (res) => {
+    if (!res || !res.ok) { setMsg((res && res.error) || '연결 오류'); return; }
+    pinLen = res.state.pinLen; renderProgress();
+    if (res.state.state !== 'showing') setMsg('연결되었습니다. 진행자가 시작하면 입력하세요.');
+    syncClock();
+  });
+});
+</script>
+</body>
+</html>

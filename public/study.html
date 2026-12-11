@@ -205,12 +205,12 @@
 
   <!-- 1-3b. 번호 안내 -->
   <div class="panel center" id="vNumber" style="display:none">
-    <h2>시험용 번호를 기억해 주세요</h2>
+    <h2>오늘 쓰실 시험용 번호입니다</h2>
     <div class="pid-show">참여자 번호 <b id="numPid"></b></div>
     <div class="pin-show" id="numPin"></div>
     <div class="lead">이 4자리가 오늘 쓰실 <b>시험용 번호</b>입니다. 실제 비밀번호가 아니라 이 시험에서만 쓰는 번호입니다.<br>
-      시험 중에 잊으시면 진행자에게 말씀해 주세요.</div>
-    <div style="margin-top:18px"><button class="btn btn-navy btn-big" id="btnNumOk">기억했어요 · 다음</button></div>
+      외우지 않으셔도 됩니다. <b>휴대폰 화면 위쪽에도 번호가 표시됩니다.</b></div>
+    <div style="margin-top:18px"><button class="btn btn-navy btn-big" id="btnNumOk">확인 · 다음</button></div>
   </div>
 
   <!-- 1-4. 참여하지 않음 -->
@@ -425,7 +425,7 @@ const PART_COLS = ['참여자 번호', '시험일', '장소', '진행자', '모�
   '연구 동의', '개인정보 동의', '영상 동의', '번호-연령대 확인(자동)', '비고', 'VTK 사전 경험'];
 function partLine(pid, p) {
   const a = p.answers || {};
-  const note = [a.route === '기타' && a.route_other ? '모집 경로: 기타(' + a.route_other + ')' : '', '앱 동의 ' + (p.consent_at || '').replace('T', ' ').slice(0, 16)].filter(Boolean).join(' / ');
+  const note = [a.route === '기타' && a.route_other ? '모집 경로: 기타(' + a.route_other + ')' : '', '앱 동의 ' + (p.consent_at || '').replace('T', ' ').slice(0, 16), p.pin_display ? '번호 표시: ' + p.pin_display : ''].filter(Boolean).join(' / ');
   return [pid, p.test_date, '', '', a.route, a.age, '', a.gender === '응답하지 않음' ? '응답 안 함' : a.gender, a.skill ? +String(a.skill)[0] : '', a.years,
     a.bank, a.keypad, a.doorlock, a.vision === '안경·렌즈 착용' ? '안경·렌즈' : a.vision, a.hand, '', '', p.pin_len || '', '분리형(아이패드+휴대폰)', '데모 1 / iPad + 휴대폰',
     '앱 안내만', '앱 자동 기록(데모 1)', 'Y', 'Y', '', '', note, a.prior];
@@ -828,7 +828,7 @@ function finishSurvey() {
     pending.participant = pid; pending.pin = randomPin();
   }
   const parts = loadParts();
-  parts[pending.participant] = { test_date: pending.consentAt.slice(0, 10), consent_at: pending.consentAt, pin_len: pending.pin.length, answers: pending.answers };
+  parts[pending.participant] = { test_date: pending.consentAt.slice(0, 10), consent_at: pending.consentAt, pin_len: pending.pin.length, pin_display: '휴대폰', answers: pending.answers };
   storeSet(PART_KEY, parts); updateCounts();
   const body = { participant: pending.participant, pin: pending.pin, startTrial: pending.startTrial };
   const manual = pending.manual;

@@ -167,7 +167,8 @@ module.exports = function attachStudy(app, io) {
         room.devicePhone = parseDevice(socket.handshake.headers['user-agent']);
         if (room.state === 'paired-wait') room.state = 'ready';
       }
-      if (typeof ack === 'function') ack({ ok: true, state: snapshot(room) });
+      // 휴대폰에만 시험용 번호를 보여 줌(실제 사용자가 자기 비밀번호를 기억하는 조건을 대신함). 로그·기록에는 남기지 않음.
+      if (typeof ack === 'function') ack(role === 'phone' ? { ok: true, state: snapshot(room), hint: room.pin.join('') } : { ok: true, state: snapshot(room) });
       broadcast(room);
       // 다시 접속한 경우 진행 중인 숫자판 복구
       if (room.state === 'showing' && room.cur) {

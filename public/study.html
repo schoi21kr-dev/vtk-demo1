@@ -126,7 +126,7 @@
 
   <!-- 1. 진행자 설정(평소에는 숨김) -->
   <div class="panel" id="vSetup" style="display:none">
-    <div class="res-head"><h2 style="margin:0">진행자 설정</h2><button class="btn btn-ghost" id="btnSetupClose" style="font-size:14px;padding:8px 14px">안내 화면으로</button></div>
+    <div class="res-head"><h2 style="margin:0">진행자 설정 <span class="res-sub admin-st"></span></h2><button class="btn btn-navy" id="btnSetupClose" style="font-size:15px;padding:10px 16px">🔒 잠그고 안내 화면으로</button></div>
     <div class="hint" style="margin:0 0 12px">평소에는 이 화면을 쓰지 않아도 됩니다. /study 를 열면 안내 화면부터 나오고, 참여자 번호와 시험용 번호는 사전 문항을 마치면 자동으로 정해집니다.
       아래 칸은 번호를 직접 정해야 할 때(재시험, 번호배정 시트의 번호 사용 등)만 씁니다.</div>
     <div class="row">
@@ -258,8 +258,8 @@
   <div id="vResults" style="display:none">
     <div class="panel">
       <div class="res-head">
-        <h2>결과 보기</h2>
-        <button class="btn btn-ghost" id="btnResClose">닫기</button>
+        <h2>결과 보기 <span class="res-sub admin-st"></span></h2>
+        <div><button class="btn btn-ghost" id="btnResClose">닫기</button> <button class="btn btn-navy" id="btnResLock">🔒 잠그기</button></div>
       </div>
       <div class="res-sub" id="resSub"></div>
       <label class="res-sub" style="display:block;margin-top:6px"><input type="checkbox" id="chkTest"> 점검용 번호(P1xx~P5xx가 아닌 번호)도 포함</label>
@@ -634,14 +634,14 @@ let pending = null;   // { participant, pin, startTrial, answers, consentAt } �
 let qi = 0;
 const nowLocal = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; };
 function toIntro() { pending = null; show('vIntro'); window.scrollTo(0, 0); }
-function openAdmin() { if (room) return; pending = null; updateCounts(); show('vSetup'); window.scrollTo(0, 0); }
+function openAdmin() { if (room) return; pending = null; updateCounts(); $('setupErr').textContent = ''; show('vSetup'); window.scrollTo(0, 0); }
 $('btnAdmin').onclick = () => {
   if (['vResults', 'vLock', 'vSetup'].some(v => $(v).style.display !== 'none')) return;
   if (room) return guard(openResults);   // 시험 중에는 결과 보기로
   guard(openAdmin);
 };
 $('btnIntroAdmin').onclick = () => guard(openAdmin);
-$('btnSetupClose').onclick = () => { adminUntil = 0; toIntro(); };
+$('btnSetupClose').onclick = () => lockNow();
 $('btnPwChange').onclick = () => guard(() => lockOpen('new1', openAdmin, 'vSetup'));
 
 // ── 진행자 암호(숫자 6자리) — 이 기기 브라우저에 해시로만 저장 ──
@@ -697,6 +697,18 @@ function lkWaitCheck() {
   };
   tick(); if ($('lkOk').disabled) lkTimer = setInterval(tick, 1000);
 }
+// 열림 상태 표시 + 시간이 지나면 자동 잠금
+function lockNow() {
+  adminUntil = 0;
+  if (room) show('vRun'); else { $('setupErr').textContent = ''; toIntro(); }
+}
+setInterval(() => {
+  const open = ['vSetup', 'vResults'].some(v => $(v).style.display !== 'none');
+  const left = adminUntil - Date.now();
+  document.querySelectorAll('.admin-st').forEach(e => e.textContent = left > 0 ? `· 열림, ${Math.max(1, Math.ceil(left / 60000))}분 후 자동 잠금` : '');
+  if (open && left <= 0) lockNow();
+}, 1000);
+$('btnResLock').onclick = lockNow;
 function lkDone() { clearInterval(lkTimer); adminUntil = Date.now() + ADMIN_TTL_MS; const n = lkNext; lkNext = null; if (n) n(); else show(lkBack); }
 $('lkCancel').onclick = () => { clearInterval(lkTimer); lkNext = null; show(lkBack); };
 $('lkLink').onclick = () => lkRender(lkMode === 'enter' ? 'forgot' : 'wipe');

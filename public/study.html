@@ -68,6 +68,42 @@
   .chart-wrap { position: relative; }
   .chart-wrap svg { width: 100%; height: auto; display: block; }
   .tip { position: absolute; pointer-events: none; background: var(--navy-dark); color: #fff; font-size: 13px; padding: 6px 10px; border-radius: 8px; white-space: nowrap; transform: translate(-50%, -120%); display: none; }
+  /* 안내 · 동의 · 사전 문항 */
+  .intro h2 { font-size: 22px; }
+  .lead { font-size: 18px; line-height: 1.7; color: var(--text-dark); }
+  .lead b { color: var(--navy); }
+  .steps { list-style: none; margin: 16px 0 0; counter-reset: st; }
+  .steps li { counter-increment: st; position: relative; padding: 10px 0 10px 46px; font-size: 18px; line-height: 1.6; border-top: 1px solid var(--border); }
+  .steps li::before { content: counter(st); position: absolute; left: 0; top: 10px; width: 32px; height: 32px; border-radius: 50%; background: var(--navy); color: #fff; font-weight: bold; display: flex; align-items: center; justify-content: center; }
+  .demo-pads { display: flex; gap: 22px; justify-content: center; align-items: flex-start; margin: 16px 0 6px; flex-wrap: wrap; }
+  .demo-pad { text-align: center; font-size: 14px; color: var(--text-mid); font-weight: bold; }
+  .demo-grid { display: grid; grid-template-columns: repeat(3, 38px); gap: 5px; margin-top: 6px; }
+  .demo-grid div { height: 38px; border-radius: 7px; background: #C4E0F5; color: var(--blue-dark); font-weight: bold; font-size: 18px; display: flex; align-items: center; justify-content: center; }
+  .demo-grid.vik div { background: #E2E8F0; }
+  .demo-grid div.x { background: #F8FAFC; border: 1px dashed var(--border); }
+  .demo-grid div.hl { outline: 3px solid var(--amber); outline-offset: 1px; }
+  .callout { background: var(--amber-light); color: var(--amber-txt); border-radius: 10px; padding: 12px 16px; font-size: 16px; line-height: 1.6; margin-top: 14px; }
+  .consent-list { list-style: none; margin-top: 10px; }
+  .consent-list li { padding: 10px 0 10px 30px; position: relative; font-size: 17px; line-height: 1.6; border-top: 1px solid var(--border); }
+  .consent-list li::before { content: '✓'; position: absolute; left: 4px; color: var(--green); font-weight: bold; }
+  .yn { display: flex; gap: 14px; margin-top: 18px; }
+  .yn .btn { flex: 1; font-size: 26px; padding: 22px 0; }
+  .btn-yes { background: var(--green); color: #fff; }
+  .btn-no { background: #fff; color: var(--red); border: 2px solid var(--red); }
+  .q-prog { font-size: 14px; color: var(--text-muted); margin-bottom: 6px; }
+  .q-bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; margin-bottom: 18px; }
+  .q-bar div { height: 100%; background: var(--amber); }
+  .q-title { font-size: 22px; font-weight: bold; color: var(--navy); line-height: 1.5; margin-bottom: 16px; }
+  .q-opts { display: grid; gap: 10px; }
+  .q-opt { text-align: left; font-size: 19px; padding: 16px 18px; border-radius: 10px; border: 2px solid #CBD5E1; background: #fff; cursor: pointer; font-family: inherit; color: var(--text-dark); }
+  .q-opt.on { border-color: var(--navy); background: var(--ice); font-weight: bold; }
+  .q-num { display: flex; align-items: center; gap: 10px; font-size: 22px; }
+  .q-num input, .q-other { padding: 12px 14px; border: 2px solid #CBD5E1; border-radius: 8px; font-size: 22px; font-family: inherit; }
+  .q-num input { width: 140px; }
+  .q-other { width: 100%; margin-top: 10px; font-size: 18px; }
+  .q-nav { display: flex; gap: 10px; margin-top: 22px; }
+  .q-nav .btn { flex: 1; font-size: 18px; padding: 14px 0; }
+  .cap-warn { color: var(--red); font-weight: bold; }
   select { font-size: 16px; padding: 8px 10px; border-radius: 8px; border: 1px solid #CBD5E1; font-family: inherit; }
 </style>
 </head>
@@ -86,11 +122,69 @@
       <div class="field"><label>시험용 번호(번호배정 시트)</label><input id="inPin" type="password" inputmode="numeric" placeholder="4자리" autocomplete="off"></div>
       <div class="field" style="flex:0 1 110px"><label>시작 회차</label><input id="inTrial" type="number" min="1" value="1"></div>
     </div>
-    <div style="margin-top:14px"><button class="btn btn-navy btn-big" id="btnStart">시험 세션 열기</button></div>
+    <div style="margin-top:14px"><button class="btn btn-navy btn-big" id="btnStart">참여자 안내 시작</button></div>
     <div class="err" id="setupErr"></div>
-    <div class="hint">시험용 번호는 이 시험 세션의 서버 메모리에만 있고 로그에는 남지 않습니다. 참여자 종료 시 지워집니다.<br>
-      이 기기에 저장된 기록: <b id="storedCount">0</b>행 · <a href="#" id="lnkDlAll1">회차별 CSV</a> · <a href="#" id="lnkDlAll2">시도별 CSV</a></div>
+    <div class="hint">[참여자 안내 시작]을 누르면 아이패드에 안내 → 참여 동의(Yes/No) → 사전 문항이 차례로 나오고, 다 마치면 휴대폰 연결 화면으로 넘어갑니다. 진행자는 번호를 넣은 뒤 아이패드를 참여자에게 건네면 됩니다.<br>
+      시험용 번호는 이 시험 세션의 서버 메모리에만 있고 로그에는 남지 않습니다. 참여자 종료 시 지워집니다.<br>
+      이 기기에 저장된 기록: 시도 <b id="storedCount">0</b> / 1,000건 · 참여자 <b id="partCount">0</b>명 · 참여 거부 <b id="declineCount">0</b>건 <span id="capWarn" class="cap-warn"></span><br>
+      <a href="#" id="lnkDlAll3">전체 엑셀 파일</a> · <a href="#" id="lnkDlAll1">회차별 CSV</a> · <a href="#" id="lnkDlAll2">시도별 CSV</a></div>
+    <div class="callout" id="endNote" style="display:none"></div>
     <div style="margin-top:12px"><button class="btn btn-ghost btn-big" id="btnResults1">결과 보기</button></div>
+  </div>
+
+  <!-- 1-1. 시험 안내(참여자에게 보여 줌) -->
+  <div class="panel intro" id="vIntro" style="display:none">
+    <h2>훔쳐봐도 알 수 없는 비밀번호 보안키패드</h2>
+    <div class="lead">이 시험은 <b>VTK</b>(가상키패드 분리 입력 방식의 비밀번호 비노출 인증 기술)를 처음 쓰는 분이 얼마나 쉽게 입력하는지, 몇 번 써 보면 얼마나 빨라지는지 알아보는 시험입니다.
+      평가하는 것은 <b>입력 방식</b>이지 참여자 여러분이 아닙니다. 틀리거나 느려도 괜찮습니다.</div>
+    <div class="callout">실제로 쓰시는 비밀번호는 절대 입력하지 마세요. 진행자가 드리는 <b>시험용 번호</b>만 사용합니다.</div>
+    <h2 style="margin-top:22px">입력 방법: 숫자 대신 위치로 누르세요</h2>
+    <div class="demo-pads">
+      <div class="demo-pad">아이패드 숫자판(VNK)<div class="demo-grid"><div>7</div><div>4</div><div>9</div><div class="hl">2</div><div>0</div><div>5</div><div>8</div><div>1</div><div>6</div><div class="x"></div><div>3</div><div class="x"></div></div></div>
+      <div class="demo-pad">휴대폰 입력판(VIK)<div class="demo-grid vik"><div></div><div></div><div></div><div class="hl"></div><div></div><div></div><div></div><div></div><div></div><div class="x"></div><div></div><div style="background:#CBD5E1">←</div></div></div>
+    </div>
+    <ol class="steps">
+      <li>아이패드의 숫자판에서 내 번호의 첫 숫자를 찾습니다. 예를 들어 번호가 2580이면 먼저 숫자 2가 어디 있는지 봅니다.</li>
+      <li>휴대폰의 입력판에서 같은 위치를 누릅니다. 숫자판에서 2가 둘째 줄 왼쪽에 있으면, 입력판의 둘째 줄 왼쪽 칸을 누릅니다.</li>
+      <li>나머지 숫자도 같은 방법으로 누릅니다. 마지막 숫자를 누르면 자동으로 확인됩니다. 잘못 눌렀으면 입력판 오른쪽 아래 [←]로 지우고 다시 누릅니다.</li>
+    </ol>
+    <div class="hint" style="font-size:15px">숫자판은 매번 새로 섞이니 지난번 위치를 외우지 말고 매번 숫자판을 보고 누르세요. 숫자판과 입력판의 칸 배치는 똑같습니다.<br>
+      VTK로 5번 입력하며 약 10분 걸립니다. 입력 시간과 성공 여부는 자동으로 기록되고, 기록에는 이름 대신 참여자 번호만 씁니다.</div>
+    <div class="q-nav"><button class="btn btn-ghost" id="btnIntroBack">취소</button><button class="btn btn-navy" id="btnIntroNext">다음</button></div>
+  </div>
+
+  <!-- 1-2. 참여 동의 -->
+  <div class="panel" id="vConsent" style="display:none">
+    <h2>참여 동의</h2>
+    <div class="lead">아래 내용을 확인해 주세요.</div>
+    <ul class="consent-list">
+      <li>연구의 목적과 진행 방법을 안내받았습니다.</li>
+      <li>실제 비밀번호를 쓰지 않고 시험용 번호만 쓴다는 것을 이해했습니다.</li>
+      <li>스스로 원해서 참여하며, 언제든 불이익 없이 그만둘 수 있다는 것을 이해했습니다.</li>
+      <li>시험 결과는 개인을 알아볼 수 없는 통계 형태로만 연구 보고서, 학술 논문, 표준 기고서에 실릴 수 있다는 것을 이해했습니다.</li>
+      <li>연구 참여에 필요한 필수 개인정보(만 나이, 성별, 기기 사용 경험, 시험 기록, 설문 응답) 수집·이용에 대해 안내받았습니다.</li>
+      <li>나는 만 19세 이상입니다.</li>
+    </ul>
+    <div class="q-title" style="margin-top:18px">이 시험에 참여하시겠습니까?</div>
+    <div class="yn"><button class="btn btn-yes" id="btnYes">Yes</button><button class="btn btn-no" id="btnNo">No</button></div>
+    <div class="hint">No를 누르면 시험을 마칩니다. 이때는 어떤 답변이나 기록도 남기지 않고 참여하지 않은 건수만 셉니다.</div>
+  </div>
+
+  <!-- 1-3. 사전 문항 -->
+  <div class="panel" id="vSurvey" style="display:none">
+    <div class="q-prog" id="qProg"></div>
+    <div class="q-bar"><div id="qBar"></div></div>
+    <div class="q-title" id="qTitle"></div>
+    <div id="qBody"></div>
+    <div class="err" id="qErr"></div>
+    <div class="q-nav"><button class="btn btn-ghost" id="btnQPrev">이전</button><button class="btn btn-navy" id="btnQNext">다음</button></div>
+  </div>
+
+  <!-- 1-4. 참여하지 않음 -->
+  <div class="panel center" id="vDeclined" style="display:none">
+    <h2>참여하지 않기로 하셨습니다</h2>
+    <div class="lead">시간 내 주셔서 감사합니다. 입력하신 내용은 남기지 않았습니다.</div>
+    <div style="margin-top:18px"><button class="btn btn-ghost btn-big" id="btnDeclinedOk">처음 화면으로 (진행자)</button></div>
   </div>
 
   <!-- 2. 휴대폰 연결 -->
@@ -118,7 +212,7 @@
         <button class="btn btn-ghost" id="btnDl1">회차별 CSV</button>
         <button class="btn btn-ghost" id="btnDl2">시도별 CSV</button>
         <button class="btn btn-ghost" id="btnResults2">결과 보기</button>
-        <button class="btn btn-red" id="btnEnd">참여자 종료</button>
+        <button class="btn btn-red" id="btnEnd">참여자 종료 · 파일 저장</button>
       </div>
       <details style="margin-top:14px"><summary>이 참여자 기록 보기</summary>
         <div style="overflow-x:auto;margin-top:8px"><table id="tbl"><thead><tr><th>회차</th><th>시도</th><th>결과</th><th>입력 시간(초)</th><th>첫 터치(초)</th><th>지움</th><th>잘못 누름</th><th>키 누름</th></tr></thead><tbody></tbody></table></div>
@@ -151,6 +245,7 @@
       <h2>참여자별 기록</h2>
       <div class="row" style="align-items:center">
         <select id="selPid"></select>
+        <button class="btn btn-ghost" id="btnDlPid" style="font-size:14px;padding:8px 12px">이 참여자 파일 받기</button>
         <button class="btn btn-red" id="btnDelPid" style="font-size:14px;padding:8px 12px">이 참여자 기록 삭제</button>
       </div>
       <div style="overflow-x:auto;margin-top:10px"><table id="pidTbl"></table></div>
@@ -164,6 +259,9 @@
 const NUMERIC_INDICES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10];
 const STORE_KEY = 'vtkStudyRows';
 const ACTIVE_KEY = 'vtkStudyActive';
+const PART_KEY = 'vtkStudyParticipants';   // 참여자별 사전 문항 응답(동의한 사람만)
+const DECLINE_KEY = 'vtkStudyDeclines';    // 참여 거부: 시각만 기록
+const CAPACITY = 1000;                     // 이 기기에 보관하는 시도 기록 목표 용량
 const socket = io();
 const $ = (id) => document.getElementById(id);
 let room = null;          // { key, participant, phoneUrl }
@@ -191,10 +289,23 @@ function loadRows() { try { return JSON.parse(localStorage.getItem(STORE_KEY) ||
 function saveRow(row) {
   const rows = loadRows();
   if (!rows.some(r => r.session_id === row.session_id && r.run === row.run && r.attempt === row.attempt)) rows.push(row);
-  localStorage.setItem(STORE_KEY, JSON.stringify(rows));
-  $('storedCount').textContent = rows.length;
+  storeSet(STORE_KEY, rows);
+  updateCounts();
 }
-$('storedCount').textContent = loadRows().length;
+function storeSet(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); return true; }
+  catch (e) { alert('아이패드 저장 공간이 부족해 기록을 저장하지 못했습니다. 전체 엑셀 파일을 내려받은 뒤 [결과 보기]에서 지난 참여자 기록을 지워 주세요.'); return false; }
+}
+function loadParts() { try { return JSON.parse(localStorage.getItem(PART_KEY) || '{}'); } catch (_) { return {}; } }
+function loadDeclines() { try { return JSON.parse(localStorage.getItem(DECLINE_KEY) || '[]'); } catch (_) { return []; } }
+function updateCounts() {
+  const n = loadRows().length;
+  $('storedCount').textContent = n.toLocaleString();
+  $('partCount').textContent = Object.keys(loadParts()).length;
+  $('declineCount').textContent = loadDeclines().length;
+  $('capWarn').textContent = n >= CAPACITY ? '· 1,000건이 찼습니다. 전체 파일을 받은 뒤 지난 기록을 지워 주세요.' : n >= CAPACITY * 0.9 ? '· 1,000건에 가까워졌습니다. 전체 파일을 받아 두세요.' : '';
+}
+updateCounts();
 
 // ── CSV ──
 function csvCell(v) { if (v == null) return ''; const s = String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
@@ -233,6 +344,74 @@ function trialLines(pid) {
 }
 function dlTrials(pid) { download(`VTK_회차별_${pid || '전체'}_${stamp()}.csv`, TRIAL_COLS, trialLines(pid)); }
 function stamp() { const d = new Date(); const p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`; }
+// ── 엑셀(.xlsx) 파일 만들기: 외부 라이브러리 없이 시트 여러 개를 한 파일로 ──
+const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(b) { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC_TABLE[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zipStore(files) {   // files: [{name, data(Uint8Array)}] → 압축 없이 묶은 zip
+  const enc = new TextEncoder(), parts = [], central = []; let offset = 0;
+  const u16 = (v) => [v & 0xFF, (v >>> 8) & 0xFF], u32 = (v) => [v & 0xFF, (v >>> 8) & 0xFF, (v >>> 16) & 0xFF, (v >>> 24) & 0xFF];
+  files.forEach(f => {
+    const name = enc.encode(f.name), crc = crc32(f.data), size = f.data.length;
+    const local = new Uint8Array([...u32(0x04034b50), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(size), ...u32(size), ...u16(name.length), ...u16(0)]);
+    parts.push(local, name, f.data);
+    central.push(new Uint8Array([...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(size), ...u32(size), ...u16(name.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(offset)]), name);
+    offset += local.length + name.length + size;
+  });
+  const cdSize = central.reduce((s, p) => s + p.length, 0);
+  const end = new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length), ...u32(cdSize), ...u32(offset), ...u16(0)]);
+  return new Blob([...parts, ...central, end], { type: XLSX_MIME });
+}
+const xmlEsc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
+function colName(i) { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
+function sheetXml(rows) {
+  const body = rows.map((r, ri) => `<row r="${ri + 1}">` + r.map((v, ci) => {
+    if (v == null || v === '') return '';
+    const ref = colName(ci) + (ri + 1), st = ri === 0 ? ' s="1"' : '';
+    return (typeof v === 'number' && isFinite(v)) ? `<c r="${ref}"${st}><v>${v}</v></c>` : `<c r="${ref}"${st} t="inlineStr"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`;
+  }).join('') + '</row>').join('');
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetData>${body}</sheetData></worksheet>`;
+}
+function makeXlsx(sheets) {   // sheets: [{name, rows: [[...], ...]}] (첫 행 = 머리글)
+  const enc = new TextEncoder(), f = (name, s) => ({ name, data: enc.encode(s) });
+  const ns = 'http://schemas.openxmlformats.org/', head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  return zipStore([
+    f('[Content_Types].xml', `${head}<Types xmlns="${ns}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((s, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`),
+    f('_rels/.rels', `${head}<Relationships xmlns="${ns}package/2006/relationships"><Relationship Id="rId1" Type="${ns}officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`),
+    f('xl/workbook.xml', `${head}<workbook xmlns="${ns}spreadsheetml/2006/main" xmlns:r="${ns}officeDocument/2006/relationships"><sheets>${sheets.map((s, i) => `<sheet name="${xmlEsc(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`),
+    f('xl/_rels/workbook.xml.rels', `${head}<Relationships xmlns="${ns}package/2006/relationships">${sheets.map((s, i) => `<Relationship Id="rId${i + 1}" Type="${ns}officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length + 1}" Type="${ns}officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`),
+    f('xl/styles.xml', `${head}<styleSheet xmlns="${ns}spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Malgun Gothic"/></font><font><b/><sz val="11"/><name val="Malgun Gothic"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`),
+    ...sheets.map((s, i) => f(`xl/worksheets/sheet${i + 1}.xml`, sheetXml(s.rows)))
+  ]);
+}
+
+// 참가자 시트(Excel 「참가자」 열 순서 A~AB). 자동 계산 열(G, P, Q, Z)은 비워 둠. 시험용 번호는 절대 넣지 않음.
+const PART_COLS = ['참여자 번호', '시험일', '장소', '진행자', '모집 경로', '만 나이', '연령대(자동)', '성별', '디지털 숙련도(1~5)', '스마트폰 사용 기간(년)', '금융앱 사용 빈도',
+  '보안키패드 경험', '스마트도어락 사용', '시력 보정', '주 사용 손', '조건 순서(자동)', '시험용 번호(자동)', '자릿수', '기기 형태', '데모 버전·기기', '안내 방식', '시간 측정 방법',
+  '연구 동의', '개인정보 동의', '영상 동의', '번호-연령대 확인(자동)', '비고', 'VTK 사전 경험'];
+function partLine(pid, p) {
+  const a = p.answers || {};
+  const note = [a.route === '기타' && a.route_other ? '모집 경로: 기타(' + a.route_other + ')' : '', '앱 동의 ' + (p.consent_at || '').replace('T', ' ').slice(0, 16)].filter(Boolean).join(' / ');
+  return [pid, p.test_date, '', '', a.route, a.age, '', a.gender === '응답하지 않음' ? '응답 안 함' : a.gender, a.skill ? +String(a.skill)[0] : '', a.years,
+    a.bank, a.keypad, a.doorlock, a.vision === '안경·렌즈 착용' ? '안경·렌즈' : a.vision, a.hand, '', '', p.pin_len || '', '분리형(아이패드+휴대폰)', '데모 1 / iPad + 휴대폰',
+    '앱 안내만', '앱 자동 기록(데모 1)', 'Y', 'Y', '', '', note, a.prior];
+}
+function dlWorkbook(pid) {   // pid 없으면 이 기기 전체
+  const parts = loadParts();
+  const pids = pid ? [pid] : Object.keys(parts).sort();
+  const rows = loadRows().filter(r => !pid || r.participant_id === pid);
+  const sheets = [
+    { name: '참가자', rows: [PART_COLS, ...pids.filter(k => parts[k]).map(k => partLine(k, parts[k]))] },
+    { name: '시행기록', rows: [TRIAL_COLS, ...trialLines(pid)] },
+    { name: '시도별', rows: [ATTEMPT_COLS, ...rows.map(r => ATTEMPT_COLS.map(k => r[k]))] }
+  ];
+  if (!pid) sheets.push({ name: '참여 거부', rows: [['거부 시각'], ...loadDeclines().map(d => [d.at])] });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(makeXlsx(sheets));
+  a.download = `VTK_${pid || 'ALL'}_${stamp()}.xlsx`; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+$('lnkDlAll3').onclick = (e) => { e.preventDefault(); dlWorkbook(null); };
 $('lnkDlAll1').onclick = (e) => { e.preventDefault(); dlTrials(null); };
 $('lnkDlAll2').onclick = (e) => { e.preventDefault(); dlAttempts(null); };
 $('btnDl1').onclick = () => dlTrials(room && room.participant);
@@ -286,7 +465,7 @@ function renderResults() {
   const all = trialRecords();
   const recs = all.filter(r => incTest || r.age);
   const rowsN = loadRows().length;
-  $('resSub').textContent = `이 아이패드에 저장된 기록: 참여자 ${new Set(all.map(r => r.pid)).size}명 · 시도 ${rowsN}행. 같은 회차를 다시 한 경우 마지막 기록만 씁니다.`;
+  $('resSub').textContent = `이 아이패드에 저장된 기록: 참여자 ${new Set(all.map(r => r.pid)).size}명 · 시도 ${rowsN}행 · 참여 거부 ${loadDeclines().length}건. 같은 회차를 다시 한 경우 마지막 기록만 씁니다.`;
   const groups = [['전체', recs], ...AGE_GROUPS.map(([k, label]) => [label, recs.filter(r => r.age === k)])];
   const M = groups.map(([label, g]) => [label, metrics(g)]);
   const tot = M[0][1], old = M[5][1];
@@ -346,7 +525,7 @@ function renderPidSelect(all) {
 function renderPid(all) {
   const pid = $('selPid').value;
   const recs = (all || trialRecords()).filter(r => r.pid === pid);
-  $('btnDelPid').disabled = !pid;
+  $('btnDelPid').disabled = !pid; $('btnDlPid').disabled = !pid;
   $('pidTbl').innerHTML = pid ? `<thead><tr><th>회차</th><th>첫 시도</th><th>시도 수</th><th>최종</th><th>입력 시간(초)</th><th>지움</th><th>잘못 누름</th><th>키 누름</th></tr></thead><tbody>`
     + recs.map(r => `<tr><td>${r.trial}</td><td class="${r.firstOk ? 'ok' : 'ng'}">${r.firstOk ? '성공' : '실패'}</td><td>${r.attempts}</td><td class="${r.finalOk ? 'ok' : 'ng'}">${r.finalOk ? '성공' : '실패'}</td><td>${r.time ?? '–'}</td><td>${r.del}</td><td>${r.wrong}</td><td>${r.keys}</td></tr>`).join('') + '</tbody>'
     : '<tbody><tr><td>아직 기록이 없습니다</td></tr></tbody>';
@@ -358,16 +537,18 @@ $('btnResults2').onclick = openResults;
 $('btnResClose').onclick = () => show(resReturn);
 $('chkTest').onchange = renderResults;
 $('selPid').onchange = () => renderPid();
+$('btnDlPid').onclick = () => { const pid = $('selPid').value; if (pid) dlWorkbook(pid); };
 $('btnDelPid').onclick = () => {
   const pid = $('selPid').value; if (!pid) return;
   if (!confirm(pid + ' 기록을 이 아이패드에서 지웁니다. 지우기 전에 CSV를 내려받으셨나요?')) return;
   localStorage.setItem(STORE_KEY, JSON.stringify(loadRows().filter(r => r.participant_id !== pid)));
-  $('storedCount').textContent = loadRows().length;
+  const parts = loadParts(); delete parts[pid]; localStorage.setItem(PART_KEY, JSON.stringify(parts));
+  updateCounts();
   renderResults();
 };
 
 // ── 화면 ──
-function show(view) { ['vSetup', 'vPair', 'vRun', 'vResults'].forEach(v => $(v).style.display = (v === view ? '' : 'none')); }
+function show(view) { ['vSetup', 'vIntro', 'vConsent', 'vSurvey', 'vDeclined', 'vPair', 'vRun', 'vResults'].forEach(v => $(v).style.display = (v === view ? '' : 'none')); }
 function padHtml(pi) {
   const cellDigit = new Array(12).fill(null);
   for (let d = 0; d < 10; d++) cellDigit[NUMERIC_INDICES[pi[d]]] = d;
@@ -401,14 +582,99 @@ function renderState() {
 }
 
 // ── 시작 ──
-$('btnStart').onclick = async () => {
+// ── 안내 → 동의 → 사전 문항 → 시험 세션 ──
+const QUESTIONS = [
+  { k: 'age', q: '만 나이를 적어 주세요.', num: { min: 19, max: 110, unit: '세', step: 1 } },
+  { k: 'gender', q: '성별', opts: ['남', '여', '응답하지 않음'] },
+  { k: 'route', q: '어떤 경로로 참여하셨나요?', opts: ['금융기관 직원', '금융앱 이용자', '스마트도어락 사용자', '기타'], other: '기타' },
+  { k: 'skill', q: '스마트폰을 얼마나 능숙하게 쓰시나요?', opts: ['1 매우 서툼', '2', '3 보통', '4', '5 매우 능숙'] },
+  { k: 'years', q: '스마트폰을 쓴 기간은 얼마나 되나요?', num: { min: 0, max: 40, unit: '년 정도', step: 0.5 } },
+  { k: 'bank', q: '모바일 뱅킹·금융앱을 얼마나 자주 쓰시나요?', opts: ['거의 매일', '주 1회 이상', '월 1회 이상', '거의 안 씀', '써 본 적 없음'] },
+  { k: 'keypad', q: '숫자 위치가 섞이는 보안키패드를 써 본 적이 있나요?', opts: ['자주 씀', '가끔 씀', '없음', '모르겠음'] },
+  { k: 'doorlock', q: '스마트도어락(비밀번호 도어락)을 쓰시나요?', opts: ['매일 씀', '가끔 씀', '안 씀'] },
+  { k: 'vision', q: '화면을 볼 때 시력 보정이 필요하신가요?', opts: ['필요 없음', '안경·렌즈 착용', '돋보기 필요'] },
+  { k: 'hand', q: '주로 쓰는 손은 어느 쪽인가요?', opts: ['오른손', '왼손', '양손'] },
+  { k: 'prior', q: '오늘 전에 VTK를 써 보거나 시연을 본 적이 있나요?', opts: ['없음', '있음'] }
+];
+let pending = null;   // { participant, pin, startTrial, answers, consentAt } — 시험 세션을 열기 전까지 이 화면 메모리에만 있음
+let qi = 0;
+const nowLocal = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; };
+function cancelPending() { pending = null; show('vSetup'); window.scrollTo(0, 0); }
+
+$('btnStart').onclick = () => {
+  $('setupErr').textContent = ''; $('endNote').style.display = 'none';
+  const participant = $('inPid').value.trim().toUpperCase(), pin = $('inPin').value.trim();
+  if (!/^P\d{3}$/.test(participant)) { $('setupErr').textContent = '참여자 번호 형식: P101'; return; }
+  if (!/^\d{4}$|^\d{6}$/.test(pin)) { $('setupErr').textContent = '시험용 번호는 4자리 또는 6자리 숫자'; return; }
+  if (loadRows().length >= CAPACITY && !confirm('이 아이패드에 시도 기록이 1,000건 쌓였습니다. 전체 파일을 받아 두고 지난 기록을 지우는 것을 권합니다. 그래도 계속할까요?')) return;
+  if (loadParts()[participant] && !confirm(participant + ' 의 사전 문항 응답이 이미 있습니다. 새로 받으면 덮어씁니다. 계속할까요?')) return;
+  pending = { participant, pin, startTrial: $('inTrial').value, answers: {} };
+  $('inPin').value = '';
+  show('vIntro'); window.scrollTo(0, 0);
+};
+$('btnIntroBack').onclick = cancelPending;
+$('btnIntroNext').onclick = () => { show('vConsent'); window.scrollTo(0, 0); };
+$('btnNo').onclick = () => {
+  const list = loadDeclines(); list.push({ at: nowLocal() }); storeSet(DECLINE_KEY, list);   // 번호·답변 없이 시각만
+  pending = null; updateCounts(); show('vDeclined'); window.scrollTo(0, 0);
+};
+$('btnDeclinedOk').onclick = () => { show('vSetup'); $('inPid').value = ''; $('inTrial').value = 1; };
+$('btnYes').onclick = () => { if (!pending) return cancelPending(); pending.consentAt = nowLocal(); qi = 0; renderQ(); show('vSurvey'); window.scrollTo(0, 0); };
+
+function renderQ() {
+  const Q = QUESTIONS[qi], a = pending.answers;
+  $('qErr').textContent = '';
+  $('qProg').textContent = `사전 문항 ${qi + 1} / ${QUESTIONS.length}`;
+  $('qBar').style.width = ((qi + 1) / QUESTIONS.length * 100) + '%';
+  $('qTitle').textContent = Q.q;
+  $('btnQNext').textContent = qi === QUESTIONS.length - 1 ? '마치고 시험 시작' : '다음';
+  if (Q.num) {
+    $('qBody').innerHTML = `<div class="q-num">만 <input id="qNum" type="number" inputmode="decimal" min="${Q.num.min}" max="${Q.num.max}" step="${Q.num.step}" value="${a[Q.k] ?? ''}"> ${Q.num.unit}</div>`;
+    if (Q.k === 'years') $('qBody').querySelector('.q-num').firstChild.textContent = '약 ';
+    setTimeout(() => $('qNum') && $('qNum').focus(), 50);
+  } else {
+    $('qBody').innerHTML = '<div class="q-opts">' + Q.opts.map(o => `<button class="q-opt${a[Q.k] === o ? ' on' : ''}" data-v="${o}">${o}</button>`).join('') + '</div>'
+      + (Q.other ? `<input class="q-other" id="qOther" placeholder="기타 내용을 적어 주세요" style="display:${a[Q.k] === Q.other ? '' : 'none'}" value="${(a[Q.k + '_other'] || '').replace(/"/g, '&quot;')}">` : '');
+    $('qBody').querySelectorAll('.q-opt').forEach(b => b.onclick = () => {
+      a[Q.k] = b.dataset.v;
+      $('qBody').querySelectorAll('.q-opt').forEach(x => x.classList.toggle('on', x === b));
+      if (Q.other && b.dataset.v === Q.other) { $('qOther').style.display = ''; $('qOther').focus(); return; }
+      if (Q.other) $('qOther').style.display = 'none';
+      setTimeout(nextQ, 250);
+    });
+  }
+}
+function nextQ() {
+  const Q = QUESTIONS[qi], a = pending.answers;
+  if (Q.num) {
+    const v = parseFloat($('qNum').value);
+    if (isNaN(v) || v < Q.num.min || v > Q.num.max) { $('qErr').textContent = Q.k === 'age' ? '만 나이를 숫자로 적어 주세요. (만 19세 이상만 참여할 수 있습니다)' : `${Q.num.min}~${Q.num.max} 사이 숫자로 적어 주세요.`; return; }
+    a[Q.k] = v;
+  } else {
+    if (!a[Q.k]) { $('qErr').textContent = '하나를 골라 주세요.'; return; }
+    if (Q.other) a[Q.k + '_other'] = a[Q.k] === Q.other ? $('qOther').value.trim() : '';
+  }
+  if (qi < QUESTIONS.length - 1) { qi++; renderQ(); window.scrollTo(0, 0); }
+  else finishSurvey();
+}
+$('btnQNext').onclick = nextQ;
+$('btnQPrev').onclick = () => { if (qi > 0) { qi--; renderQ(); } else { show('vConsent'); } };
+
+function finishSurvey() {
+  const parts = loadParts();
+  parts[pending.participant] = { test_date: pending.consentAt.slice(0, 10), consent_at: pending.consentAt, pin_len: pending.pin.length, answers: pending.answers };
+  storeSet(PART_KEY, parts); updateCounts();
+  const body = { participant: pending.participant, pin: pending.pin, startTrial: pending.startTrial };
+  pending = null;
+  openSession(body);
+}
+
+async function openSession(body) {
   $('setupErr').textContent = '';
-  const body = { participant: $('inPid').value, pin: $('inPin').value, startTrial: $('inTrial').value };
   try {
     const r = await fetch('/api/study/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const d = await r.json();
-    if (!r.ok) { $('setupErr').textContent = d.error || '오류'; return; }
-    $('inPin').value = '';
+    if (!r.ok) { show('vSetup'); $('setupErr').textContent = (d.error || '오류') + ' — 사전 문항 응답은 저장되었습니다. 번호를 다시 넣고 시작하면 문항을 다시 받습니다.'; return; }
     room = { key: d.key, participant: d.participant, phoneUrl: d.phoneUrl };
     sessionStorage.setItem(ACTIVE_KEY, JSON.stringify(room));
     await joinRoom();
@@ -417,8 +683,8 @@ $('btnStart').onclick = async () => {
     $('qr').innerHTML = ''; $('qr').appendChild(canvas);
     QRCode.toCanvas(canvas, d.phoneUrl, { width: 300, margin: 2, color: { dark: '#1E2761', light: '#ffffff' } }, () => {});
     $('pairUrl').textContent = d.phoneUrl;
-  } catch (e) { $('setupErr').textContent = '서버 연결 오류: ' + e.message; }
-};
+  } catch (e) { show('vSetup'); $('setupErr').textContent = '서버 연결 오류: ' + e.message; }
+}
 
 function joinRoom() {
   return new Promise((resolve) => {
@@ -434,9 +700,14 @@ $('btnRedo').onclick = () => { if (room) { setStage(''); socket.emit('study-begi
 $('btnAbort').onclick = () => { if (room) socket.emit('study-abort', { key: room.key }); };
 $('btnEnd').onclick = () => {
   if (!room) return;
+  const pid = room.participant;
   socket.emit('study-end', { key: room.key });
   sessionStorage.removeItem(ACTIVE_KEY);
   room = null; state = null; show('vSetup'); $('inPid').value = ''; $('inTrial').value = 1;
+  dlWorkbook(pid);   // 이 참여자의 사전 문항 + 모든 회차 기록을 엑셀 파일 하나로 내려받기
+  $('endNote').style.display = '';
+  $('endNote').innerHTML = `${pid} 기록 파일(VTK_${pid}_….xlsx)을 내려받고 있습니다. 화면에 확인 창이 뜨면 [다운로드]를 눌러 주세요. 파일은 <b>파일 앱 → 다운로드</b> 폴더에 저장됩니다. 기록은 이 아이패드에도 그대로 남아 있습니다.`;
+  window.scrollTo(0, 0);
 };
 
 // ── 서버 이벤트 ──

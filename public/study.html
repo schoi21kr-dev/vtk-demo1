@@ -117,13 +117,21 @@
   .lang-pick button.on { background: var(--navy); border-color: var(--navy); color: #fff; }
   .cap-warn { color: var(--red); font-weight: bold; }
   select { font-size: 16px; padding: 8px 10px; border-radius: 8px; border: 1px solid #CBD5E1; font-family: inherit; }
+/* 원격 모드(/study/r): 진행자 없이 참여자 혼자 */
+body.remote .local-only{display:none!important}
+#langPick2{flex-wrap:wrap;justify-content:center}
+#langPick2 button{padding:6px 12px;font-size:14px;white-space:nowrap}
+body:not(.remote) .remote-only{display:none!important}
+.send-st{margin-top:12px;font-size:17px;font-weight:600}
+.send-st.ok{color:#15803D}.send-st.err{color:#B91C1C}
+.url-box{margin:14px auto;padding:12px 14px;border:2px dashed #94A3B8;border-radius:12px;font-size:20px;font-weight:700;color:#1E2761;word-break:break-all;max-width:520px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="header">
     <h1 data-i18n-html="h1">Virtual Twin Keypad (VTK) 사용성 연구</h1>
-    <button class="badge" id="btnAdmin" title="진행자 설정" data-i18n-html="adminBtn">진행자 설정</button>
+    <button class="badge local-only" id="btnAdmin" title="진행자 설정" data-i18n-html="adminBtn">진행자 설정</button>
   </div>
 
   <div class="callout" id="endNote" style="display:none;margin:0 0 14px"></div>
@@ -164,7 +172,9 @@
     <div class="lang-pick" id="langPick"></div>
     <h2 data-i18n-html="introH">분리형 “가상 이중 키패드”</h2>
     <div class="lead" data-i18n-html="introLead">이 시험은 분리형 “가상 이중 키패드” <b>VTK</b>에 대한 사용성 연구 조사입니다. 평가하는 것은 <b>입력 방식</b>이지 참여자 여러분이 아닙니다. 틀리거나 느려도 괜찮습니다.</div>
-    <div class="callout" data-i18n-html="introCall">실제로 쓰시는 비밀번호는 절대 입력하지 마세요. 진행자가 드리는 <b>시험용 번호</b>만 사용합니다.</div>
+    <div class="callout remote-only" data-i18n-html="introRemote">이 화면은 <b>PC나 태블릿</b>에서 열어 주세요. 입력에 쓸 <b>휴대폰 한 대</b>가 더 필요합니다. 진행자 없이 화면 안내만 따라 하시면 됩니다.</div>
+    <div class="callout remote-only" data-i18n-html="introCallR">실제로 쓰시는 비밀번호는 절대 입력하지 마세요. 이 시험에서만 쓰는 <b>시험용 번호</b>가 화면에 자동으로 나옵니다.</div>
+    <div class="callout local-only" data-i18n-html="introCall">실제로 쓰시는 비밀번호는 절대 입력하지 마세요. 진행자가 드리는 <b>시험용 번호</b>만 사용합니다.</div>
     <h2 style="margin-top:22px" data-i18n-html="introH2">입력 방법: 숫자 대신 위치로 누르세요</h2>
     <div class="demo-pads">
       <div class="demo-pad"><small class="pad-dev" data-i18n-html="padVnkDev">VNK 화면</small><div class="demo-grid"><div>7</div><div>4</div><div>9</div><div class="hl">2</div><div>0</div><div>5</div><div>8</div><div>1</div><div>6</div><div class="x"></div><div>3</div><div class="x"></div></div></div>
@@ -178,7 +188,7 @@
     <div class="hint" style="font-size:15px" data-i18n-html="introHint">VNK는 매번 새로 섞이니 지난번 위치를 외우지 말고 매번 VNK를 보고 누르세요. VNK와 VIK의 배치는 똑같습니다.<br>
       VTK로 5번 입력하며 약 10분 걸립니다. 입력 시간과 성공 여부는 자동으로 기록되고, 기록에는 이름 대신 참여자 번호만 씁니다.</div>
     <div class="q-nav"><button class="btn btn-navy" id="btnIntroNext" data-i18n-html="introNext">다음 (참여 여부 선택)</button></div>
-    <div class="center" style="margin-top:8px"><button class="link-btn" id="btnIntroAdmin" data-i18n-html="introAdmin">진행자 설정</button></div>
+    <div class="center local-only" style="margin-top:8px"><button class="link-btn" id="btnIntroAdmin" data-i18n-html="introAdmin">진행자 설정</button></div>
   </div>
 
   <!-- 1-2. 참여 동의 -->
@@ -191,6 +201,7 @@
       <li data-i18n-html="c2">스스로 원해서 참여하며, 언제든 불이익 없이 그만둘 수 있다는 것을 이해했습니다.</li>
       <li data-i18n-html="c3">시험 결과는 개인을 알아볼 수 없는 통계 형태로만 연구 보고서, 학술 논문, 표준 기고서에 실릴 수 있다는 것을 이해했습니다.</li>
       <li data-i18n-html="c4">연구 참여에 필요한 필수 개인정보(만 나이, 성별, 기기 사용 경험, 시험 기록, 설문 응답) 수집·이용에 대해 안내받았습니다.</li>
+      <li class="remote-only" data-i18n-html="c6r">시험 결과(사전 문항 응답, 입력 시간과 성공 여부)는 이름·연락처 없이 참여자 번호로 <b>연구팀의 온라인 저장소에 전송·보관</b>된다는 것을 이해했습니다.</li>
       <li data-i18n-html="c5">나는 만 19세 이상입니다.</li>
     </ul>
     <div class="q-title" style="margin-top:18px" data-i18n-html="cQ">이 시험에 참여하시겠습니까?</div>
@@ -231,8 +242,25 @@
     <div class="pid-show"><span data-i18n-html="eLbl">참여자</span> <b id="donePid"></b></div>
     <div class="lead" id="doneInfo" style="margin-top:8px"></div>
     <div class="lead" style="margin-top:8px" data-i18n-html="eThanks">참여해 주셔서 감사합니다.</div>
-    <div class="callout" data-i18n-html="eCall">결과 파일을 저장했습니다(파일 앱 → 다운로드). 확인 창이 떠 있으면 [다운로드]를 눌러 주세요.</div>
+    <div class="send-st remote-only" id="doneSend"></div>
+    <div class="remote-only" style="margin-top:12px"><button class="btn btn-navy" id="btnResend" style="display:none" data-i18n-html="eRetry">다시 보내기</button></div>
+    <div class="callout local-only" data-i18n-html="eCall">결과 파일을 저장했습니다(파일 앱 → 다운로드). 확인 창이 떠 있으면 [다운로드]를 눌러 주세요.</div>
     <div class="hint" style="font-size:15px" id="doneCount"></div>
+  </div>
+
+  <!-- 원격: 휴대폰으로 열었을 때 -->
+  <div class="panel center" id="vPhoneOnly" style="display:none">
+    <div class="lang-pick" id="langPick2"></div>
+    <h2 data-i18n-html="rH">PC나 태블릿에서 열어 주세요</h2>
+    <div class="lead" data-i18n-html="rLead">이 시험은 화면이 두 개 필요합니다. <b>PC나 태블릿</b> 브라우저에서 아래 주소를 열고, 그 화면에 나오는 QR을 이 휴대폰으로 스캔해 주세요.</div>
+    <div class="url-box" id="rUrl"></div>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn btn-navy" id="btnRCopy" data-i18n-html="rCopy">주소 복사</button><button class="btn btn-ghost" id="btnRShare" style="display:none" data-i18n-html="rShare">주소 보내기</button></div>
+    <div class="hint" id="rCopied" style="min-height:22px"></div>
+  </div>
+  <!-- 원격: 서버 설정 전 -->
+  <div class="panel center" id="vRemoteOff" style="display:none">
+    <h2 data-i18n-html="offH">지금은 원격 시험을 받지 않습니다</h2>
+    <div class="lead" data-i18n-html="offLead">준비 중입니다. 잠시 뒤 다시 열어 주세요.</div>
   </div>
 
   <!-- 2. 휴대폰 연결 -->
@@ -312,7 +340,9 @@ const STORE_KEY = 'vtkStudyRows';
 const ACTIVE_KEY = 'vtkStudyActive';
 const PART_KEY = 'vtkStudyParticipants';   // 참여자별 사전 문항 응답(동의한 사람만)
 const DECLINE_KEY = 'vtkStudyDeclines';    // 참여 거부: 시각만 기록
-const CAPACITY = 1000;                     // 이 기기에 보관하는 시도 기록 목표 용량
+const CAPACITY = 1000;
+const REMOTE = /^\/study\/r(emote)?\/?$/.test(location.pathname);   // 원격 시험(진행자 없음)
+const OUTBOX_KEY = 'vtkStudyOutbox';       // 원격: 아직 못 보낸 결과                     // 이 기기에 보관하는 시도 기록 목표 용량
 // ── 언어(참여자 화면만, 진행자 화면은 한국어) ──
 const I18N = {
  "ko": {
@@ -923,6 +953,85 @@ const I18N = {
   "padVikDev": "VIK 画面"
  }
 };
+// 원격 시험(/study/r) 전용 문구(외국어는 원어민 검토 전 초안)
+const I18N_REMOTE = {
+ "ko": {
+  "e_server": "서버에 연결하지 못했습니다. 잠시 뒤 [마치고 시험 시작]을 다시 눌러 주세요.",
+  "s_sending": "결과를 연구팀에 보내는 중입니다…",
+  "s_ok": "✓ 결과를 연구팀에 보냈습니다. 이제 이 창을 닫으셔도 됩니다.",
+  "s_err": "결과를 보내지 못했습니다. 인터넷 연결을 확인하고 [다시 보내기]를 눌러 주세요.",
+  "r_copied": "주소를 복사했습니다."
+ },
+ "en": {
+  "introRemote": "Please open this page on a <b>PC or tablet</b>. You will also need <b>one smartphone</b> for input. No facilitator is needed; just follow the on-screen instructions.",
+  "introCallR": "Never enter a password you actually use. A <b>test number</b> used only for this study will appear on the screen automatically.",
+  "c6r": "I understand that my results (pre-survey answers, input times and success) will be <b>sent to and stored in the research team's online storage</b> under a participant number, without my name or contact details.",
+  "eRetry": "Send again",
+  "rH": "Please open this on a PC or tablet",
+  "rLead": "This study needs two screens. Open the address below in a browser on a <b>PC or tablet</b>, then scan the QR code shown there with this phone.",
+  "rCopy": "Copy address",
+  "rShare": "Send address",
+  "offH": "Remote testing is not open right now",
+  "offLead": "We are getting ready. Please try again later.",
+  "e_server": "Could not connect to the server. Please tap the button again in a moment.",
+  "s_sending": "Sending your results to the research team…",
+  "s_ok": "✓ Your results have been sent. You may close this window now.",
+  "s_err": "Your results could not be sent. Please check your internet connection and tap [Send again].",
+  "r_copied": "Address copied."
+ },
+ "zh": {
+  "introRemote": "请在<b>电脑或平板</b>上打开本页面。另外还需要<b>一部手机</b>用于输入。无需主持人，按照屏幕提示操作即可。",
+  "introCallR": "请勿输入您实际使用的密码。本研究专用的<b>测试号码</b>会自动显示在屏幕上。",
+  "c6r": "我已了解：测试结果（预备问题回答、输入时间和是否成功）将以参与者编号（不含姓名、联系方式）<b>发送并保存在研究团队的在线存储中</b>。",
+  "eRetry": "重新发送",
+  "rH": "请在电脑或平板上打开",
+  "rLead": "本测试需要两个屏幕。请在<b>电脑或平板</b>浏览器中打开下面的地址，然后用这部手机扫描该页面上的二维码。",
+  "rCopy": "复制地址",
+  "rShare": "发送地址",
+  "offH": "目前暂不开放远程测试",
+  "offLead": "正在准备中，请稍后再打开。",
+  "e_server": "无法连接服务器。请稍后再点一次按钮。",
+  "s_sending": "正在将结果发送给研究团队…",
+  "s_ok": "✓ 结果已发送给研究团队。现在可以关闭此窗口。",
+  "s_err": "结果发送失败。请检查网络连接后点击[重新发送]。",
+  "r_copied": "地址已复制。"
+ },
+ "es": {
+  "introRemote": "Abra esta página en un <b>ordenador o tableta</b>. También necesitará <b>un teléfono móvil</b> para introducir los datos. No se necesita moderador: solo siga las instrucciones de la pantalla.",
+  "introCallR": "No introduzca nunca una contraseña que use realmente. En la pantalla aparecerá automáticamente un <b>número de prueba</b> que solo se usa en este estudio.",
+  "c6r": "Entiendo que mis resultados (respuestas previas, tiempos de entrada y aciertos) se <b>enviarán y guardarán en el almacenamiento en línea del equipo de investigación</b> con un número de participante, sin mi nombre ni mis datos de contacto.",
+  "eRetry": "Enviar de nuevo",
+  "rH": "Ábralo en un ordenador o tableta",
+  "rLead": "Este estudio necesita dos pantallas. Abra la dirección de abajo en el navegador de un <b>ordenador o tableta</b> y escanee con este teléfono el código QR que aparezca allí.",
+  "rCopy": "Copiar dirección",
+  "rShare": "Enviar dirección",
+  "offH": "Las pruebas a distancia no están abiertas ahora",
+  "offLead": "Lo estamos preparando. Vuelva a intentarlo más tarde.",
+  "e_server": "No se pudo conectar con el servidor. Pulse el botón de nuevo dentro de un momento.",
+  "s_sending": "Enviando sus resultados al equipo de investigación…",
+  "s_ok": "✓ Sus resultados se han enviado. Ya puede cerrar esta ventana.",
+  "s_err": "No se pudieron enviar los resultados. Compruebe su conexión a internet y pulse [Enviar de nuevo].",
+  "r_copied": "Dirección copiada."
+ },
+ "ja": {
+  "introRemote": "このページは<b>パソコンかタブレット</b>で開いてください。入力用に<b>スマートフォンが1台</b>必要です。進行役はいません。画面の案内に従って進めてください。",
+  "introCallR": "実際にお使いのパスワードは絶対に入力しないでください。この研究だけで使う<b>テスト用番号</b>が画面に自動で表示されます。",
+  "c6r": "テスト結果（事前質問の回答、入力時間と成否）が、氏名・連絡先なしで参加者番号とともに<b>研究チームのオンライン保存先に送信・保管</b>されることを理解しました。",
+  "eRetry": "もう一度送る",
+  "rH": "パソコンかタブレットで開いてください",
+  "rLead": "このテストには画面が2つ必要です。<b>パソコンかタブレット</b>のブラウザで下のアドレスを開き、そこに表示されるQRコードをこのスマートフォンで読み取ってください。",
+  "rCopy": "アドレスをコピー",
+  "rShare": "アドレスを送る",
+  "offH": "現在、リモートテストは受け付けていません",
+  "offLead": "準備中です。しばらくしてからもう一度開いてください。",
+  "e_server": "サーバーに接続できませんでした。少し待ってからもう一度ボタンを押してください。",
+  "s_sending": "結果を研究チームに送信しています…",
+  "s_ok": "✓ 結果を研究チームに送信しました。このウィンドウを閉じてもかまいません。",
+  "s_err": "結果を送信できませんでした。インターネット接続を確認して[もう一度送る]を押してください。",
+  "r_copied": "アドレスをコピーしました。"
+ }
+};
+Object.keys(I18N_REMOTE).forEach(l => Object.assign(I18N[l], I18N_REMOTE[l]));
 document.querySelectorAll('[data-i18n-html]').forEach(el => { I18N.ko[el.dataset.i18nHtml] = el.innerHTML; });
 let LANG = (() => { const ok = (c) => I18N[c] ? c : null; return ok(new URLSearchParams(location.search).get('lang')) || ok(localStorage.getItem('vtkStudyLang')) || 'ko'; })();
 const LANGS = [["ko", "한국어"], ["en", "English"], ["zh", "中文"], ["es", "Español"], ["ja", "日本語"]];   // 언어를 늘릴 때: 여기와 I18N에 한 덩어리씩 추가
@@ -1066,6 +1175,11 @@ const PART_COLS = ['참여자 번호', '시험일', '장소', '진행자', '모�
 function partLine(pid, p) {
   const a = p.answers || {};
   const note = [a.route === '기타' && a.route_other ? '모집 경로: 기타(' + a.route_other + ')' : '', '앱 동의 ' + (p.consent_at || '').replace('T', ' ').slice(0, 16), p.pin_display ? '번호 표시: ' + p.pin_display : '', p.end_note || ''].filter(Boolean).join(' / ');
+  if (p.remote) {
+    return [pid, p.test_date, '원격', '', a.route, a.age, '', a.gender === '응답하지 않음' ? '응답 안 함' : a.gender, a.skill ? +String(a.skill)[0] : '', a.years,
+      a.bank, a.keypad, a.doorlock, a.vision === '안경·렌즈 착용' ? '안경·렌즈' : a.vision, a.hand, '', '', p.pin_len || '', '분리형(참여자 화면+휴대폰)', '데모 1 / ' + (p.dev || '원격'),
+      '앱 안내만(원격, 진행자 없음)', '앱 자동 기록(데모 1)', 'Y', 'Y', '', '', '원격 / ' + note, a.prior, p.lang || 'ko'];
+  }
   return [pid, p.test_date, '', '', a.route, a.age, '', a.gender === '응답하지 않음' ? '응답 안 함' : a.gender, a.skill ? +String(a.skill)[0] : '', a.years,
     a.bank, a.keypad, a.doorlock, a.vision === '안경·렌즈 착용' ? '안경·렌즈' : a.vision, a.hand, '', '', p.pin_len || '', '분리형(아이패드+휴대폰)', '데모 1 / iPad + 휴대폰',
     '앱 안내만', '앱 자동 기록(데모 1)', 'Y', 'Y', '', '', note, a.prior, p.lang || 'ko'];
@@ -1222,7 +1336,7 @@ $('btnDelPid').onclick = () => {
 };
 
 // ── 화면 ──
-function show(view) { ['vLock', 'vSetup', 'vIntro', 'vConsent', 'vSurvey', 'vNumber', 'vDeclined', 'vDone', 'vPair', 'vRun', 'vResults'].forEach(v => $(v).style.display = (v === view ? '' : 'none')); }
+function show(view) { ['vLock', 'vSetup', 'vIntro', 'vPhoneOnly', 'vRemoteOff', 'vConsent', 'vSurvey', 'vNumber', 'vDeclined', 'vDone', 'vPair', 'vRun', 'vResults'].forEach(v => $(v).style.display = (v === view ? '' : 'none')); }
 function padHtml(pi) {
   const cellDigit = new Array(12).fill(null);
   for (let d = 0; d < 10; d++) cellDigit[NUMERIC_INDICES[pi[d]]] = d;
@@ -1423,6 +1537,7 @@ $('btnStart').onclick = () => {
 $('btnIntroNext').onclick = () => { adminUntil = 0; $('endNote').style.display = 'none'; if (!pending) pending = { answers: {}, startTrial: 1 }; show('vConsent'); window.scrollTo(0, 0); };
 $('btnNo').onclick = () => {
   const list = loadDeclines(); list.push({ at: nowLocal() }); storeSet(DECLINE_KEY, list);   // 번호·답변 없이 시각만
+  if (REMOTE) fetch('/api/study/remote/decline', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ at: nowLocal(), lang: LANG }) }).catch(() => {});
   pending = null; updateCounts(); show('vDeclined'); window.scrollTo(0, 0);
 };
 $('btnDeclinedOk').onclick = () => { $('inPid').value = ''; $('inTrial').value = 1; toIntro(); };
@@ -1467,14 +1582,24 @@ function nextQ() {
 $('btnQNext').onclick = nextQ;
 $('btnQPrev').onclick = () => { if (qi > 0) { qi--; renderQ(); } else { show('vConsent'); } };
 
-function finishSurvey() {
-  if (!pending.manual) {
+async function finishSurvey() {
+  let pre = null;
+  if (REMOTE) {
+    $('btnQNext').disabled = true;
+    try {
+      const r = await fetch('/api/study/remote/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ group: ageDigit(pending.answers.age), lang: LANG }) });
+      pre = await r.json();
+      if (!r.ok) throw new Error(pre.error);
+    } catch (e) { $('btnQNext').disabled = false; $('qErr').textContent = T('e_server'); return; }
+    $('btnQNext').disabled = false;
+    pending.participant = pre.participant; pending.pin = pre.pin;
+  } else if (!pending.manual) {
     const pid = nextPid(pending.answers.age);
     if (!pid) { $('qErr').textContent = T('e_full'); return; }
     pending.participant = pid; pending.pin = randomPin();
   }
   const parts = loadParts();
-  parts[pending.participant] = { test_date: pending.consentAt.slice(0, 10), consent_at: pending.consentAt, pin_len: pending.pin.length, pin_display: '휴대폰', lang: LANG, answers: pending.answers };
+  parts[pending.participant] = { test_date: pending.consentAt.slice(0, 10), consent_at: pending.consentAt, pin_len: pending.pin.length, pin_display: '휴대폰', lang: LANG, answers: pending.answers, remote: REMOTE || undefined };
   storeSet(PART_KEY, parts); updateCounts();
   const body = { participant: pending.participant, pin: pending.pin, startTrial: pending.startTrial };
   const manual = pending.manual;
@@ -1482,17 +1607,17 @@ function finishSurvey() {
   if (manual) return openSession(body);
   $('numPid').textContent = body.participant;
   $('numPin').innerHTML = body.pin.split('').map(c => `<div>${c}</div>`).join('');
-  $('btnNumOk').onclick = () => { $('numPin').innerHTML = ''; openSession(body); };   // 화면에서 번호 지움
+  $('btnNumOk').onclick = () => { $('numPin').innerHTML = ''; openSession(body, pre); };   // 화면에서 번호 지움
   show('vNumber'); window.scrollTo(0, 0);
 }
 
-async function openSession(body) {
+async function openSession(body, pre) {
   $('setupErr').textContent = '';
   try {
-    const r = await fetch('/api/study/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    const d = await r.json();
+    const r = pre ? { ok: true } : await fetch('/api/study/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const d = pre || await r.json();
     if (!r.ok) { show('vSetup'); $('setupErr').textContent = (d.error || '오류') + ` — ${body.participant} 사전 문항 응답은 저장되었습니다. 이 번호를 직접 넣고 다시 시작해 주세요.`; return; }
-    room = { key: d.key, participant: d.participant, phoneUrl: d.phoneUrl, pin: body.pin };
+    room = { key: d.key, participant: d.participant, phoneUrl: d.phoneUrl, pin: REMOTE ? null : body.pin };
     setStage(`<div class="wait-msg">${T('wait')}</div>`);   // 앞 참여자 화면 지우기
     sessionStorage.setItem(ACTIVE_KEY, JSON.stringify(room));
     await joinRoom();
@@ -1538,7 +1663,8 @@ let doneTimer = null;
 function finishParticipant({ participant: pid, completed, early, by }) {
   if (!room || room.participant !== pid) return;
   const parts = loadParts();
-  if (parts[pid]) { parts[pid].end_note = (early ? `조기 종료(완료 회차 ${completed})` : `종료(완료 회차 ${completed})`) + (by === 'display' ? ' · 진행자 종료' : ''); storeSet(PART_KEY, parts); }
+  if (parts[pid]) { parts[pid].end_note = (early ? `조기 종료(완료 회차 ${completed})` : `종료(완료 회차 ${completed})`) + (by === 'display' ? ' · 진행자 종료' : ''); if (REMOTE && state) parts[pid].dev = devText(state); storeSet(PART_KEY, parts); }
+  const key = room.key;
   sessionStorage.removeItem(ACTIVE_KEY);
   room = null; state = null; adminUntil = 0; $('ctlPanel').style.display = 'none';
   $('inPid').value = ''; $('inTrial').value = 1; updateCounts();
@@ -1546,11 +1672,53 @@ function finishParticipant({ participant: pid, completed, early, by }) {
   $('doneInfo').textContent = !completed ? T('done_none') : early ? T('done_early', { n: completed }) : T('done_all', { n: completed });
   localStorage.setItem(LAST_KEY, pid); updateLast();
   show('vDone'); window.scrollTo(0, 0);
+  if (REMOTE) { $('doneCount').textContent = ''; queueSend(key, pid); return; }   // 원격: 참여자 기기에 파일을 남기지 않고 연구팀으로 전송
   try { dlWorkbook(pid); } catch (_) {}   // 자동 내려받기(다시 받기는 진행자 설정 안 [마지막 참여자 파일 다시 받기])
   let left = 5; clearInterval(doneTimer);
   const tick = () => { if (left <= 0) { clearInterval(doneTimer); if ($('vDone').style.display !== 'none') toIntro(); return; } $('doneCount').textContent = T('count', { n: left }); left--; };
   tick(); doneTimer = setInterval(tick, 1000);
 }
+// ── 원격: 결과 전송(실패하면 이 기기에 잠시 보관했다가 다시 보냄) ──
+function devText(s) { return [s.deviceDisplay, s.devicePhone].filter(Boolean).join(' + '); }
+function remoteSheets(pid, override) {
+  const parts = loadParts(), p = Object.assign({}, parts[pid] || {}, override || {});
+  const rows = loadRows().filter(r => r.participant_id === pid);
+  return [
+    { name: '참가자', header: PART_COLS, rows: parts[pid] ? [partLine(pid, p)] : [] },
+    { name: '시행기록', header: TRIAL_COLS, rows: trialLines(pid) },
+    { name: '시도별', header: ATTEMPT_COLS, rows: rows.map(r => ATTEMPT_COLS.map(k => r[k])) }
+  ];
+}
+function loadOutbox() { try { return JSON.parse(localStorage.getItem(OUTBOX_KEY) || '[]'); } catch (_) { return []; } }
+function forgetLocal(pid) {   // 보낸 뒤에는 참여자 기기에서 기록을 지움
+  storeSet(STORE_KEY, loadRows().filter(r => r.participant_id !== pid));
+  const parts = loadParts(); delete parts[pid]; storeSet(PART_KEY, parts);
+}
+function queueSend(key, pid) {
+  const box = loadOutbox().filter(x => x.pid !== pid);
+  box.push({ key, pid, sheets: remoteSheets(pid) }); storeSet(OUTBOX_KEY, box);
+  flushOutbox(pid);
+}
+async function flushOutbox(showPid) {
+  const st = $('doneSend'), btn = $('btnResend');
+  if (showPid) { st.className = 'send-st'; st.textContent = T('s_sending'); btn.style.display = 'none'; }
+  for (const item of loadOutbox()) {
+    let ok = false;
+    try { const r = await fetch('/api/study/remote/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: item.key, sheets: item.sheets }) }); ok = r.ok || r.status === 403; } catch (_) {}
+    if (ok) { storeSet(OUTBOX_KEY, loadOutbox().filter(x => x.pid !== item.pid)); forgetLocal(item.pid); }
+    if (item.pid === showPid) {
+      st.className = 'send-st ' + (ok ? 'ok' : 'err'); st.textContent = ok ? T('s_ok') : T('s_err'); btn.style.display = ok ? 'none' : '';
+    }
+  }
+}
+$('btnResend').onclick = () => { const it = loadOutbox()[0]; flushOutbox(it ? it.pid : null); };
+// 시험 도중 창을 닫으면 그때까지의 기록을 '중단'으로 보냄(다시 들어와 끝까지 하면 최종 결과로 덮어씀)
+window.addEventListener('pagehide', () => {
+  if (!REMOTE || !room || !navigator.sendBeacon) return;
+  const done = new Set(loadRows().filter(x => x.session_id === room.key.slice(0, 8)).map(x => x.trial)).size;
+  const sheets = remoteSheets(room.participant, { end_note: `중단(완료 회차 ${done})`, dev: state ? devText(state) : '' });
+  navigator.sendBeacon('/api/study/remote/submit', new Blob([JSON.stringify({ key: room.key, sheets })], { type: 'text/plain' }));
+});
 const LAST_KEY = 'vtkStudyLast';
 function updateLast() { const p = localStorage.getItem(LAST_KEY); $('btnDlLast').style.display = p ? '' : 'none'; $('btnDlLast').textContent = `마지막 참여자(${p}) 파일 다시 받기`; }
 $('btnDlLast').onclick = () => { const p = localStorage.getItem(LAST_KEY); if (p) dlWorkbook(p); };
@@ -1571,8 +1739,23 @@ socket.on('study-row', (row) => {
 });
 $('langPick').innerHTML = LANGS.map(([c, n]) => `<button data-lang="${c}">${n}</button>`).join('');
 $('langPick').querySelectorAll('button').forEach(btn => btn.onclick = () => setLanguage(btn.dataset.lang));
+$('langPick2').innerHTML = $('langPick').innerHTML;
+$('langPick2').querySelectorAll('button').forEach(btn => btn.onclick = () => setLanguage(btn.dataset.lang));
 applyLanguage();
-show('vIntro');   // /study 를 열면 안내 화면부터
+if (REMOTE) {
+  document.body.classList.add('remote');
+  const isPhone = /iPhone|iPod|Android.+Mobile|Windows Phone/.test(navigator.userAgent) || Math.min(screen.width, screen.height) < 500;
+  const url = location.origin + '/study/r';
+  if (isPhone) {
+    show('vPhoneOnly'); $('rUrl').textContent = url.replace(/^https?:\/\//, '');
+    $('btnRCopy').onclick = async () => { try { await navigator.clipboard.writeText(url); $('rCopied').textContent = T('r_copied'); } catch (_) {} };
+    if (navigator.share) { $('btnRShare').style.display = ''; $('btnRShare').onclick = () => navigator.share({ url }).catch(() => {}); }
+  } else {
+    show('vIntro');
+    fetch('/api/study/remote/status').then(r => r.json()).then(d => { if (!d.on && !room) show('vRemoteOff'); }).catch(() => {});
+    if (loadOutbox().length) flushOutbox(null);   // 지난번에 못 보낸 결과
+  }
+} else show('vIntro');   // /study 를 열면 안내 화면부터
 socket.on('connect', async () => {
   if (!room) { const saved = sessionStorage.getItem(ACTIVE_KEY); if (saved) room = JSON.parse(saved); }
   if (room) await joinRoom();

@@ -4,6 +4,9 @@
  * 일반 시연 화면(index.html / m.html)과 분리된 시험 전용 화면:
  *  - /study    : 아이패드(숫자판 VNK) + 진행자 패널   (public/study.html)
  *  - /study/m  : 휴대폰(입력판 VIK)                   (public/study-m.html)
+ *  - /study/r  : 원격 시험(진행자 없음). 같은 study.html을 원격 모드로 연다.
+ *               참여자 번호(R1001~R5999)는 서버가 Google 시트 스크립트를 통해 겹치지 않게 배정하고,
+ *               결과는 종료 때 Google 시트로 보낸다(환경 변수 STUDY_SHEET_URL, STUDY_SHEET_TOKEN).
  *
  * 기록 원칙(「연구 설계와 진행자 프로토콜」 부록 B)
  *  - 시도 1번마다 1행. 시각은 모두 서버 시계 기준(ms).
@@ -46,6 +49,10 @@ function parseDevice(ua) {
 
 const r2 = (ms) => (ms == null ? null : Math.round(ms / 10) / 100);   // ms → 초(소수 둘째 자리)
 
+// 결과 제출은 행이 많을 수 있어 이 경로만 본문 크기 한도를 넉넉히(기본 100kb → 1mb)
+let express_json_big = (req, res, next) => next();
+try { express_json_big = require('express').json({ limit: '1mb', type: () => true }); } catch (_) {}
+
 module.exports = function attachStudy(app, io) {
   const rooms = new Map();          // key → 시험 세션
   const allRows = [];               // 서버 메모리 보관(참고용)
@@ -57,6 +64,86 @@ module.exports = function attachStudy(app, io) {
 
   app.get('/study', (req, res) => res.sendFile(path.join(__dirname, 'public', 'study.html')));
   app.get('/study/m', (req, res) => res.sendFile(path.join(__dirname, 'public', 'study-m.html')));
+  app.get(['/study/r', '/study/remote'], (req, res) => res.sendFile(path.join(__dirname, 'public', 'study.html')));
+
+  // ── 원격 시험(진행자 없음): Google 시트(Apps Script 웹 앱)로 번호 배정·결과 수집 ──
+  const SHEET_URL = process.env.STUDY_SHEET_URL || '';
+  const SHEET_TOKEN = process.env.STUDY_SHEET_TOKEN || '';
+  const remoteOn = () => !!(SHEET_URL && SHEET_TOKEN);
+  const remoteKeys = new Map();     // key → { participant, at } (결과 제출 확인용, 24시간 보관)
+  setInterval(() => { const now = Date.now(); for (const [k, v] of remoteKeys) if (now - v.at > 24 * 3600 * 1000) remoteKeys.delete(k); }, 30 * 60 * 1000);
+  async function sheetCall(body) {
+    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 25000);
+    try {
+      const r = await fetch(SHEET_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...body, token: SHEET_TOKEN }), redirect: 'follow', signal: ctl.signal });
+      const text = await r.text();
+      let d; try { d = JSON.parse(text); } catch (_) { throw new Error('시트 응답 오류(' + r.status + ')'); }
+      if (!d.ok) throw new Error(d.error || '시트 오류');
+      return d;
+    } finally { clearTimeout(tm); }
+  }
+  function serverPin() {   // 숫자가 겹치지 않는 4자리, 1234 같은 연속 번호 제외
+    for (;;) { const d = generatePi().slice(0, 4).join(''); if (!'0123456789'.includes(d) && !'9876543210'.includes(d)) return d; }
+  }
+  const okText = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
+  const okCell = (v) => v == null ? '' : typeof v === 'number' ? v : String(v).slice(0, 300);
+
+  // 상태 확인. ?check=1 이면 Google 시트 연결까지 시험(설정 확인용)
+  app.get('/api/study/remote/status', async (req, res) => {
+    if (!req.query.check) return res.json({ on: remoteOn() });
+    if (!remoteOn()) return res.json({ on: false, sheet: '환경 변수 STUDY_SHEET_URL, STUDY_SHEET_TOKEN 이 없습니다' });
+    try { await sheetCall({ action: 'ping' }); res.json({ on: true, sheet: 'ok' }); }
+    catch (e) { res.json({ on: true, sheet: '연결 실패: ' + e.message }); }
+  });
+
+  // 사전 문항을 마치면: 연령대로 참여자 번호 배정 + 시험용 번호 생성 + 시험 세션 열기
+  app.post('/api/study/remote/start', async (req, res) => {
+    if (!remoteOn()) return res.status(503).json({ error: 'remote-off' });
+    const group = parseInt(req.body.group, 10);
+    if (!(group >= 1 && group <= 5)) return res.status(400).json({ error: 'group' });
+    let participant;
+    try { participant = (await sheetCall({ action: 'assign', group })).participant; }
+    catch (e) { console.log('[Study] remote assign 실패:', e.message); return res.status(502).json({ error: 'sheet' }); }
+    if (!/^R[1-5]\d{3,4}$/.test(participant || '')) return res.status(502).json({ error: 'sheet' });
+    const pin = serverPin();
+    const key = crypto.randomBytes(9).toString('hex');
+    rooms.set(key, {
+      key, participant, pin: pin.split('').map(Number), pinLen: 4, remote: true,
+      condition: 'VTK', trial: 0, attempt: 0, run: 0, state: 'paired-wait', pi: null, cur: null,
+      deviceDisplay: parseDevice(req.headers['user-agent']), devicePhone: null,
+      phoneConnected: false, createdAt: Date.now(), touchedAt: Date.now()
+    });
+    remoteKeys.set(key, { participant, at: Date.now() });
+    const base = `${req.headers['x-forwarded-proto'] || req.protocol}://${req.get('host')}`;
+    console.log(`[Study] remote start ${participant} key=${key.slice(0, 6)}…`);
+    // 시험용 번호는 참여자 화면에 한 번 보여 주기 위해서만 돌려줌(기록·시트에는 남기지 않음)
+    res.json({ key, participant, pin, pinLen: 4, trial: 0, phoneUrl: `${base}/study/m?k=${key}`, demoVersion: DEMO_VERSION });
+  });
+
+  // 참여하지 않음: 시각·언어만
+  app.post('/api/study/remote/decline', async (req, res) => {
+    if (!remoteOn()) return res.status(503).json({ error: 'remote-off' });
+    try { await sheetCall({ action: 'decline', at: okText(req.body.at, 30), lang: okText(req.body.lang, 5) }); res.json({ ok: true }); }
+    catch (e) { res.status(502).json({ error: 'sheet' }); }
+  });
+
+  // 종료(또는 중단) 때 결과 제출: 시트별 행. 같은 참여자 번호로 다시 보내면 시트에서 덮어씀
+  const SHEET_NAMES = ['참가자', '시행기록', '시도별'];
+  app.post('/api/study/remote/submit', express_json_big, async (req, res) => {
+    if (!remoteOn()) return res.status(503).json({ error: 'remote-off' });
+    const { key, sheets } = req.body || {};
+    const reg = remoteKeys.get(key);
+    if (!reg) return res.status(403).json({ error: 'key' });
+    if (!Array.isArray(sheets)) return res.status(400).json({ error: 'sheets' });
+    const clean = [];
+    for (const s of sheets) {
+      if (!s || !SHEET_NAMES.includes(s.name) || !Array.isArray(s.header) || !Array.isArray(s.rows) || s.rows.length > 300 || s.header.length > 60) return res.status(400).json({ error: 'sheet-shape' });
+      const rows = s.rows.filter(r => Array.isArray(r) && r[0] === reg.participant).map(r => r.slice(0, s.header.length).map(okCell));
+      clean.push({ name: s.name, header: s.header.map(h => okText(String(h), 60)), rows });
+    }
+    try { await sheetCall({ action: 'submit', participant: reg.participant, sheets: clean }); reg.at = Date.now(); res.json({ ok: true, participant: reg.participant }); }
+    catch (e) { console.log('[Study] remote submit 실패:', e.message); res.status(502).json({ error: 'sheet' }); }
+  });
 
   // 진행자가 참여자 번호·시험용 번호를 넣고 시험 세션을 연다
   app.post('/api/study/start', (req, res) => {

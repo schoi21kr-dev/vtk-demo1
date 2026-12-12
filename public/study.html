@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>VTK 사용성 시험 · 숫자판(VNK)</title>
+<title>Virtual Twin Keypad (VTK) 사용성 연구</title>
 <style>
   :root {
     --navy: #1E2761; --navy-dark: #0F1838; --amber: #D4A574; --amber-light: #FAEEDA; --amber-txt: #92400E;
@@ -76,8 +76,8 @@
   .steps li { counter-increment: st; position: relative; padding: 10px 0 10px 46px; font-size: 18px; line-height: 1.6; border-top: 1px solid var(--border); }
   .steps li::before { content: counter(st); position: absolute; left: 0; top: 10px; width: 32px; height: 32px; border-radius: 50%; background: var(--navy); color: #fff; font-weight: bold; display: flex; align-items: center; justify-content: center; }
   .demo-pads { display: flex; gap: 22px; justify-content: center; align-items: flex-start; margin: 16px 0 6px; flex-wrap: wrap; }
-  .demo-pad { text-align: center; font-size: 14px; color: var(--text-mid); font-weight: bold; }
-  .demo-grid { display: grid; grid-template-columns: repeat(3, 38px); gap: 5px; margin-top: 6px; }
+  .demo-pad { flex: 1 1 0; max-width: 300px; text-align: center; font-size: 14px; color: var(--text-mid); font-weight: bold; }
+  .demo-grid { display: grid; grid-template-columns: repeat(3, 38px); gap: 5px; margin: 6px auto 0; width: max-content; }
   .demo-grid div { height: 38px; border-radius: 7px; background: #C4E0F5; color: var(--blue-dark); font-weight: bold; font-size: 18px; display: flex; align-items: center; justify-content: center; }
   .demo-grid.vik div { background: #E2E8F0; }
   .demo-grid div.x { background: #F8FAFC; border: 1px dashed var(--border); }
@@ -121,7 +121,7 @@
 <body>
 <div class="wrap">
   <div class="header">
-    <h1 data-i18n-html="h1">VTK 사용성 시험 · 숫자판(VNK)</h1>
+    <h1 data-i18n-html="h1">Virtual Twin Keypad (VTK) 사용성 연구</h1>
     <button class="badge" id="btnAdmin" title="진행자 설정" data-i18n-html="adminBtn">진행자 설정</button>
   </div>
 
@@ -161,21 +161,20 @@
   <!-- 1-1. 시험 안내(참여자에게 보여 줌) -->
   <div class="panel intro" id="vIntro" style="display:none">
     <div class="lang-pick" id="langPick"></div>
-    <h2 data-i18n-html="introH">훔쳐봐도 알 수 없는 비밀번호 보안키패드</h2>
-    <div class="lead" data-i18n-html="introLead">이 시험은 <b>VTK</b>(가상키패드 분리 입력 방식의 비밀번호 비노출 인증 기술)를 처음 쓰는 분이 얼마나 쉽게 입력하는지, 몇 번 써 보면 얼마나 빨라지는지 알아보는 시험입니다.
-      평가하는 것은 <b>입력 방식</b>이지 참여자 여러분이 아닙니다. 틀리거나 느려도 괜찮습니다.</div>
+    <h2 data-i18n-html="introH">분리형 “가상 이중 키패드”</h2>
+    <div class="lead" data-i18n-html="introLead">이 시험은 분리형 “가상 이중 키패드” <b>VTK</b>에 대한 사용성 연구 조사입니다. 몇 번 써 보면 얼마나 빨라지는지 알아보는 것입니다. 평가하는 것은 <b>입력 방식</b>이지 참여자 여러분이 아닙니다. 틀리거나 느려도 괜찮습니다.</div>
     <div class="callout" data-i18n-html="introCall">실제로 쓰시는 비밀번호는 절대 입력하지 마세요. 진행자가 드리는 <b>시험용 번호</b>만 사용합니다.</div>
     <h2 style="margin-top:22px" data-i18n-html="introH2">입력 방법: 숫자 대신 위치로 누르세요</h2>
     <div class="demo-pads">
-      <div class="demo-pad"><span data-i18n-html="padVnk">아이패드 숫자판(VNK)</span><div class="demo-grid"><div>7</div><div>4</div><div>9</div><div class="hl">2</div><div>0</div><div>5</div><div>8</div><div>1</div><div>6</div><div class="x"></div><div>3</div><div class="x"></div></div></div>
-      <div class="demo-pad"><span data-i18n-html="padVik">휴대폰 입력판(VIK)</span><div class="demo-grid vik"><div></div><div></div><div></div><div class="hl"></div><div></div><div></div><div></div><div></div><div></div><div class="x"></div><div></div><div style="background:#CBD5E1">←</div></div></div>
+      <div class="demo-pad"><span data-i18n-html="padVnk">가상 숫자 키패드 (VNK, Virtual Numeric Keypad)</span><br><small style="font-weight:normal;color:var(--text-muted)" data-i18n-html="padVnkDev">아이패드 화면</small><div class="demo-grid"><div>7</div><div>4</div><div>9</div><div class="hl">2</div><div>0</div><div>5</div><div>8</div><div>1</div><div>6</div><div class="x"></div><div>3</div><div class="x"></div></div></div>
+      <div class="demo-pad"><span data-i18n-html="padVik">가상 입력 키패드 (VIK, Virtual Input Keypad)</span><br><small style="font-weight:normal;color:var(--text-muted)" data-i18n-html="padVikDev">휴대폰 화면</small><div class="demo-grid vik"><div></div><div></div><div></div><div class="hl"></div><div></div><div></div><div></div><div></div><div></div><div class="x"></div><div></div><div style="background:#CBD5E1">←</div></div></div>
     </div>
     <ol class="steps">
-      <li data-i18n-html="st1">아이패드의 숫자판에서 내 번호의 첫 숫자를 찾습니다. 예를 들어 번호가 2580이면 먼저 숫자 2가 어디 있는지 봅니다.</li>
-      <li data-i18n-html="st2">휴대폰의 입력판에서 같은 위치를 누릅니다. 숫자판에서 2가 둘째 줄 왼쪽에 있으면, 입력판의 둘째 줄 왼쪽 칸을 누릅니다.</li>
-      <li data-i18n-html="st3">나머지 숫자도 같은 방법으로 누릅니다. 마지막 숫자를 누르면 자동으로 확인됩니다. 잘못 눌렀으면 입력판 오른쪽 아래 [←]로 지우고 다시 누릅니다.</li>
+      <li data-i18n-html="st1">VNK에서 내 번호의 첫 숫자를 찾습니다. 예를 들어 번호가 2580이면 먼저 숫자 2가 어디 있는지 봅니다.</li>
+      <li data-i18n-html="st2">VIK에서 같은 위치를 누릅니다. VNK에서 2가 둘째 줄 왼쪽에 있으면, VIK의 둘째 줄 왼쪽 칸을 누릅니다.</li>
+      <li data-i18n-html="st3">나머지 숫자도 같은 방법으로 누릅니다. 마지막 숫자를 누르면 자동으로 확인됩니다. 잘못 눌렀으면 VIK 오른쪽 아래 [←]로 지우고 다시 누릅니다.</li>
     </ol>
-    <div class="hint" style="font-size:15px" data-i18n-html="introHint">숫자판은 매번 새로 섞이니 지난번 위치를 외우지 말고 매번 숫자판을 보고 누르세요. 숫자판과 입력판의 칸 배치는 똑같습니다.<br>
+    <div class="hint" style="font-size:15px" data-i18n-html="introHint">VNK는 매번 새로 섞이니 지난번 위치를 외우지 말고 매번 VNK를 보고 누르세요. VNK와 VIK의 배치는 똑같습니다.<br>
       VTK로 5번 입력하며 약 10분 걸립니다. 입력 시간과 성공 여부는 자동으로 기록되고, 기록에는 이름 대신 참여자 번호만 씁니다.</div>
     <div class="q-nav"><button class="btn btn-navy" id="btnIntroNext" data-i18n-html="introNext">다음 (참여 여부 선택)</button></div>
     <div class="center" style="margin-top:8px"><button class="link-btn" id="btnIntroAdmin" data-i18n-html="introAdmin">진행자 설정</button></div>
@@ -403,18 +402,18 @@ const I18N = {
   ]
  },
  "en": {
-  "h1": "VTK Usability Test · Number Keypad (VNK)",
+  "h1": "Virtual Twin Keypad (VTK) Usability Study",
   "adminBtn": "Facilitator",
-  "introH": "VTK (Virtual Twin Keypad) Security Keypad",
-  "introLead": "This test looks at how easily first-time users can enter a number with <b>VTK</b> (Virtual Twin Keypad), and how much faster they become after a few tries. We are evaluating the <b>input method</b>, not you. Mistakes or slow entries are completely fine.",
+  "introH": "Split-type “Virtual Twin Keypad”",
+  "introLead": "This is a usability study of <b>VTK</b>, the split-type “Virtual Twin Keypad”. It looks at how much faster people become after using it a few times. We are evaluating the <b>input method</b>, not you. Mistakes or slow entries are completely fine.",
   "introCall": "Never enter a password you actually use. Use only the <b>test number</b> provided for this test.",
   "introH2": "How to enter: tap positions, not digits",
-  "padVnk": "iPad number keypad (VNK)",
-  "padVik": "Phone input keypad (VIK)",
-  "st1": "On the iPad number keypad, find the first digit of your test number. For example, if your number is 2580, first look for where 2 is.",
-  "st2": "On the phone input keypad, tap the same position. If 2 is on the left of the second row, tap the left key in the second row of the input keypad.",
-  "st3": "Enter the remaining digits the same way. Your entry is checked automatically after the last digit. If you tap a wrong key, use [←] at the bottom right of the input keypad to delete it and tap again.",
-  "introHint": "The number keypad is shuffled every time, so don't try to remember positions; look at the keypad each time. Both keypads have the same layout.<br>You will enter the number 5 times with VTK, which takes about 10 minutes. Entry time and success are recorded automatically, using only a participant number instead of your name.",
+  "padVnk": "Virtual Numeric Keypad (VNK)",
+  "padVik": "Virtual Input Keypad (VIK)",
+  "st1": "On the VNK, find the first digit of your number. For example, if your number is 2580, first look for where 2 is.",
+  "st2": "Tap the same position on the VIK. If 2 is on the left of the second row of the VNK, tap the left key in the second row of the VIK.",
+  "st3": "Enter the remaining digits the same way. Your entry is checked automatically after the last digit. If you tap a wrong key, use [←] at the bottom right of the VIK to delete it and tap again.",
+  "introHint": "The VNK is shuffled every time, so don't try to remember positions; look at the VNK each time. The VNK and VIK have the same layout.<br>You will enter the number 5 times with VTK, which takes about 10 minutes. Entry time and success are recorded automatically, using only a participant number instead of your name.",
   "introNext": "Next (choose whether to take part)",
   "introAdmin": "Facilitator",
   "cH": "Consent to participate",
@@ -528,21 +527,23 @@ const I18N = {
   "o_prior": [
    "No",
    "Yes"
-  ]
+  ],
+  "padVnkDev": "iPad screen",
+  "padVikDev": "Phone screen"
  },
  "zh": {
-  "h1": "VTK 可用性测试 · 数字键盘（VNK）",
+  "h1": "Virtual Twin Keypad（VTK）可用性研究",
   "adminBtn": "主持人",
-  "introH": "VTK（Virtual Twin Keypad）安全键盘",
-  "introLead": "本测试旨在了解首次使用者用 <b>VTK</b>（Virtual Twin Keypad）输入号码有多容易，以及练习几次后速度能提高多少。我们评估的是<b>输入方式</b>，而不是您本人。输错或输入较慢都没有关系。",
+  "introH": "分离式“虚拟双键盘”",
+  "introLead": "本测试是针对分离式“虚拟双键盘” <b>VTK</b> 的可用性研究，旨在了解使用几次后输入速度能提高多少。我们评估的是<b>输入方式</b>，而不是您本人。输错或输入较慢都没有关系。",
   "introCall": "请勿输入您实际使用的密码。只使用本测试提供的<b>测试号码</b>。",
   "introH2": "输入方法：按位置，而不是按数字",
-  "padVnk": "iPad 数字键盘（VNK）",
-  "padVik": "手机输入键盘（VIK）",
-  "st1": "在 iPad 的数字键盘上找到测试号码的第一位数字。例如号码是 2580，就先看数字 2 在哪里。",
-  "st2": "在手机的输入键盘上按相同的位置。如果 2 在数字键盘第二行的左侧，就按输入键盘第二行左侧的键。",
-  "st3": "其余数字也按同样的方法输入。按下最后一位数字后会自动确认。如果按错了，请用输入键盘右下角的 [←] 删除后重新输入。",
-  "introHint": "数字键盘每次都会重新打乱，请不要记位置，每次都看着数字键盘输入。两个键盘的按键布局完全相同。<br>您将用 VTK 输入 5 次，大约需要 10 分钟。输入时间和是否成功会自动记录，记录中只使用参与者编号，不使用姓名。",
+  "padVnk": "虚拟数字键盘（VNK，Virtual Numeric Keypad）",
+  "padVik": "虚拟输入键盘（VIK，Virtual Input Keypad）",
+  "st1": "在 VNK 上找到号码的第一位数字。例如号码是 2580，就先看数字 2 在哪里。",
+  "st2": "在 VIK 上按相同的位置。如果 2 在 VNK 第二行的左侧，就按 VIK 第二行左侧的键。",
+  "st3": "其余数字也按同样的方法输入。按下最后一位数字后会自动确认。如果按错了，请用 VIK 右下角的 [←] 删除后重新输入。",
+  "introHint": "VNK 每次都会重新打乱，请不要记位置，每次都看着 VNK 输入。VNK 和 VIK 的按键布局完全相同。<br>您将用 VTK 输入 5 次，大约需要 10 分钟。输入时间和是否成功会自动记录，记录中只使用参与者编号，不使用姓名。",
   "introNext": "下一步（选择是否参与）",
   "introAdmin": "主持人",
   "cH": "参与同意",
@@ -656,21 +657,23 @@ const I18N = {
   "o_prior": [
    "没有",
    "有"
-  ]
+  ],
+  "padVnkDev": "iPad 屏幕",
+  "padVikDev": "手机屏幕"
  },
  "es": {
-  "h1": "Prueba de usabilidad de VTK · Teclado numérico (VNK)",
+  "h1": "Estudio de usabilidad del Virtual Twin Keypad (VTK)",
   "adminBtn": "Moderador",
-  "introH": "Teclado de seguridad VTK (Virtual Twin Keypad)",
-  "introLead": "Esta prueba analiza con qué facilidad las personas que lo usan por primera vez introducen un número con <b>VTK</b> (Virtual Twin Keypad) y cuánto más rápido lo hacen tras varios intentos. Evaluamos el <b>método de entrada</b>, no a usted. No pasa nada si se equivoca o tarda.",
+  "introH": "“Teclado virtual doble” de tipo separado",
+  "introLead": "Este es un estudio de usabilidad de <b>VTK</b>, el “teclado virtual doble” de tipo separado. Analiza cuánto más rápido se introduce el número tras usarlo varias veces. Evaluamos el <b>método de entrada</b>, no a usted. No pasa nada si se equivoca o tarda.",
   "introCall": "Nunca introduzca una contraseña que use realmente. Utilice solo el <b>número de prueba</b> proporcionado para esta prueba.",
   "introH2": "Cómo introducirlo: pulse posiciones, no dígitos",
-  "padVnk": "Teclado numérico del iPad (VNK)",
-  "padVik": "Teclado de entrada del teléfono (VIK)",
-  "st1": "En el teclado numérico del iPad, busque el primer dígito de su número de prueba. Por ejemplo, si su número es 2580, busque primero dónde está el 2.",
-  "st2": "En el teclado de entrada del teléfono, pulse la misma posición. Si el 2 está a la izquierda de la segunda fila, pulse la tecla izquierda de la segunda fila del teclado de entrada.",
-  "st3": "Introduzca el resto de dígitos de la misma forma. La entrada se comprueba automáticamente tras el último dígito. Si pulsa una tecla equivocada, bórrela con [←] en la esquina inferior derecha del teclado de entrada y vuelva a pulsar.",
-  "introHint": "El teclado numérico se mezcla cada vez, así que no intente recordar las posiciones; mire el teclado en cada intento. Ambos teclados tienen la misma disposición.<br>Introducirá el número 5 veces con VTK, lo que lleva unos 10 minutos. El tiempo de entrada y el resultado se registran automáticamente, solo con un número de participante y sin su nombre.",
+  "padVnk": "Teclado numérico virtual (VNK, Virtual Numeric Keypad)",
+  "padVik": "Teclado de entrada virtual (VIK, Virtual Input Keypad)",
+  "st1": "En el VNK, busque el primer dígito de su número. Por ejemplo, si su número es 2580, busque primero dónde está el 2.",
+  "st2": "Pulse la misma posición en el VIK. Si el 2 está a la izquierda de la segunda fila del VNK, pulse la tecla izquierda de la segunda fila del VIK.",
+  "st3": "Introduzca el resto de dígitos de la misma forma. La entrada se comprueba automáticamente tras el último dígito. Si pulsa una tecla equivocada, bórrela con [←] en la esquina inferior derecha del VIK y vuelva a pulsar.",
+  "introHint": "El VNK se mezcla cada vez, así que no intente recordar las posiciones; mire el VNK en cada intento. El VNK y el VIK tienen la misma disposición.<br>Introducirá el número 5 veces con VTK, lo que lleva unos 10 minutos. El tiempo de entrada y el resultado se registran automáticamente, solo con un número de participante y sin su nombre.",
   "introNext": "Siguiente (decidir si participa)",
   "introAdmin": "Moderador",
   "cH": "Consentimiento para participar",
@@ -784,21 +787,23 @@ const I18N = {
   "o_prior": [
    "No",
    "Sí"
-  ]
+  ],
+  "padVnkDev": "Pantalla del iPad",
+  "padVikDev": "Pantalla del teléfono"
  },
  "ja": {
-  "h1": "VTK ユーザビリティテスト · 数字キーパッド（VNK）",
+  "h1": "Virtual Twin Keypad（VTK）ユーザビリティ研究",
   "adminBtn": "進行者",
-  "introH": "VTK（Virtual Twin Keypad）セキュリティキーパッド",
-  "introLead": "このテストでは、初めて使う方が <b>VTK</b>（Virtual Twin Keypad）でどれだけ簡単に番号を入力できるか、また数回使うとどれだけ速くなるかを調べます。評価するのは<b>入力方法</b>であり、参加者の方ではありません。間違えたり時間がかかったりしても大丈夫です。",
+  "introH": "分離型「仮想デュアルキーパッド」",
+  "introLead": "このテストは、分離型「仮想デュアルキーパッド」<b>VTK</b> のユーザビリティ研究です。数回使うとどれだけ速く入力できるようになるかを調べます。評価するのは<b>入力方法</b>であり、参加者の方ではありません。間違えたり時間がかかったりしても大丈夫です。",
   "introCall": "実際にお使いのパスワードは絶対に入力しないでください。このテスト用に用意された<b>テスト番号</b>だけを使います。",
   "introH2": "入力方法：数字ではなく位置で押します",
-  "padVnk": "iPad の数字キーパッド（VNK）",
-  "padVik": "スマートフォンの入力キーパッド（VIK）",
-  "st1": "iPad の数字キーパッドで、テスト番号の最初の数字を探します。たとえば番号が 2580 なら、まず 2 がどこにあるかを見ます。",
-  "st2": "スマートフォンの入力キーパッドで同じ位置を押します。2 が 2 行目の左にあれば、入力キーパッドの 2 行目の左のキーを押します。",
-  "st3": "残りの数字も同じように押します。最後の数字を押すと自動で確認されます。押し間違えたときは、入力キーパッド右下の [←] で消してから押し直してください。",
-  "introHint": "数字キーパッドは毎回並び替わるので、位置を覚えようとせず、毎回キーパッドを見て押してください。2 つのキーパッドのキー配置は同じです。<br>VTK で 5 回入力し、所要時間は約 10 分です。入力時間と成功・失敗は自動で記録され、記録には名前ではなく参加者番号のみを使います。",
+  "padVnk": "仮想数字キーパッド（VNK, Virtual Numeric Keypad）",
+  "padVik": "仮想入力キーパッド（VIK, Virtual Input Keypad）",
+  "st1": "VNK で番号の最初の数字を探します。たとえば番号が 2580 なら、まず 2 がどこにあるかを見ます。",
+  "st2": "VIK で同じ位置を押します。2 が VNK の 2 行目の左にあれば、VIK の 2 行目の左のキーを押します。",
+  "st3": "残りの数字も同じように押します。最後の数字を押すと自動で確認されます。押し間違えたときは、VIK 右下の [←] で消してから押し直してください。",
+  "introHint": "VNK は毎回並び替わるので、位置を覚えようとせず、毎回 VNK を見て押してください。VNK と VIK のキー配置は同じです。<br>VTK で 5 回入力し、所要時間は約 10 分です。入力時間と成功・失敗は自動で記録され、記録には名前ではなく参加者番号のみを使います。",
   "introNext": "次へ（参加するかどうかを選ぶ）",
   "introAdmin": "進行者",
   "cH": "参加への同意",
@@ -912,7 +917,9 @@ const I18N = {
   "o_prior": [
    "ない",
    "ある"
-  ]
+  ],
+  "padVnkDev": "iPad の画面",
+  "padVikDev": "スマートフォンの画面"
  }
 };
 document.querySelectorAll('[data-i18n-html]').forEach(el => { I18N.ko[el.dataset.i18nHtml] = el.innerHTML; });

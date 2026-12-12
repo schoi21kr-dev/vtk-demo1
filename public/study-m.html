@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>VTK 사용성 시험 · 입력판(VIK)</title>
+<title>VTK · 가상 입력 키패드 (VIK)</title>
 <style>
   :root {
     --navy: #1E2761; --navy-dark: #0F1838; --amber: #D4A574; --amber-bright: #E8B97D; --amber-txt: #92400E;
@@ -43,7 +43,7 @@
 </head>
 <body>
 <div class="phone-frame">
-  <div class="header"><h1 id="hTitle">VTK · 입력판(VIK)</h1><p><span id="hSub">사용성 시험</span><span id="hint"></span></p></div>
+  <div class="header"><h1 id="hTitle">VTK · 가상 입력 키패드 (VIK)</h1><p><span id="hSub">사용성 연구</span><span id="hint"></span></p></div>
   <div class="msg" id="msg"></div>
   <div class="ctl" id="ctl" style="display:none"></div>
   <div class="progress" id="progress"></div>
@@ -55,8 +55,8 @@ const key = new URLSearchParams(location.search).get('k');
 // 언어별 문구 사전(아이패드에서 고른 언어가 주소의 lang으로 넘어옴). 언어를 늘릴 때 여기에 한 덩어리 추가
 const I18N = {
  "ko": {
-  "title": "VTK · 입력판(VIK)",
-  "sub": "사용성 시험",
+  "title": "VTK · 가상 입력 키패드 (VIK)",
+  "sub": "사용성 연구",
   "connecting": "연결 중...",
   "checking": "확인 중...",
   "r_ok": "{n}회차 성공",
@@ -84,8 +84,8 @@ const I18N = {
   "connected": "연결되었습니다. 아이패드 숫자판을 보면서 입력합니다."
  },
  "en": {
-  "title": "VTK · Input Keypad (VIK)",
-  "sub": "Usability test",
+  "title": "VTK · Virtual Input Keypad (VIK)",
+  "sub": "Usability study",
   "connecting": "Connecting...",
   "checking": "Checking...",
   "r_ok": "Round {n} successful",
@@ -113,8 +113,8 @@ const I18N = {
   "connected": "Connected. Enter the number while looking at the iPad keypad."
  },
  "zh": {
-  "title": "VTK · 输入键盘（VIK）",
-  "sub": "可用性测试",
+  "title": "VTK · 虚拟输入键盘（VIK）",
+  "sub": "可用性研究",
   "connecting": "正在连接…",
   "checking": "正在确认…",
   "r_ok": "第 {n} 轮成功",
@@ -142,8 +142,8 @@ const I18N = {
   "connected": "已连接。请看着 iPad 数字键盘输入。"
  },
  "es": {
-  "title": "VTK · Teclado de entrada (VIK)",
-  "sub": "Prueba de usabilidad",
+  "title": "VTK · Teclado de entrada virtual (VIK)",
+  "sub": "Estudio de usabilidad",
   "connecting": "Conectando...",
   "checking": "Comprobando...",
   "r_ok": "Ronda {n} correcta",
@@ -171,8 +171,8 @@ const I18N = {
   "connected": "Conectado. Introduzca el número mirando el teclado del iPad."
  },
  "ja": {
-  "title": "VTK · 入力キーパッド（VIK）",
-  "sub": "ユーザビリティテスト",
+  "title": "VTK · 仮想入力キーパッド（VIK）",
+  "sub": "ユーザビリティ研究",
   "connecting": "接続中…",
   "checking": "確認中…",
   "r_ok": "{n} 回目 成功",

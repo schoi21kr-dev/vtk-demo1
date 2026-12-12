@@ -75,8 +75,9 @@
   .steps { list-style: none; margin: 16px 0 0; counter-reset: st; }
   .steps li { counter-increment: st; position: relative; padding: 10px 0 10px 46px; font-size: 18px; line-height: 1.6; border-top: 1px solid var(--border); }
   .steps li::before { content: counter(st); position: absolute; left: 0; top: 10px; width: 32px; height: 32px; border-radius: 50%; background: var(--navy); color: #fff; font-weight: bold; display: flex; align-items: center; justify-content: center; }
-  .demo-pads { display: flex; gap: 22px; justify-content: center; align-items: flex-start; margin: 16px 0 6px; flex-wrap: wrap; }
+  .demo-pads { display: flex; gap: 22px; justify-content: center; align-items: flex-end; margin: 16px 0 6px; flex-wrap: wrap; }
   .demo-pad { flex: 1 1 0; max-width: 300px; text-align: center; font-size: 14px; color: var(--text-mid); font-weight: bold; }
+  .pad-dev { display: inline-block; margin-top: 4px; font-size: 18px; font-weight: bold; color: var(--navy); }
   .demo-grid { display: grid; grid-template-columns: repeat(3, 38px); gap: 5px; margin: 6px auto 0; width: max-content; }
   .demo-grid div { height: 38px; border-radius: 7px; background: #C4E0F5; color: var(--blue-dark); font-weight: bold; font-size: 18px; display: flex; align-items: center; justify-content: center; }
   .demo-grid.vik div { background: #E2E8F0; }
@@ -166,8 +167,8 @@
     <div class="callout" data-i18n-html="introCall">실제로 쓰시는 비밀번호는 절대 입력하지 마세요. 진행자가 드리는 <b>시험용 번호</b>만 사용합니다.</div>
     <h2 style="margin-top:22px" data-i18n-html="introH2">입력 방법: 숫자 대신 위치로 누르세요</h2>
     <div class="demo-pads">
-      <div class="demo-pad"><span data-i18n-html="padVnk">가상 숫자 키패드 (VNK, Virtual Numeric Keypad)</span><br><small style="font-weight:normal;color:var(--text-muted)" data-i18n-html="padVnkDev">VNK 화면</small><div class="demo-grid"><div>7</div><div>4</div><div>9</div><div class="hl">2</div><div>0</div><div>5</div><div>8</div><div>1</div><div>6</div><div class="x"></div><div>3</div><div class="x"></div></div></div>
-      <div class="demo-pad"><span data-i18n-html="padVik">가상 입력 키패드 (VIK, Virtual Input Keypad)</span><br><small style="font-weight:normal;color:var(--text-muted)" data-i18n-html="padVikDev">VIK 화면</small><div class="demo-grid vik"><div></div><div></div><div></div><div class="hl"></div><div></div><div></div><div></div><div></div><div></div><div class="x"></div><div></div><div style="background:#CBD5E1">←</div></div></div>
+      <div class="demo-pad"><span data-i18n-html="padVnk">가상 숫자 키패드 (VNK, Virtual Numeric Keypad)</span><br><small class="pad-dev" data-i18n-html="padVnkDev">VNK 화면</small><div class="demo-grid"><div>7</div><div>4</div><div>9</div><div class="hl">2</div><div>0</div><div>5</div><div>8</div><div>1</div><div>6</div><div class="x"></div><div>3</div><div class="x"></div></div></div>
+      <div class="demo-pad"><span data-i18n-html="padVik">가상 입력 키패드 (VIK, Virtual Input Keypad)</span><br><small class="pad-dev" data-i18n-html="padVikDev">VIK 화면</small><div class="demo-grid vik"><div></div><div></div><div></div><div class="hl"></div><div></div><div></div><div></div><div></div><div></div><div class="x"></div><div></div><div style="background:#CBD5E1">←</div></div></div>
     </div>
     <ol class="steps">
       <li data-i18n-html="st1">VNK 화면에서 내 번호의 첫 숫자를 찾습니다. 예를 들어 번호가 2580이면 먼저 숫자 2가 어디 있는지 봅니다.</li>

@@ -1680,12 +1680,34 @@ function finishParticipant({ participant: pid, completed, early, by }) {
 }
 // ── 원격: 결과 전송(실패하면 이 기기에 잠시 보관했다가 다시 보냄) ──
 function devText(s) { return [s.deviceDisplay, s.devicePhone].filter(Boolean).join(' + '); }
+// 원격 전송용: Excel에서 수식으로 채우던 '자동' 열을 직접 채움(Google 시트에는 수식이 없으므로)
+const TRIAL_COLS_R = [...TRIAL_COLS, '실패 시도 수(자동)', '첫 사용 성공(자동)'];
+function ageLabel(age) { return age == null || age === '' ? '' : AGE_GROUPS[ageDigit(+age) - 1][1]; }
 function remoteSheets(pid, override) {
   const parts = loadParts(), p = Object.assign({}, parts[pid] || {}, override || {});
   const rows = loadRows().filter(r => r.participant_id === pid);
+  const age = ageLabel((p.answers || {}).age);
+  const part = parts[pid] ? partLine(pid, p) : null;
+  if (part) {
+    part[3] = '없음(원격)';                                   // D 진행자
+    part[6] = age;                                            // G 연령대(자동)
+    part[15] = 'VTK만(원격)';                                 // P 조건 순서(자동): 원격은 대조 키패드 없음
+    // Q 시험용 번호: 기록에 남기지 않는 원칙에 따라 비워 둠
+    part[24] = '해당 없음';                                    // Y 영상 동의: 원격은 촬영 없음
+    part[25] = (/^R([1-5])/.exec(pid) || [])[1] === String(ageDigit(+(p.answers || {}).age)) ? '일치' : '확인 필요';   // Z 번호-연령대 확인(자동)
+  }
+  const trials = trialLines(pid).map((t, i) => {
+    t[1] = age;                                               // B 연령대(자동)
+    t[2] = i + 1;                                             // C 진행 순서
+    t[12] = 0;                                                // M 도움(0/1): 원격은 진행자 도움 없음
+    // N SEQ(1~7): 앱에서 묻지 않으므로 비워 둠
+    const fail = t[6] - t[7];                                 // Q 실패 시도 수 = 시도 횟수 - 최종 성공
+    const firstUse = (t[3] === 'VTK' && t[4] === 1) ? (t[5] === 1 ? 1 : 0) : '';   // R 첫 사용 성공(1회차 첫 시도, 도움 없음)
+    return [...t, fail, firstUse];
+  });
   return [
-    { name: '참가자', header: PART_COLS, rows: parts[pid] ? [partLine(pid, p)] : [] },
-    { name: '시행기록', header: TRIAL_COLS, rows: trialLines(pid) },
+    { name: '참가자', header: PART_COLS, rows: part ? [part] : [] },
+    { name: '시행기록', header: TRIAL_COLS_R, rows: trials },
     { name: '시도별', header: ATTEMPT_COLS, rows: rows.map(r => ATTEMPT_COLS.map(k => r[k])) }
   ];
 }

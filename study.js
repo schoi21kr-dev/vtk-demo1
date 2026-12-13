@@ -346,6 +346,15 @@ module.exports = function attachStudy(app, io) {
       console.log(`[Study] end ${room.participant}`);
     });
 
+    // 아이패드·PC 화면을 새로고침한 경우: 진행 중이던 시험을 끝내고 휴대폰 화면을 닫음(지금까지의 기록은 그대로 남음)
+    socket.on('study-abandon', ({ key } = {}) => {
+      const room = rooms.get(key);
+      if (!room) return;
+      io.to(`study-phone-${key}`).emit('study-ended');
+      rooms.delete(key);
+      console.log(`[Study] abandon ${room.participant} (새로고침)`);
+    });
+
     socket.on('disconnect', () => {
       const key = socket.data.studyKey; const room = key && rooms.get(key);
       if (!room) return;

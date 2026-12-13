@@ -125,13 +125,17 @@ body:not(.remote) .remote-only{display:none!important}
 .send-st{margin-top:12px;font-size:17px;font-weight:600}
 .send-st.ok{color:#15803D}.send-st.err{color:#B91C1C}
 .url-box{margin:14px auto;padding:12px 14px;border:2px dashed #94A3B8;border-radius:12px;font-size:20px;font-weight:700;color:#1E2761;word-break:break-all;max-width:520px}
+.header .badge.back{background:#fff;color:var(--navy);font-size:14px;padding:5px 14px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="header">
     <h1 data-i18n-html="h1">Virtual Twin Keypad (VTK) 사용성 연구</h1>
-    <button class="badge local-only" id="btnAdmin" title="진행자 설정" data-i18n-html="adminBtn">진행자 설정</button>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="badge back" id="btnBack" style="display:none" data-i18n-html="backBtn">← 뒤로</button>
+      <button class="badge local-only" id="btnAdmin" title="진행자 설정" data-i18n-html="adminBtn">진행자 설정</button>
+    </div>
   </div>
 
   <div class="callout" id="endNote" style="display:none;margin:0 0 14px"></div>
@@ -369,7 +373,7 @@ const I18N = {
   "done_none": "회차를 시작하기 전에 종료했습니다.",
   "done_early": "{n}회차까지 하고 종료했습니다.",
   "done_all": "{n}회차를 모두 마쳤습니다.",
-  "count": "{n}초 뒤 처음 안내 화면으로 돌아갑니다.",
+  "count": "{n}초 후에 화면이 자동으로 닫힙니다.",
   "cancelled": "진행을 취소했습니다.",
   "b_ok": "인증 성공",
   "q_age": "만 나이를 적어 주세요.",
@@ -497,7 +501,7 @@ const I18N = {
   "done_none": "The session ended before any round was started.",
   "done_early": "Ended after round {n}.",
   "done_all": "All {n} rounds completed.",
-  "count": "Returning to the start screen in {n} s.",
+  "count": "This screen will close automatically in {n} seconds.",
   "cancelled": "Cancelled.",
   "b_ok": "Authentication successful",
   "q_age": "How old are you?",
@@ -627,7 +631,7 @@ const I18N = {
   "done_none": "尚未开始任何一轮即已结束。",
   "done_early": "完成第 {n} 轮后结束。",
   "done_all": "已完成全部 {n} 轮。",
-  "count": "{n} 秒后返回开始页面。",
+  "count": "本页面将在 {n} 秒后自动关闭。",
   "cancelled": "已取消。",
   "b_ok": "认证成功",
   "q_age": "您的年龄是？",
@@ -757,7 +761,7 @@ const I18N = {
   "done_none": "La sesión terminó antes de empezar ninguna ronda.",
   "done_early": "Finalizó tras la ronda {n}.",
   "done_all": "Completó las {n} rondas.",
-  "count": "Volviendo a la pantalla de inicio en {n} s.",
+  "count": "Esta pantalla se cerrará automáticamente en {n} segundos.",
   "cancelled": "Cancelado.",
   "b_ok": "Autenticación correcta",
   "q_age": "¿Cuántos años tiene?",
@@ -887,7 +891,7 @@ const I18N = {
   "done_none": "回を始める前に終了しました。",
   "done_early": "{n} 回目まで行って終了しました。",
   "done_all": "{n} 回をすべて終えました。",
-  "count": "{n} 秒後に最初の画面に戻ります。",
+  "count": "{n} 秒後に画面が自動で閉じます。",
   "cancelled": "キャンセルしました。",
   "b_ok": "認証成功",
   "q_age": "年齢を入力してください。",
@@ -964,7 +968,7 @@ const I18N_REMOTE = {
  "ko": {
   "e_server": "서버에 연결하지 못했습니다. 잠시 뒤 [마치고 시험 시작]을 다시 눌러 주세요.",
   "s_sending": "결과를 연구팀에 보내는 중입니다…",
-  "s_ok": "✓ 결과를 연구팀에 보냈습니다. 이제 이 창을 닫으셔도 됩니다.",
+  "s_ok": "✓ 결과를 연구팀에 보냈습니다.",
   "s_err": "결과를 보내지 못했습니다. 인터넷 연결을 확인하고 [다시 보내기]를 눌러 주세요.",
   "r_copied": "주소를 복사했습니다."
  },
@@ -981,7 +985,7 @@ const I18N_REMOTE = {
   "offLead": "We are getting ready. Please try again later.",
   "e_server": "Could not connect to the server. Please tap the button again in a moment.",
   "s_sending": "Sending your results to the research team…",
-  "s_ok": "✓ Your results have been sent. You may close this window now.",
+  "s_ok": "✓ Your results have been sent to the research team.",
   "s_err": "Your results could not be sent. Please check your internet connection and tap [Send again].",
   "r_copied": "Address copied."
  },
@@ -998,7 +1002,7 @@ const I18N_REMOTE = {
   "offLead": "正在准备中，请稍后再打开。",
   "e_server": "无法连接服务器。请稍后再点一次按钮。",
   "s_sending": "正在将结果发送给研究团队…",
-  "s_ok": "✓ 结果已发送给研究团队。现在可以关闭此窗口。",
+  "s_ok": "✓ 结果已发送给研究团队。",
   "s_err": "结果发送失败。请检查网络连接后点击[重新发送]。",
   "r_copied": "地址已复制。"
  },
@@ -1015,7 +1019,7 @@ const I18N_REMOTE = {
   "offLead": "Lo estamos preparando. Vuelva a intentarlo más tarde.",
   "e_server": "No se pudo conectar con el servidor. Pulse el botón de nuevo dentro de un momento.",
   "s_sending": "Enviando sus resultados al equipo de investigación…",
-  "s_ok": "✓ Sus resultados se han enviado. Ya puede cerrar esta ventana.",
+  "s_ok": "✓ Sus resultados se han enviado al equipo de investigación.",
   "s_err": "No se pudieron enviar los resultados. Compruebe su conexión a internet y pulse [Enviar de nuevo].",
   "r_copied": "Dirección copiada."
  },
@@ -1032,13 +1036,13 @@ const I18N_REMOTE = {
   "offLead": "準備中です。しばらくしてからもう一度開いてください。",
   "e_server": "サーバーに接続できませんでした。少し待ってからもう一度ボタンを押してください。",
   "s_sending": "結果を研究チームに送信しています…",
-  "s_ok": "✓ 結果を研究チームに送信しました。このウィンドウを閉じてもかまいません。",
+  "s_ok": "✓ 結果を研究チームに送信しました。",
   "s_err": "結果を送信できませんでした。インターネット接続を確認して[もう一度送る]を押してください。",
   "r_copied": "アドレスをコピーしました。"
  }
 };
 Object.assign(I18N_REMOTE.ko, { e_server: "서버에 연결하지 못했습니다. 인터넷 연결을 확인하고 [마치고 시험 시작]을 다시 눌러 주세요." });
-const I18N_REMOTE2 = {"ko": {"w_assign": "참여자 번호를 준비하고 있습니다. 잠시만 기다려 주세요. (처음에는 30초쯤 걸릴 수 있습니다)"}, "en": {"w_assign": "Preparing your participant number. Please wait a moment. (The first time can take about 30 seconds.)", "errH": "The connection was lost", "errLead": "Sorry. Please start again from the beginning.", "errBtn": "Start again", "e_server": "Could not connect to the server. Please check your internet connection and tap the button again."}, "zh": {"w_assign": "正在准备参与者编号，请稍候。（第一次可能需要约30秒）", "errH": "连接已断开", "errLead": "抱歉，请从头重新开始。", "errBtn": "重新开始", "e_server": "无法连接服务器。请检查网络连接后再点一次按钮。"}, "es": {"w_assign": "Estamos preparando su número de participante. Espere un momento. (La primera vez puede tardar unos 30 segundos).", "errH": "Se perdió la conexión", "errLead": "Lo sentimos. Vuelva a empezar desde el principio.", "errBtn": "Empezar de nuevo", "e_server": "No se pudo conectar con el servidor. Compruebe su conexión a internet y pulse el botón de nuevo."}, "ja": {"w_assign": "参加者番号を準備しています。少しお待ちください。（初回は30秒ほどかかることがあります）", "errH": "接続が切れました", "errLead": "申し訳ありません。最初からやり直してください。", "errBtn": "最初から", "e_server": "サーバーに接続できませんでした。インターネット接続を確認して、もう一度ボタンを押してください。"}};
+const I18N_REMOTE2 = {"ko": {"w_assign": "참여자 번호를 준비하고 있습니다. 잠시만 기다려 주세요. (처음에는 30초쯤 걸릴 수 있습니다)"}, "en": {"backBtn": "← Back", "w_assign": "Preparing your participant number. Please wait a moment. (The first time can take about 30 seconds.)", "errH": "The connection was lost", "errLead": "Sorry. Please start again from the beginning.", "errBtn": "Start again", "e_server": "Could not connect to the server. Please check your internet connection and tap the button again."}, "zh": {"backBtn": "← 返回", "w_assign": "正在准备参与者编号，请稍候。（第一次可能需要约30秒）", "errH": "连接已断开", "errLead": "抱歉，请从头重新开始。", "errBtn": "重新开始", "e_server": "无法连接服务器。请检查网络连接后再点一次按钮。"}, "es": {"backBtn": "← Atrás", "w_assign": "Estamos preparando su número de participante. Espere un momento. (La primera vez puede tardar unos 30 segundos).", "errH": "Se perdió la conexión", "errLead": "Lo sentimos. Vuelva a empezar desde el principio.", "errBtn": "Empezar de nuevo", "e_server": "No se pudo conectar con el servidor. Compruebe su conexión a internet y pulse el botón de nuevo."}, "ja": {"backBtn": "← 戻る", "w_assign": "参加者番号を準備しています。少しお待ちください。（初回は30秒ほどかかることがあります）", "errH": "接続が切れました", "errLead": "申し訳ありません。最初からやり直してください。", "errBtn": "最初から", "e_server": "サーバーに接続できませんでした。インターネット接続を確認して、もう一度ボタンを押してください。"}};
 Object.keys(I18N_REMOTE2).forEach(l => Object.assign(I18N_REMOTE[l], I18N_REMOTE2[l]));
 Object.keys(I18N_REMOTE).forEach(l => Object.assign(I18N[l], I18N_REMOTE[l]));
 document.querySelectorAll('[data-i18n-html]').forEach(el => { I18N.ko[el.dataset.i18nHtml] = el.innerHTML; });
@@ -1345,7 +1349,8 @@ $('btnDelPid').onclick = () => {
 };
 
 // ── 화면 ──
-function show(view) { ['vLock', 'vSetup', 'vIntro', 'vPhoneOnly', 'vRemoteOff', 'vRemoteErr', 'vConsent', 'vSurvey', 'vNumber', 'vDeclined', 'vDone', 'vPair', 'vRun', 'vResults'].forEach(v => $(v).style.display = (v === view ? '' : 'none')); }
+let curView = null;
+function show(view) { curView = view; const bb = document.getElementById('btnBack'); if (bb) bb.style.display = (view === 'vConsent' || view === 'vSurvey') ? '' : 'none'; ['vLock', 'vSetup', 'vIntro', 'vPhoneOnly', 'vRemoteOff', 'vRemoteErr', 'vConsent', 'vSurvey', 'vNumber', 'vDeclined', 'vDone', 'vPair', 'vRun', 'vResults'].forEach(v => $(v).style.display = (v === view ? '' : 'none')); }
 function padHtml(pi) {
   const cellDigit = new Array(12).fill(null);
   for (let d = 0; d < 10; d++) cellDigit[NUMERIC_INDICES[pi[d]]] = d;
@@ -1589,7 +1594,13 @@ function nextQ() {
   else finishSurvey();
 }
 $('btnQNext').onclick = nextQ;
-$('btnQPrev').onclick = () => { if (qi > 0) { qi--; renderQ(); } else { show('vConsent'); } };
+$('btnQPrev').onclick = () => { if (finishing) return; if (qi > 0) { qi--; renderQ(); } else { show('vConsent'); } };
+// 위쪽 [← 뒤로]: 시험 시작 전 화면(동의·사전 문항)에서만 보임. 번호 배정 뒤(시험용 번호·휴대폰 연결·시험 중)에는 숨김
+$('btnBack').onclick = () => {
+  if (curView === 'vConsent') toIntro();
+  else if (curView === 'vSurvey') $('btnQPrev').onclick();
+  window.scrollTo(0, 0);
+};
 
 let finishing = false;   // 마지막 문항을 두 번 눌러도 한 번만 처리
 async function finishSurvey() {
@@ -1654,7 +1665,7 @@ async function openSession(body, pre) {
     show('vPair');
     const canvas = document.createElement('canvas');
     $('qr').innerHTML = ''; $('qr').appendChild(canvas);
-    d.phoneUrl += '&lang=' + LANG;   // 휴대폰도 같은 언어로
+    d.phoneUrl += '&lang=' + LANG + (REMOTE ? '&r=1' : '');   // 휴대폰도 같은 언어로
     QRCode.toCanvas(canvas, d.phoneUrl, { width: 300, margin: 2, color: { dark: '#1E2761', light: '#ffffff' } }, () => {});
     $('pairUrl').textContent = d.phoneUrl;
   } catch (e) { show('vSetup'); $('inPid').value = body.participant; $('setupErr').textContent = '서버 연결 오류: ' + e.message + ` — ${body.participant} 사전 문항 응답은 저장되었습니다. 시험용 번호를 넣고 다시 시작해 주세요.`; }
@@ -1702,10 +1713,17 @@ function finishParticipant({ participant: pid, completed, early, by }) {
   $('doneInfo').textContent = !completed ? T('done_none') : early ? T('done_early', { n: completed }) : T('done_all', { n: completed });
   localStorage.setItem(LAST_KEY, pid); updateLast();
   show('vDone'); window.scrollTo(0, 0);
-  if (REMOTE) { $('doneCount').textContent = ''; queueSend(key, pid); return; }   // 원격: 참여자 기기에 파일을 남기지 않고 연구팀으로 전송
-  try { dlWorkbook(pid); } catch (_) {}   // 자동 내려받기(다시 받기는 진행자 설정 안 [마지막 참여자 파일 다시 받기])
+  if (REMOTE) { remoteSent = null; queueSend(key, pid); }   // 원격: 참여자 기기에 파일을 남기지 않고 연구팀으로 전송
+  else { try { dlWorkbook(pid); } catch (_) {} }   // 자동 내려받기(다시 받기는 진행자 설정 안 [마지막 참여자 파일 다시 받기])
   let left = 5; clearInterval(doneTimer);
-  const tick = () => { if (left <= 0) { clearInterval(doneTimer); if ($('vDone').style.display !== 'none') toIntro(); return; } $('doneCount').textContent = T('count', { n: left }); left--; };
+  // 5초 뒤 처음 안내 화면으로. 원격은 결과 전송이 끝나야 돌아감(전송 실패면 [다시 보내기]를 남겨 두고 기다림)
+  const tick = () => {
+    if (left <= 0) {
+      if (REMOTE && remoteSent !== true) { $('doneCount').textContent = ''; return; }
+      clearInterval(doneTimer); if ($('vDone').style.display !== 'none') toIntro(); return;
+    }
+    $('doneCount').textContent = T('count', { n: left }); left--;
+  };
   tick(); doneTimer = setInterval(tick, 1000);
 }
 // ── 원격: 결과 전송(실패하면 이 기기에 잠시 보관했다가 다시 보냄) ──
@@ -1751,6 +1769,7 @@ function queueSend(key, pid) {
   box.push({ key, pid, sheets: remoteSheets(pid) }); storeSet(OUTBOX_KEY, box);
   flushOutbox(pid);
 }
+let remoteSent = null;   // 원격 종료 화면: null 보내는 중, true 보냄, false 실패
 async function flushOutbox(showPid) {
   const st = $('doneSend'), btn = $('btnResend');
   if (showPid) { st.className = 'send-st'; st.textContent = T('s_sending'); btn.style.display = 'none'; }
@@ -1759,11 +1778,15 @@ async function flushOutbox(showPid) {
     try { const r = await fetch('/api/study/remote/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: item.key, sheets: item.sheets }) }); ok = r.ok || r.status === 403; } catch (_) {}
     if (ok) { storeSet(OUTBOX_KEY, loadOutbox().filter(x => x.pid !== item.pid)); forgetLocal(item.pid); }
     if (item.pid === showPid) {
+      remoteSent = ok;
       st.className = 'send-st ' + (ok ? 'ok' : 'err'); st.textContent = ok ? T('s_ok') : T('s_err'); btn.style.display = ok ? 'none' : '';
     }
   }
 }
-$('btnResend').onclick = () => { const it = loadOutbox()[0]; flushOutbox(it ? it.pid : null); };
+$('btnResend').onclick = async () => {
+  const it = loadOutbox()[0]; await flushOutbox(it ? it.pid : null);
+  if (remoteSent === true) setTimeout(() => { if ($('vDone').style.display !== 'none') toIntro(); }, 2000);   // 다시 보내기 성공 → 2초 뒤 처음 화면
+};
 // 시험 도중 창을 닫으면 그때까지의 기록을 '중단'으로 보냄(다시 들어와 끝까지 하면 최종 결과로 덮어씀)
 window.addEventListener('pagehide', () => {
   if (!REMOTE || !room || !navigator.sendBeacon) return;
@@ -1810,9 +1833,21 @@ if (REMOTE) {
   }
 } else show('vIntro');   // /study 를 열면 안내 화면부터
 socket.on('connect', async () => {
-  if (!room) { const saved = sessionStorage.getItem(ACTIVE_KEY); if (saved) room = JSON.parse(saved); }
-  if (room) await joinRoom();
+  if (room) await joinRoom();   // 통신이 잠깐 끊겼다 다시 이어진 경우만 같은 시험에 다시 연결
 });
+// 새로고침하면 어느 화면에서든 처음 안내 화면부터. 진행 중이던 시험은 '중단'으로 마무리하고 휴대폰 화면도 닫음
+(function abandonOnReload() {
+  const saved = sessionStorage.getItem(ACTIVE_KEY);
+  if (!saved) return;
+  sessionStorage.removeItem(ACTIVE_KEY);
+  let r; try { r = JSON.parse(saved); } catch (_) { return; }
+  if (!r || !r.key) return;
+  socket.emit('study-abandon', { key: r.key });
+  const done = new Set(loadRows().filter(x => x.session_id === r.key.slice(0, 8)).map(x => x.trial)).size;
+  const parts = loadParts();
+  if (parts[r.participant] && !parts[r.participant].end_note) { parts[r.participant].end_note = `중단(완료 회차 ${done}) · 새로고침`; storeSet(PART_KEY, parts); }
+  if (REMOTE && parts[r.participant]) queueSend(r.key, r.participant);
+})();
 </script>
 </body>
 </html>

@@ -200,6 +200,8 @@ const I18N = {
   "connected": "接続しました。iPad の数字キーパッドを見ながら入力します。"
  }
 };
+const I18N_END = {"ko": {"ended_r": "시험이 끝났습니다. 참여해 주셔서 감사합니다.", "count": "{n}초 후에 화면이 자동으로 닫힙니다.", "closed": "시험이 끝났습니다. 이 창을 닫으셔도 됩니다."}, "en": {"ended_r": "The test is complete. Thank you for taking part.", "count": "This screen will close automatically in {n} seconds.", "closed": "The test is complete. You may close this window."}, "zh": {"ended_r": "测试已结束。感谢您的参与。", "count": "本页面将在 {n} 秒后自动关闭。", "closed": "测试已结束。您可以关闭此窗口。"}, "es": {"ended_r": "La prueba ha terminado. Gracias por participar.", "count": "Esta pantalla se cerrará automáticamente en {n} segundos.", "closed": "La prueba ha terminado. Ya puede cerrar esta ventana."}, "ja": {"ended_r": "テストが終了しました。ご参加ありがとうございました。", "count": "{n} 秒後に画面が自動で閉じます。", "closed": "テストが終了しました。このウィンドウを閉じてもかまいません。"}};
+Object.keys(I18N_END).forEach(l => Object.assign(I18N[l], I18N_END[l]));
 const LANG = I18N[new URLSearchParams(location.search).get('lang')] ? new URLSearchParams(location.search).get('lang') : 'ko';
 function T(key, v) { let t = I18N[LANG][key] !== undefined ? I18N[LANG][key] : I18N.ko[key]; if (v) t = t.replace(/\{(\w+)\}/g, (m, k) => v[k]); return t; }
 document.documentElement.lang = LANG;
@@ -302,10 +304,29 @@ socket.on('study-state', (s) => {
   if (s.state !== prev) confirming = false;
   renderCtl();
 });
+// 시험 종료: PC(아이패드)와 같이 5초 카운트다운 뒤 닫음.
+// 브라우저는 사용자가 직접 연 탭을 스크립트로 닫지 못하게 막는 경우가 많아, 닫히지 않으면 키패드를 지운 종료 화면으로 바꿈
+const REMOTE_M = new URLSearchParams(location.search).get('r') === '1';
+let ended = false;
 socket.on('study-ended', () => {
-  st = null; $('ctl').style.display = 'none'; $('hint').innerHTML = ''; open = false; $('padA').classList.add('off'); setMsg(T('ended')); });
+  if (ended) return; ended = true;
+  st = null; open = false; $('ctl').style.display = 'none'; $('hint').innerHTML = ''; $('progress').style.display = 'none'; $('padA').style.display = 'none';
+  const head = T(REMOTE_M ? 'ended_r' : 'ended');
+  let left = 5;
+  const tick = () => {
+    if (left <= 0) {
+      clearInterval(tm); setMsg(REMOTE_M ? T('closed') : T('ended'));
+      try { window.close(); } catch (_) {}
+      return;
+    }
+    setMsg(`${head}<div style="margin-top:12px;font-size:15px;font-weight:normal;color:#64748B">${T('count', { n: left })}</div>`); left--;
+  };
+  const tm = setInterval(tick, 1000); tick();
+  socket.disconnect();
+});
 socket.on('connect', () => {
   if (!key) { setMsg(T('rescan')); return; }
+  if (ended) return;
   socket.emit('study-join', { key, role: 'phone' }, (res) => {
     if (!res || !res.ok) { setMsg((LANG === 'ko' && res && res.error) || T('conn_err')); return; }
     pinLen = res.state.pinLen; renderProgress();

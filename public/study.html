@@ -102,6 +102,16 @@
   .q-num { display: flex; align-items: center; gap: 10px; font-size: 22px; }
   .q-num input, .q-other { padding: 12px 14px; border: 2px solid #CBD5E1; border-radius: 8px; font-size: 22px; font-family: inherit; }
   .q-num input { width: 140px; }
+  .qa { padding: 14px 0 16px; border-bottom: 1px solid var(--border); }
+  .qa-t { font-size: 18px; font-weight: bold; color: var(--navy); margin-bottom: 10px; line-height: 1.45; }
+  .qa-t b { color: var(--amber); margin-right: 2px; }
+  .qa.done .qa-t b { color: #15803D; }
+  .qa .q-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .qa .q-opt { font-size: 16px; padding: 10px 14px; }
+  .qa .q-num { font-size: 18px; }
+  .qa .q-num input { font-size: 18px; padding: 8px 12px; width: 120px; }
+  .qa .q-err { color: #B91C1C; font-size: 14px; margin-top: 6px; }
+  #btnQNext:disabled { opacity: .45; cursor: not-allowed; }
   .q-other { width: 100%; margin-top: 10px; font-size: 18px; }
   .q-nav { display: flex; gap: 10px; margin-top: 22px; }
   .q-nav .btn { flex: 1; font-size: 18px; padding: 14px 0; }
@@ -1044,6 +1054,7 @@ const I18N_REMOTE = {
 };
 Object.assign(I18N_REMOTE.ko, { e_server: "서버에 연결하지 못했습니다. 인터넷 연결을 확인하고 [마치고 시험 시작]을 다시 눌러 주세요." });
 const I18N_REMOTE2 = {"ko": {"w_assign": "참여자 번호를 준비하고 있습니다. 잠시만 기다려 주세요. (처음에는 30초쯤 걸릴 수 있습니다)"}, "en": {"backBtn": "← Back", "w_assign": "Preparing your participant number. Please wait a moment. (The first time can take about 30 seconds.)", "errH": "The connection was lost", "errLead": "Sorry. Please start again from the beginning.", "errBtn": "Start again", "e_server": "Could not connect to the server. Please check your internet connection and tap the button again."}, "zh": {"backBtn": "← 返回", "w_assign": "正在准备参与者编号，请稍候。（第一次可能需要约30秒）", "errH": "连接已断开", "errLead": "抱歉，请从头重新开始。", "errBtn": "重新开始", "e_server": "无法连接服务器。请检查网络连接后再点一次按钮。"}, "es": {"backBtn": "← Atrás", "w_assign": "Estamos preparando su número de participante. Espere un momento. (La primera vez puede tardar unos 30 segundos).", "errH": "Se perdió la conexión", "errLead": "Lo sentimos. Vuelva a empezar desde el principio.", "errBtn": "Empezar de nuevo", "e_server": "No se pudo conectar con el servidor. Compruebe su conexión a internet y pulse el botón de nuevo."}, "ja": {"backBtn": "← 戻る", "w_assign": "参加者番号を準備しています。少しお待ちください。（初回は30秒ほどかかることがあります）", "errH": "接続が切れました", "errLead": "申し訳ありません。最初からやり直してください。", "errBtn": "最初から", "e_server": "サーバーに接続できませんでした。インターネット接続を確認して、もう一度ボタンを押してください。"}};
+Object.keys(I18N_REMOTE2).forEach(l => Object.assign(I18N_REMOTE2[l], {"ko": {"q_head": "사전 문항", "q_answered": "{i} / {n} 문항 답함", "q_need": "모든 문항에 답하면 [{b}]을 누를 수 있습니다."}, "en": {"q_head": "Pre-survey", "q_answered": "{i} / {n} answered", "q_need": "Answer all questions to enable [{b}]."}, "zh": {"q_head": "预备问题", "q_answered": "已回答 {i} / {n} 题", "q_need": "回答所有问题后即可点击 [{b}]。"}, "es": {"q_head": "Preguntas previas", "q_answered": "{i} / {n} respondidas", "q_need": "Responda todas las preguntas para activar [{b}]."}, "ja": {"q_head": "事前質問", "q_answered": "{i} / {n} 問 回答済み", "q_need": "すべての質問に答えると [{b}] を押せます。"}}[l]));
 Object.keys(I18N_REMOTE2).forEach(l => Object.assign(I18N_REMOTE[l], I18N_REMOTE2[l]));
 Object.keys(I18N_REMOTE).forEach(l => Object.assign(I18N[l], I18N_REMOTE[l]));
 document.querySelectorAll('[data-i18n-html]').forEach(el => { I18N.ko[el.dataset.i18nHtml] = el.innerHTML; });
@@ -1564,44 +1575,52 @@ $('btnNo').onclick = () => {
 $('btnDeclinedOk').onclick = () => { $('inPid').value = ''; $('inTrial').value = 1; toIntro(); };
 $('btnYes').onclick = () => { if (!pending) return toIntro(); pending.consentAt = nowLocal(); qi = 0; renderQ(); show('vSurvey'); window.scrollTo(0, 0); };
 
+// 사전 문항: 11개를 한 화면에 모두 보여 줌. 모두 답하면 [마치고 시험 시작]이 켜짐([이전]은 언제든 동의 화면으로)
+function qValid(Q, a) {
+  if (Q.num) { const v = a[Q.k]; return typeof v === 'number' && !isNaN(v) && v >= Q.num.min && v <= Q.num.max; }
+  return !!a[Q.k];
+}
+function updateQState() {
+  const a = pending.answers, n = QUESTIONS.filter(Q => qValid(Q, a)).length, all = n === QUESTIONS.length;
+  $('qProg').textContent = T('q_answered', { i: n, n: QUESTIONS.length });
+  $('qBar').style.width = (n / QUESTIONS.length * 100) + '%';
+  $('btnQNext').disabled = !all || finishing;
+  $('qErr').textContent = all ? '' : T('q_need', { b: T('q_finish') });
+  $('qErr').style.color = all ? '' : '#64748B';   // 안내는 회색, 오류는 빨강
+  QUESTIONS.forEach(Q => { const el = document.querySelector(`.qa[data-k="${Q.k}"]`); if (el) el.classList.toggle('done', qValid(Q, a)); });
+}
 function renderQ() {
-  const Q = QUESTIONS[qi], a = pending.answers;
-  $('qErr').textContent = '';
-  $('qProg').textContent = T('q_prog', { i: qi + 1, n: QUESTIONS.length });
-  $('qBar').style.width = ((qi + 1) / QUESTIONS.length * 100) + '%';
-  $('qTitle').textContent = T('q_' + Q.k);
-  $('btnQNext').textContent = qi === QUESTIONS.length - 1 ? T('q_finish') : T('q_next');
-  if (Q.num) {
-    const pre = T('pre_' + Q.k);
-    $('qBody').innerHTML = `<div class="q-num">${pre}<input id="qNum" type="number" inputmode="decimal" min="${Q.num.min}" max="${Q.num.max}" step="${Q.num.step}" value="${a[Q.k] ?? ''}"> ${T('unit_' + Q.k)}</div>`;
-    setTimeout(() => $('qNum') && $('qNum').focus(), 50);
-  } else {
-    $('qBody').innerHTML = '<div class="q-opts">' + Q.opts.map((o, i) => `<button class="q-opt${a[Q.k] === o ? ' on' : ''}" data-v="${o}">${(T('o_' + Q.k) || Q.opts)[i]}</button>`).join('') + '</div>'
-      + (Q.other ? `<input class="q-other" id="qOther" placeholder="${T('q_other')}" style="display:${a[Q.k] === Q.other ? '' : 'none'}" value="${(a[Q.k + '_other'] || '').replace(/"/g, '&quot;')}">` : '');
-    $('qBody').querySelectorAll('.q-opt').forEach(b => b.onclick = () => {
-      a[Q.k] = b.dataset.v;
-      $('qBody').querySelectorAll('.q-opt').forEach(x => x.classList.toggle('on', x === b));
-      if (Q.other && b.dataset.v === Q.other) { $('qOther').style.display = ''; $('qOther').focus(); return; }
-      if (Q.other) $('qOther').style.display = 'none';
-      setTimeout(nextQ, 250);
-    });
-  }
+  const a = pending.answers;
+  $('qTitle').textContent = T('q_head');
+  $('btnQNext').textContent = T('q_finish');
+  $('qBody').innerHTML = QUESTIONS.map((Q, qn) => {
+    let body;
+    if (Q.num) body = `<div class="q-num">${T('pre_' + Q.k)}<input class="qnum" data-k="${Q.k}" type="number" inputmode="decimal" min="${Q.num.min}" max="${Q.num.max}" step="${Q.num.step}" value="${a[Q.k] ?? ''}"> ${T('unit_' + Q.k)}</div><div class="q-err" data-k="${Q.k}"></div>`;
+    else body = '<div class="q-opts">' + Q.opts.map((o, i) => `<button class="q-opt${a[Q.k] === o ? ' on' : ''}" data-k="${Q.k}" data-v="${o}">${(T('o_' + Q.k) || Q.opts)[i]}</button>`).join('') + '</div>'
+      + (Q.other ? `<input class="q-other" data-k="${Q.k}" placeholder="${T('q_other')}" style="display:${a[Q.k] === Q.other ? '' : 'none'}" value="${(a[Q.k + '_other'] || '').replace(/"/g, '&quot;')}">` : '');
+    return `<div class="qa" data-k="${Q.k}"><div class="qa-t"><b>${qn + 1}.</b> ${T('q_' + Q.k)}</div>${body}</div>`;
+  }).join('');
+  $('qBody').querySelectorAll('.q-opt').forEach(b => b.onclick = () => {
+    const Q = QUESTIONS.find(x => x.k === b.dataset.k);
+    a[Q.k] = b.dataset.v;
+    b.parentNode.querySelectorAll('.q-opt').forEach(x => x.classList.toggle('on', x === b));
+    if (Q.other) { const o = $('qBody').querySelector(`.q-other[data-k="${Q.k}"]`); o.style.display = b.dataset.v === Q.other ? '' : 'none'; if (b.dataset.v === Q.other) o.focus(); else a[Q.k + '_other'] = ''; }
+    updateQState();
+  });
+  $('qBody').querySelectorAll('.q-other').forEach(inp => inp.oninput = () => { a[inp.dataset.k + '_other'] = inp.value.trim(); });
+  $('qBody').querySelectorAll('.qnum').forEach(inp => {
+    const Q = QUESTIONS.find(x => x.k === inp.dataset.k), err = $('qBody').querySelector(`.q-err[data-k="${Q.k}"]`);
+    inp.oninput = () => { const v = parseFloat(inp.value); if (isNaN(v)) delete a[Q.k]; else a[Q.k] = v; if (qValid(Q, a)) err.textContent = ''; updateQState(); };
+    inp.onblur = () => { err.textContent = inp.value !== '' && !qValid(Q, a) ? (Q.k === 'age' ? T('e_age') : T('e_range', Q.num)) : ''; };
+  });
+  updateQState();
 }
 function nextQ() {
-  const Q = QUESTIONS[qi], a = pending.answers;
-  if (Q.num) {
-    const v = parseFloat($('qNum').value);
-    if (isNaN(v) || v < Q.num.min || v > Q.num.max) { $('qErr').textContent = Q.k === 'age' ? T('e_age') : T('e_range', Q.num); return; }
-    a[Q.k] = v;
-  } else {
-    if (!a[Q.k]) { $('qErr').textContent = T('e_pick'); return; }
-    if (Q.other) a[Q.k + '_other'] = a[Q.k] === Q.other ? $('qOther').value.trim() : '';
-  }
-  if (qi < QUESTIONS.length - 1) { qi++; renderQ(); window.scrollTo(0, 0); }
-  else finishSurvey();
+  if (!QUESTIONS.every(Q => qValid(Q, pending.answers))) { updateQState(); return; }
+  finishSurvey();
 }
 $('btnQNext').onclick = nextQ;
-$('btnQPrev').onclick = () => { if (finishing) return; if (qi > 0) { qi--; renderQ(); } else { show('vConsent'); } };
+$('btnQPrev').onclick = () => { if (finishing) return; show('vConsent'); window.scrollTo(0, 0); };
 // 위쪽 [← 뒤로]: 시험 시작 전 화면(동의·사전 문항)에서만 보임. 번호 배정 뒤(시험용 번호·휴대폰 연결·시험 중)에는 숨김
 $('btnBack').onclick = () => {
   if (curView === 'vConsent') toIntro();

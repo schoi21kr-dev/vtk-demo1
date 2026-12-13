@@ -37,10 +37,11 @@
   .status b { color: var(--navy); }
   .ok { color: var(--green); } .ng { color: var(--red); }
   /* 숫자판(VNK) — 데모 1 PC 화면과 같은 모양 */
-  .stage { min-height: 460px; display: flex; align-items: center; justify-content: center; }
+  .stage { min-height: 460px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
   .pad-b { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; width: min(420px, 80vw); margin: 0 auto; }
   .b-cell { aspect-ratio: 1; background: #C4E0F5; border: 2px solid #A6D2F0; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 44px; font-weight: bold; color: var(--blue-dark); }
   .b-cell.empty { background: #F8FAFC; border: 2px dashed var(--border); }
+  .pad-b.preview { opacity: .45; }
   .wait-msg { font-size: 22px; color: var(--text-muted); text-align: center; line-height: 1.6; }
   .banner { font-size: 26px; font-weight: bold; padding: 22px 30px; border-radius: 14px; text-align: center; }
   .banner.ok { background: var(--green-bg); color: var(--green); }
@@ -360,7 +361,7 @@ const I18N = {
   "ph_off": "끊김",
   "b_fail3": "3회 모두 실패 — 이 회차를 마칩니다",
   "b_retry": "인증 실패 — 숫자판이 새로 섞입니다",
-  "wait": "참여자가 휴대폰에서 [회차 시작]을 누르면 숫자판이 나옵니다.",
+  "wait": "휴대폰에서 [1회차 시작]을 누르면 숫자가 새로 섞이며 시험이 시작됩니다.",
   "sub_next": "휴대폰에서 다음 회차를 시작하거나 종료합니다",
   "q_prog": "사전 문항 {i} / {n}",
   "q_finish": "마치고 시험 시작",
@@ -488,7 +489,7 @@ const I18N = {
   "ph_off": "disconnected",
   "b_fail3": "All 3 attempts failed: this round is over",
   "b_retry": "Authentication failed: the keypad will be reshuffled",
-  "wait": "The number keypad appears when the participant taps [Start round] on the phone.",
+  "wait": "Tap [Start round 1] on your phone. The digits will be reshuffled and the test will begin.",
   "sub_next": "Start the next round or finish on the phone",
   "q_prog": "Question {i} / {n}",
   "q_finish": "Finish and start the test",
@@ -618,7 +619,7 @@ const I18N = {
   "ph_off": "已断开",
   "b_fail3": "3 次均失败，本轮结束",
   "b_retry": "认证失败，数字键盘将重新打乱",
-  "wait": "参与者在手机上点按 [开始] 后，这里会显示数字键盘。",
+  "wait": "在手机上点按 [开始第1轮] 后，数字会重新打乱，测试随即开始。",
   "sub_next": "请在手机上开始下一轮或结束",
   "q_prog": "问题 {i} / {n}",
   "q_finish": "完成并开始测试",
@@ -748,7 +749,7 @@ const I18N = {
   "ph_off": "desconectado",
   "b_fail3": "Los 3 intentos fallaron: esta ronda ha terminado",
   "b_retry": "Autenticación fallida: el teclado se volverá a mezclar",
-  "wait": "El teclado numérico aparecerá cuando el participante pulse [Iniciar ronda] en el teléfono.",
+  "wait": "Pulse [Iniciar ronda 1] en el teléfono. Los números se mezclarán de nuevo y comenzará la prueba.",
   "sub_next": "Inicie la siguiente ronda o finalice en el teléfono",
   "q_prog": "Pregunta {i} / {n}",
   "q_finish": "Terminar y empezar la prueba",
@@ -878,7 +879,7 @@ const I18N = {
   "ph_off": "切断",
   "b_fail3": "3 回とも失敗しました。この回を終了します",
   "b_retry": "認証に失敗しました。数字キーパッドを並び替えます",
-  "wait": "参加者がスマートフォンで [開始] を押すと数字キーパッドが表示されます。",
+  "wait": "スマートフォンで [第1回 開始] を押すと、数字がシャッフルされてテストが始まります。",
   "sub_next": "スマートフォンで次の回を始めるか、終了してください",
   "q_prog": "質問 {i} / {n}",
   "q_finish": "終えてテストを開始",
@@ -1359,6 +1360,12 @@ function padHtml(pi) {
   return h + '</div>';
 }
 function setStage(html) { $('stage').innerHTML = html; }
+// 시험 시작 전: VNK 화면을 미리 보여 줌(흐리게). 휴대폰에서 [1회차 시작]을 누르면 서버가 새로 섞은 VNK로 바뀌고 그때부터 시간을 잼
+function waitStage() {
+  const d = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], r = new Uint32Array(10); crypto.getRandomValues(r);
+  for (let i = 9; i > 0; i--) { const j = r[i] % (i + 1); [d[i], d[j]] = [d[j], d[i]]; }
+  return padHtml(d).replace('class="pad-b"', 'class="pad-b preview"') + `<div class="wait-msg" style="margin-top:18px;font-size:19px">${T('wait')}</div>`;
+}
 function renderTable() {
   const rows = loadRows().filter(r => room && r.session_id === room.key.slice(0, 8));
   $('tbl').querySelector('tbody').innerHTML = rows.map(r => `<tr><td>${r.trial}</td><td>${r.attempt}</td><td class="${r.result === '성공' ? 'ok' : 'ng'}">${r.result}</td><td>${r.duration_s}</td><td>${r.first_touch_s}</td><td>${r.delete_count}</td><td>${r.wrong_key_count}</td><td>${r.key_count}</td></tr>`).join('');
@@ -1380,7 +1387,7 @@ function renderState() {
   $('btnAbort').disabled = !busy;
   if (state.state === 'failed') setStage(`<div class="banner ng">${T('b_fail3')}</div>`);
   if (state.state === 'retry') setStage(`<div class="banner ng">${T('b_retry')}</div>`);
-  if (state.state === 'ready' && !$('stage').querySelector('.banner')) setStage(`<div class="wait-msg">${T('wait')}</div>`);
+  if (state.state === 'ready' && !$('stage').querySelector('.banner') && !$('stage').querySelector('.pad-b.preview')) setStage(waitStage());
   if ((state.state === 'success' || state.state === 'failed') && $('stage').querySelector('.banner')) {
     const b = $('stage').querySelector('.banner');
     if (!b.querySelector('.sub')) b.insertAdjacentHTML('beforeend', '<div class="sub" style="font-size:16px;font-weight:normal;margin-top:8px">' + T('sub_next') + '</div>');
@@ -1665,7 +1672,7 @@ async function openSession(body, pre) {
     const d = pre || await r.json();
     if (!r.ok) { show('vSetup'); $('setupErr').textContent = (d.error || '오류') + ` — ${body.participant} 사전 문항 응답은 저장되었습니다. 이 번호를 직접 넣고 다시 시작해 주세요.`; return; }
     room = { key: d.key, participant: d.participant, phoneUrl: d.phoneUrl, pin: REMOTE ? null : body.pin };
-    setStage(`<div class="wait-msg">${T('wait')}</div>`);   // 앞 참여자 화면 지우기
+    setStage(waitStage());   // 앞 참여자 화면 지우기 + 시작 전 VNK 미리 보기
     sessionStorage.setItem(ACTIVE_KEY, JSON.stringify(room));
     // 새 QR을 먼저 다 그린 뒤 휴대폰 연결 화면을 보여 줌(앞 참여자의 QR이나 빈 화면이 잠깐 보이지 않게)
     d.phoneUrl += '&lang=' + LANG + (REMOTE ? '&r=1' : '');   // 휴대폰도 같은 언어로

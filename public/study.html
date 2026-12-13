@@ -1648,7 +1648,13 @@ async function finishSurvey2() {
   if (manual) return openSession(body);
   $('numPid').textContent = body.participant;
   $('numPin').innerHTML = body.pin.split('').map(c => `<div>${c}</div>`).join('');
-  $('btnNumOk').onclick = () => { $('numPin').innerHTML = ''; openSession(body, pre); };   // 화면에서 번호 지움
+  $('btnNumOk').disabled = false;
+  $('btnNumOk').onclick = async () => {   // 연결 화면이 준비될 때까지 이 화면에 머묾(두 번 눌러도 한 번만)
+    if ($('btnNumOk').disabled) return;
+    $('btnNumOk').disabled = true;
+    await openSession(body, pre);
+    $('numPin').innerHTML = ''; $('btnNumOk').disabled = false;   // 화면에서 번호 지움
+  };
   show('vNumber'); window.scrollTo(0, 0);
 }
 
@@ -1661,13 +1667,14 @@ async function openSession(body, pre) {
     room = { key: d.key, participant: d.participant, phoneUrl: d.phoneUrl, pin: REMOTE ? null : body.pin };
     setStage(`<div class="wait-msg">${T('wait')}</div>`);   // 앞 참여자 화면 지우기
     sessionStorage.setItem(ACTIVE_KEY, JSON.stringify(room));
-    await joinRoom();
-    show('vPair');
-    const canvas = document.createElement('canvas');
-    $('qr').innerHTML = ''; $('qr').appendChild(canvas);
+    // 새 QR을 먼저 다 그린 뒤 휴대폰 연결 화면을 보여 줌(앞 참여자의 QR이나 빈 화면이 잠깐 보이지 않게)
     d.phoneUrl += '&lang=' + LANG + (REMOTE ? '&r=1' : '');   // 휴대폰도 같은 언어로
-    QRCode.toCanvas(canvas, d.phoneUrl, { width: 300, margin: 2, color: { dark: '#1E2761', light: '#ffffff' } }, () => {});
+    const canvas = document.createElement('canvas');
+    await new Promise(res => QRCode.toCanvas(canvas, d.phoneUrl, { width: 300, margin: 2, color: { dark: '#1E2761', light: '#ffffff' } }, () => res()));
+    $('qr').innerHTML = ''; $('qr').appendChild(canvas);
     $('pairUrl').textContent = d.phoneUrl;
+    await joinRoom();
+    if (room) show('vPair');
   } catch (e) { show('vSetup'); $('inPid').value = body.participant; $('setupErr').textContent = '서버 연결 오류: ' + e.message + ` — ${body.participant} 사전 문항 응답은 저장되었습니다. 시험용 번호를 넣고 다시 시작해 주세요.`; }
 }
 

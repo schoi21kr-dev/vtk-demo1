@@ -73,7 +73,7 @@ module.exports = function attachStudy(app, io) {
   const remoteKeys = new Map();     // key → { participant, at } (결과 제출 확인용, 24시간 보관)
   setInterval(() => { const now = Date.now(); for (const [k, v] of remoteKeys) if (now - v.at > 24 * 3600 * 1000) remoteKeys.delete(k); }, 30 * 60 * 1000);
   async function sheetCall(body) {
-    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 25000);
+    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 45000);   // Apps Script는 오래 쉬다 처음 부를 때 느림
     try {
       const r = await fetch(SHEET_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...body, token: SHEET_TOKEN }), redirect: 'follow', signal: ctl.signal });
       const text = await r.text();
@@ -89,7 +89,11 @@ module.exports = function attachStudy(app, io) {
   const okCell = (v) => v == null ? '' : typeof v === 'number' ? v : String(v).slice(0, 300);
 
   // 상태 확인. ?check=1 이면 Google 시트 연결까지 시험(설정 확인용)
+  let lastWarm = 0;
   app.get('/api/study/remote/status', async (req, res) => {
+    if (req.query.warm && remoteOn() && Date.now() - lastWarm > 5 * 60 * 1000) {   // 안내 화면을 열 때 시트 스크립트를 미리 깨움(5분에 한 번)
+      lastWarm = Date.now(); sheetCall({ action: 'ping' }).catch(() => {});
+    }
     if (!req.query.check) return res.json({ on: remoteOn() });
     if (!remoteOn()) return res.json({ on: false, sheet: '환경 변수 STUDY_SHEET_URL, STUDY_SHEET_TOKEN 이 없습니다' });
     try { await sheetCall({ action: 'ping' }); res.json({ on: true, sheet: 'ok' }); }
@@ -102,7 +106,8 @@ module.exports = function attachStudy(app, io) {
     const group = parseInt(req.body.group, 10);
     if (!(group >= 1 && group <= 5)) return res.status(400).json({ error: 'group' });
     let participant;
-    try { participant = (await sheetCall({ action: 'assign', group })).participant; }
+    const reqId = /^[0-9a-f]{16}$/.test(String(req.body.req || '')) ? String(req.body.req) : '';
+    try { participant = (await sheetCall({ action: 'assign', group, req: reqId })).participant; }
     catch (e) { console.log('[Study] remote assign 실패:', e.message); return res.status(502).json({ error: 'sheet' }); }
     if (!/^R[1-5]\d{3,4}$/.test(participant || '')) return res.status(502).json({ error: 'sheet' });
     const pin = serverPin();

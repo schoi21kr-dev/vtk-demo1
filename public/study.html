@@ -262,6 +262,12 @@ body:not(.remote) .remote-only{display:none!important}
     <h2 data-i18n-html="offH">지금은 원격 시험을 받지 않습니다</h2>
     <div class="lead" data-i18n-html="offLead">준비 중입니다. 잠시 뒤 다시 열어 주세요.</div>
   </div>
+  <!-- 원격: 시험 세션 연결 실패 -->
+  <div class="panel center" id="vRemoteErr" style="display:none">
+    <h2 data-i18n-html="errH">연결이 끊겼습니다</h2>
+    <div class="lead" data-i18n-html="errLead">죄송합니다. 처음부터 다시 시작해 주세요.</div>
+    <div style="margin-top:18px"><button class="btn btn-navy btn-big" id="btnRemoteRestart" data-i18n-html="errBtn">처음으로</button></div>
+  </div>
 
   <!-- 2. 휴대폰 연결 -->
   <div class="panel center" id="vPair" style="display:none">
@@ -1031,6 +1037,9 @@ const I18N_REMOTE = {
   "r_copied": "アドレスをコピーしました。"
  }
 };
+Object.assign(I18N_REMOTE.ko, { e_server: "서버에 연결하지 못했습니다. 인터넷 연결을 확인하고 [마치고 시험 시작]을 다시 눌러 주세요." });
+const I18N_REMOTE2 = {"ko": {"w_assign": "참여자 번호를 준비하고 있습니다. 잠시만 기다려 주세요. (처음에는 30초쯤 걸릴 수 있습니다)"}, "en": {"w_assign": "Preparing your participant number. Please wait a moment. (The first time can take about 30 seconds.)", "errH": "The connection was lost", "errLead": "Sorry. Please start again from the beginning.", "errBtn": "Start again", "e_server": "Could not connect to the server. Please check your internet connection and tap the button again."}, "zh": {"w_assign": "正在准备参与者编号，请稍候。（第一次可能需要约30秒）", "errH": "连接已断开", "errLead": "抱歉，请从头重新开始。", "errBtn": "重新开始", "e_server": "无法连接服务器。请检查网络连接后再点一次按钮。"}, "es": {"w_assign": "Estamos preparando su número de participante. Espere un momento. (La primera vez puede tardar unos 30 segundos).", "errH": "Se perdió la conexión", "errLead": "Lo sentimos. Vuelva a empezar desde el principio.", "errBtn": "Empezar de nuevo", "e_server": "No se pudo conectar con el servidor. Compruebe su conexión a internet y pulse el botón de nuevo."}, "ja": {"w_assign": "参加者番号を準備しています。少しお待ちください。（初回は30秒ほどかかることがあります）", "errH": "接続が切れました", "errLead": "申し訳ありません。最初からやり直してください。", "errBtn": "最初から", "e_server": "サーバーに接続できませんでした。インターネット接続を確認して、もう一度ボタンを押してください。"}};
+Object.keys(I18N_REMOTE2).forEach(l => Object.assign(I18N_REMOTE[l], I18N_REMOTE2[l]));
 Object.keys(I18N_REMOTE).forEach(l => Object.assign(I18N[l], I18N_REMOTE[l]));
 document.querySelectorAll('[data-i18n-html]').forEach(el => { I18N.ko[el.dataset.i18nHtml] = el.innerHTML; });
 let LANG = (() => { const ok = (c) => I18N[c] ? c : null; return ok(new URLSearchParams(location.search).get('lang')) || ok(localStorage.getItem('vtkStudyLang')) || 'ko'; })();
@@ -1336,7 +1345,7 @@ $('btnDelPid').onclick = () => {
 };
 
 // ── 화면 ──
-function show(view) { ['vLock', 'vSetup', 'vIntro', 'vPhoneOnly', 'vRemoteOff', 'vConsent', 'vSurvey', 'vNumber', 'vDeclined', 'vDone', 'vPair', 'vRun', 'vResults'].forEach(v => $(v).style.display = (v === view ? '' : 'none')); }
+function show(view) { ['vLock', 'vSetup', 'vIntro', 'vPhoneOnly', 'vRemoteOff', 'vRemoteErr', 'vConsent', 'vSurvey', 'vNumber', 'vDeclined', 'vDone', 'vPair', 'vRun', 'vResults'].forEach(v => $(v).style.display = (v === view ? '' : 'none')); }
 function padHtml(pi) {
   const cellDigit = new Array(12).fill(null);
   for (let d = 0; d < 10; d++) cellDigit[NUMERIC_INDICES[pi[d]]] = d;
@@ -1582,16 +1591,37 @@ function nextQ() {
 $('btnQNext').onclick = nextQ;
 $('btnQPrev').onclick = () => { if (qi > 0) { qi--; renderQ(); } else { show('vConsent'); } };
 
+let finishing = false;   // 마지막 문항을 두 번 눌러도 한 번만 처리
 async function finishSurvey() {
+  if (finishing || !pending) return;
+  finishing = true;
+  try { await finishSurvey2(); } finally { finishing = false; }
+}
+// 원격: 서버(→Google 시트)에서 참여자 번호 받기. 느리면 기다리는 안내를 보여 주고, 실패하면 같은 요청 번호로 2번 더 시도
+// (같은 요청 번호는 시트 스크립트가 같은 참여자 번호를 돌려주므로 번호가 건너뛰지 않음)
+async function remoteAssign() {
+  const req = pending.req || (pending.req = [...crypto.getRandomValues(new Uint8Array(8))].map(x => x.toString(16).padStart(2, '0')).join(''));
+  const body = JSON.stringify({ group: ageDigit(pending.answers.age), lang: LANG, req });
+  for (let i = 0; i < 3; i++) {
+    try {
+      const r = await fetch('/api/study/remote/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+      const d = await r.json();
+      if (r.ok) return d;
+      if (r.status === 503) return null;   // 원격 시험 설정 꺼짐
+    } catch (_) {}
+    await new Promise(res => setTimeout(res, 1500));
+  }
+  return null;
+}
+async function finishSurvey2() {
   let pre = null;
   if (REMOTE) {
-    $('btnQNext').disabled = true;
-    try {
-      const r = await fetch('/api/study/remote/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ group: ageDigit(pending.answers.age), lang: LANG }) });
-      pre = await r.json();
-      if (!r.ok) throw new Error(pre.error);
-    } catch (e) { $('btnQNext').disabled = false; $('qErr').textContent = T('e_server'); return; }
-    $('btnQNext').disabled = false;
+    const body = $('qBody').innerHTML;
+    $('btnQNext').disabled = true; $('btnQPrev').disabled = true; $('qErr').textContent = '';
+    $('qBody').innerHTML = `<div class="lead" style="text-align:center;padding:24px 0">⏳ ${T('w_assign')}</div>`;
+    pre = await remoteAssign();
+    $('btnQNext').disabled = false; $('btnQPrev').disabled = false;
+    if (!pre) { renderQ(); $('qErr').textContent = T('e_server'); return; }
     pending.participant = pre.participant; pending.pin = pre.pin;
   } else if (!pending.manual) {
     const pid = nextPid(pending.answers.age);
@@ -1633,7 +1663,7 @@ async function openSession(body, pre) {
 function joinRoom() {
   return new Promise((resolve) => {
     socket.emit('study-join', { key: room.key, role: 'display' }, (res) => {
-      if (!res || !res.ok) { sessionStorage.removeItem(ACTIVE_KEY); room = null; show('vSetup'); $('setupErr').textContent = (res && res.error) || '시험 세션 오류'; return resolve(false); }
+      if (!res || !res.ok) { sessionStorage.removeItem(ACTIVE_KEY); room = null; if (REMOTE) { show('vRemoteErr'); return resolve(false); } show('vSetup'); $('setupErr').textContent = (res && res.error) || '시험 세션 오류'; return resolve(false); }
       state = res.state; renderState(); renderTable(); syncClock(); resolve(true);
     });
   });
@@ -1774,7 +1804,8 @@ if (REMOTE) {
     if (navigator.share) { $('btnRShare').style.display = ''; $('btnRShare').onclick = () => navigator.share({ url }).catch(() => {}); }
   } else {
     show('vIntro');
-    fetch('/api/study/remote/status').then(r => r.json()).then(d => { if (!d.on && !room) show('vRemoteOff'); }).catch(() => {});
+    fetch('/api/study/remote/status?warm=1').then(r => r.json()).then(d => { if (!d.on && !room) show('vRemoteOff'); }).catch(() => {});   // warm=1: 시트 스크립트를 미리 깨워 둠
+    $('btnRemoteRestart').onclick = () => { location.href = location.pathname; };
     if (loadOutbox().length) flushOutbox(null);   // 지난번에 못 보낸 결과
   }
 } else show('vIntro');   // /study 를 열면 안내 화면부터

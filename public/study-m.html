@@ -52,6 +52,7 @@
 <script src="/socket.io/socket.io.js"></script>
 <script>
 const key = new URLSearchParams(location.search).get('k');
+const SID = /^[a-f0-9]{16,32}$/.test(new URLSearchParams(location.search).get('s') || '') ? new URLSearchParams(location.search).get('s') : null;   // 대기 연결(한 번 연결해 두면 다음 시험부터 자동)
 // 언어별 문구 사전(아이패드에서 고른 언어가 주소의 lang으로 넘어옴). 언어를 늘릴 때 여기에 한 덩어리 추가
 const I18N = {
  "ko": {
@@ -202,6 +203,8 @@ const I18N = {
 };
 const I18N_END = {"ko": {"ended_r": "시험이 끝났습니다. 참여해 주셔서 감사합니다.", "count": "{n}초 후에 화면이 자동으로 닫힙니다.", "closed": "시험이 끝났습니다. 이 창을 닫으셔도 됩니다."}, "en": {"ended_r": "The test is complete. Thank you for taking part.", "count": "This screen will close automatically in {n} seconds.", "closed": "The test is complete. You may close this window."}, "zh": {"ended_r": "测试已结束。感谢您的参与。", "count": "本页面将在 {n} 秒后自动关闭。", "closed": "测试已结束。您可以关闭此窗口。"}, "es": {"ended_r": "La prueba ha terminado. Gracias por participar.", "count": "Esta pantalla se cerrará automáticamente en {n} segundos.", "closed": "La prueba ha terminado. Ya puede cerrar esta ventana."}, "ja": {"ended_r": "テストが終了しました。ご参加ありがとうございました。", "count": "{n} 秒後に画面が自動で閉じます。", "closed": "テストが終了しました。このウィンドウを閉じてもかまいません。"}};
 Object.keys(I18N_END).forEach(l => Object.assign(I18N[l], I18N_END[l]));
+const I18N_ST = {"ko": {"standby": "연결되었습니다. 이 화면을 켜 둔 채로 두세요.<br>PC에서 시험이 시작되면 자동으로 이어집니다.", "back_count": "{n}초 후 다음 참여자 대기 화면으로 돌아갑니다."}, "en": {"standby": "Connected. Please keep this screen on.<br>It will continue automatically when the test starts on the PC.", "back_count": "Returning to the standby screen in {n} seconds."}, "zh": {"standby": "已连接。请保持此屏幕开启。<br>电脑上开始测试后将自动继续。", "back_count": "{n} 秒后返回等待页面。"}, "es": {"standby": "Conectado. Mantenga esta pantalla encendida.<br>Continuará automáticamente cuando la prueba empiece en el PC.", "back_count": "Volviendo a la pantalla de espera en {n} segundos."}, "ja": {"standby": "接続しました。この画面をつけたままにしてください。<br>PC でテストが始まると自動で続きます。", "back_count": "{n} 秒後に待機画面に戻ります。"}};
+Object.keys(I18N_ST).forEach(l => Object.assign(I18N[l], I18N_ST[l]));
 const LANG = I18N[new URLSearchParams(location.search).get('lang')] ? new URLSearchParams(location.search).get('lang') : 'ko';
 function T(key, v) { let t = I18N[LANG][key] !== undefined ? I18N[LANG][key] : I18N.ko[key]; if (v) t = t.replace(/\{(\w+)\}/g, (m, k) => v[k]); return t; }
 document.documentElement.lang = LANG;
@@ -315,21 +318,40 @@ socket.on('study-ended', () => {
   let left = 5;
   const tick = () => {
     if (left <= 0) {
-      clearInterval(tm); setMsg(REMOTE_M ? T('closed') : T('ended'));
+      clearInterval(tm);
+      if (SID && !REMOTE_M) { location.replace(standbyUrl()); return; }   // 대면: 다음 참여자 대기 화면으로
+      setMsg(REMOTE_M ? T('closed') : T('ended'));
       try { window.close(); } catch (_) {}
       return;
     }
-    setMsg(`${head}<div style="margin-top:12px;font-size:15px;font-weight:normal;color:#64748B">${T('count', { n: left })}</div>`); left--;
+    setMsg(`${head}<div style="margin-top:12px;font-size:15px;font-weight:normal;color:#64748B">${T(SID && !REMOTE_M ? 'back_count' : 'count', { n: left })}</div>`); left--;
   };
   const tm = setInterval(tick, 1000); tick();
   socket.disconnect();
 });
+function standbyUrl() { return `/study/m?s=${SID}&lang=${LANG}`; }
+function standbyView() {
+  $('ctl').style.display = 'none'; $('hint').innerHTML = ''; $('progress').style.display = 'none'; $('padA').style.display = 'none';
+  setMsg(T('standby')); keepAwake();
+}
+// 대기 화면이 꺼지면 연결이 끊기므로, 지원하는 브라우저에서는 화면 꺼짐을 막음
+let wl = null;
+async function keepAwake() { try { if ('wakeLock' in navigator && !wl && document.visibilityState === 'visible') { wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => { wl = null; }); } } catch (_) {} }
+document.addEventListener('visibilitychange', () => { if (SID) keepAwake(); });
+// PC가 새 시험을 열면 그 시험으로 바로 들어감
+socket.on('station-go', (d) => {
+  if (!SID || !d || !d.key || d.key === key) return;
+  location.replace(`/study/m?k=${encodeURIComponent(d.key)}&s=${SID}&lang=${d.lang || LANG}${d.r ? '&r=1' : ''}`);
+});
 socket.on('connect', () => {
+  if (SID) socket.emit('station-join', { sid: SID, role: 'phone' });
+  if (!key && SID) { standbyView(); return; }
   if (!key) { setMsg(T('rescan')); return; }
   if (ended) return;
   socket.emit('study-join', { key, role: 'phone' }, (res) => {
     if (!res || !res.ok) { setMsg((LANG === 'ko' && res && res.error) || T('conn_err')); return; }
     pinLen = res.state.pinLen; renderProgress();
+    if (SID) keepAwake();
     if (/^\d{4,6}$/.test(res.hint || '')) $('hint').innerHTML = T('test_no') + '<b>' + res.hint + '</b>';
     st = res.state;
     if (res.state.state !== 'showing') { setMsg(T('connected')); renderCtl(); }

@@ -249,6 +249,34 @@ module.exports = function attachStudy(app, io) {
     // 시계 맞춤: 클라이언트가 보낸 시각을 그대로 돌려주며 서버 시각을 덧붙임
     socket.on('study-tsync', (c0, ack) => { if (typeof ack === 'function') ack({ c0, s: Date.now() }); });
 
+    // ── 대기 연결(station): 휴대폰을 한 번 연결해 두면 다음 참여자부터 QR 없이 자동으로 이어짐 ──
+    const SID_RE = /^[a-f0-9]{16,32}$/;
+    const stationLast = module.exports.stationLast || (module.exports.stationLast = new Map());
+    const stationPhones = (sid) => { const r = io.sockets.adapter.rooms.get(`station-${sid}`); return r ? r.size : 0; };
+    const stationNotify = (sid) => io.to(`station-disp-${sid}`).emit('station-state', { phones: stationPhones(sid) });
+    socket.on('station-join', ({ sid, role } = {}, ack) => {
+      if (!SID_RE.test(String(sid || ''))) { if (typeof ack === 'function') ack({ ok: false }); return; }
+      if (role === 'phone') {
+        socket.join(`station-${sid}`); socket.data.station = sid;
+        // 화면이 꺼져 있던 사이 PC가 시험을 열었으면 다시 알려 줌(2분 안, 아직 휴대폰이 안 붙은 시험만)
+        const last = stationLast.get(sid), rm = last && rooms.get(last.key);
+        if (rm && !rm.phoneConnected && Date.now() - last.at < 120000) socket.emit('station-go', last.msg);
+      }
+      else socket.join(`station-disp-${sid}`);
+      if (typeof ack === 'function') ack({ ok: true, phones: stationPhones(sid) });
+      stationNotify(sid);
+    });
+    // PC가 새 시험 세션을 열면 대기 중인 휴대폰에 그 세션으로 들어오라고 알림
+    socket.on('station-go', ({ sid, key, lang, r } = {}, ack) => {
+      if (!SID_RE.test(String(sid || '')) || !rooms.get(key)) { if (typeof ack === 'function') ack({ phones: 0 }); return; }
+      const n = stationPhones(sid);
+      const msg = { key, lang: /^[a-z]{2}$/.test(lang || '') ? lang : 'ko', r: !!r };
+      stationLast.set(sid, { key, msg, at: Date.now() });
+      if (n) io.to(`station-${sid}`).emit('station-go', msg);
+      if (typeof ack === 'function') ack({ phones: n });
+    });
+    socket.on('station-leave', () => { const sid = socket.data.station; if (sid) { socket.leave(`station-${sid}`); socket.data.station = null; stationNotify(sid); } });
+
     socket.on('study-join', ({ key, role, rtt }, ack) => {
       const room = rooms.get(key);
       if (!room) { if (typeof ack === 'function') ack({ ok: false, error: '시험 세션이 없거나 끝났습니다' }); return; }
@@ -356,6 +384,7 @@ module.exports = function attachStudy(app, io) {
     });
 
     socket.on('disconnect', () => {
+      if (socket.data.station) stationNotify(socket.data.station);
       const key = socket.data.studyKey; const room = key && rooms.get(key);
       if (!room) return;
       if (socket.data.studyRole === 'phone') {

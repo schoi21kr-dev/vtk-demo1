@@ -321,7 +321,7 @@ socket.on('study-ended', () => {
       clearInterval(tm);
       if (SID && !REMOTE_M) { location.replace(standbyUrl()); return; }   // 대면: 다음 참여자 대기 화면으로
       setMsg(REMOTE_M ? T('closed') : T('ended'));
-      try { window.close(); } catch (_) {}
+      // 창을 스크립트로 닫으면 그 밑에 있던 다른 탭(예: VTK 데모)이 보여 헷갈리므로 닫지 않고 종료 화면만 남김
       return;
     }
     setMsg(`${head}<div style="margin-top:12px;font-size:15px;font-weight:normal;color:#64748B">${T(SID && !REMOTE_M ? 'back_count' : 'count', { n: left })}</div>`); left--;

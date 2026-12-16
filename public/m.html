@@ -77,6 +77,8 @@
   .pw-notice { margin: 14px auto 0; font-size: 18px; color: #64748B; text-align: center; line-height: 1.5; }
   .pw-notice b { color: #B07C3A; letter-spacing: 2px; }
   .pw-notice-vik { margin: 10px auto 2px; font-size: 16px; }
+  .demo-hint { text-align: center; color: var(--navy); font-size: 17px; margin: 2px 0 8px; }
+  .demo-hint b { font-size: 22px; letter-spacing: 3px; margin-left: 4px; }
   /* 인증 결과 배너 (화면 가운데) */
   .auth-screen { display: flex; align-items: center; justify-content: center; min-height: 300px; padding: 30px 18px; }
   .auth-banner { width: 100%; max-width: 360px; padding: 26px 24px; border-radius: 16px; font-size: 20px; font-weight: bold; text-align: center; line-height: 1.5; }
@@ -301,6 +303,9 @@ let LANG = (function () {
   if (q === 'ko' || q === 'en') return q;
   return (navigator.language || '').toLowerCase().startsWith('ko') ? 'ko' : 'en';
 })();
+// 시연용 임시번호(시험 모드처럼 VIK 화면 위에 항상 표시). 관리자 인증·관리자 계정에서는 표시하지 않음
+let demoHint = null;
+I18N.ko.tempNo = '임시번호'; I18N.en.tempNo = 'Temp No.';
 function t(key) { return (I18N[LANG] && I18N[LANG][key] !== undefined) ? I18N[LANG][key] : I18N.ko[key]; }
 
 // 서버가 보낸 사유 코드를 현재 언어 문구로 변환
@@ -399,6 +404,7 @@ async function init() {
     requireDevice = !!data.requireDevice;
     account = data.account || null;
     password = (data.password != null) ? String(data.password) : null;
+    demoHint = /^\d{4,6}$/.test(data.hint || '') ? data.hint : null;
     // 매칭 화면 단계에서도 KO/EN 동기화를 받도록 방에 먼저 참여(PC 전환은 아직 안 됨)
     socket.emit('join-mobile', { sid });
     // 세션 확인(숫자 매칭): PC에 표시된 번호를 후보 3개 중에서 고르게 함 (만료 타이머는 매칭 성공 후 시작)
@@ -412,7 +418,7 @@ async function startAdminAuth() {
     const res = await fetch('/api/admin/pair/' + adminAsid + '?n=' + encodeURIComponent(nonce));
     if (!res.ok) { showError(t('errPair'), t('errPairMsg')); return; }
     const d = await res.json();
-    adminMode = true; adminAction = d.action; account = d.account; pi = null; pwLen = 4;
+    adminMode = true; adminAction = d.action; account = d.account; pi = null; pwLen = 4; demoHint = null;
     renderPadA();                              // VIK 입력 패드
     startPhoneCountdown(d.qrTtlMs || 60000);
   } catch (e) { showError(t('errConn'), e.message); }
@@ -665,7 +671,7 @@ function showError(title, msg) {
 function renderPadA() {
   setHomeEnabled(true);   // VIK 입력 화면: 홈 버튼 다시 활성화
   lockedShown = false;
-  let html = `
+  let html = ((demoHint && !adminMode) ? `<div class="demo-hint">${t('tempNo')}<b>${demoHint}</b></div>` : '') + `
     <div class="progress" id="progress"></div>
     <div class="pad-a" id="padA"></div>
     <div class="pw-notice pw-notice-vik" id="pwNoticeVik">${t('pwNoticeShort')}</div>`;

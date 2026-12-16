@@ -404,9 +404,16 @@ app.get('/api/pair/:sid', async (req, res) => {
     sid, n: 4,
     account: session.account, requireDevice: session.requireDevice,
     matchCandidates: session.matchCandidates,
-    accessInfo: session.accessInfo, qrTtlMs: QR_TTL_MS
+    accessInfo: session.accessInfo, qrTtlMs: QR_TTL_MS,
+    hint: demoHintFor(session.account)
   });
 });
+// 시연용 임시번호: 휴대폰 VIK 화면에 항상 보여 줌(시험 모드와 같은 방식). 관리자 계정·관리자 번호와 같은 계정은 보여 주지 않음
+function demoHintFor(account) {
+  if (!account || account === 'admin') return null;
+  const pw = SEED_ACCOUNTS[account] || DEMO_PASSWORD;
+  return pw === SEED_ACCOUNTS.admin ? null : pw;
+}
 
 // 숫자 매칭 검증 — 휴대폰이 고른 번호가 세션의 정답(matchNum)과 일치하는지 서버가 판정
 app.post('/api/match', (req, res) => {

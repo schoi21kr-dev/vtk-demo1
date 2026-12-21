@@ -362,6 +362,7 @@ app.post('/auth/start', (req, res) => {
   const geoPromise = geoLookup(clientIpOf(req)).then(loc => { accessInfo.location = loc; return loc; });
   sessions.set(sid, {
     sid, account, pi, requireDevice, deviceVerified: false, authChallenge: null,
+    tempPin: account === 'admin' ? null : randomTempPin(),   // admin은 등록 번호(2468), 그 밖의 계정은 QR(세션)마다 새 임시번호
     matchNum, matchCandidates: null, matchOk: false,
     mobileConnected: false, status: 'waiting_for_mobile', createdAt: now,
     nonce, qrExpiresAt: now + QR_TTL_MS, qrUsed: false, accessInfo, geoPromise
@@ -405,14 +406,15 @@ app.get('/api/pair/:sid', async (req, res) => {
     account: session.account, requireDevice: session.requireDevice,
     matchCandidates: session.matchCandidates,
     accessInfo: session.accessInfo, qrTtlMs: QR_TTL_MS,
-    hint: demoHintFor(session.account)
+    hint: session.tempPin || null   // 체험 계정: 이번 세션 임시번호를 휴대폰 VIK 위에 표시(admin은 표시 안 함)
   });
 });
-// 시연용 임시번호: 휴대폰 VIK 화면에 항상 보여 줌(시험 모드와 같은 방식). 관리자 계정·관리자 번호와 같은 계정은 보여 주지 않음
-function demoHintFor(account) {
-  if (!account || account === 'admin') return null;
-  const pw = SEED_ACCOUNTS[account] || DEMO_PASSWORD;
-  return pw === SEED_ACCOUNTS.admin ? null : pw;
+// 체험용 임시번호: 숫자가 겹치지 않는 4자리, 1234·9876 같은 연속 번호 제외(사용성 연구와 같은 규칙)
+function randomTempPin() {
+  const d = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+  for (let i = 9; i > 0; i--) { const j = crypto.randomInt(i + 1); [d[i], d[j]] = [d[j], d[i]]; }
+  const pin = d.slice(0, 4).join('');
+  return ('0123456789'.includes(pin) || '9876543210'.includes(pin)) ? randomTempPin() : pin;
 }
 
 // 숫자 매칭 검증 — 휴대폰이 고른 번호가 세션의 정답(matchNum)과 일치하는지 서버가 판정
@@ -493,7 +495,7 @@ app.post('/auth/submit', (req, res) => {
   const computedDigits = cSequence.map(cellIdx => cellLayout[cellIdx]);
   if (computedDigits.includes(null) || computedDigits.includes(undefined)) return res.json({ ok: false, reasonCode: 'badCoord', reason: '잘못된 좌표' });
   const enteredPassword = computedDigits.join('');
-  const success = sha256(enteredPassword + a.salt) === a.commitment;
+  const success = session.tempPin ? enteredPassword === session.tempPin : sha256(enteredPassword + a.salt) === a.commitment;
   console.log(`[Submit] session=${sid} account=${session.account} success=${success}`);
 
   if (success) {

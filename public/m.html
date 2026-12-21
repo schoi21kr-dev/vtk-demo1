@@ -652,7 +652,7 @@ function showLocked() {
     `<button class="guide-btn ghost" id="lockedScan"${demoLock ? ' disabled style="opacity:0.4;pointer-events:none;"' : ''}>📷 ${t('regGoScan')}</button></div>`;
   const ls = document.getElementById('lockedScan');
   if (ls && !demoLock) ls.onclick = startCameraScan;   // 보안 모드만: PC의 '잠금 해제' QR을 스캔해 관리자 인증 진행
-  setHomeEnabled(!demoLock);   // 체험 모드 잠금: 홈 버튼 비활성화(잠금 해제 전까지)
+  setHomeEnabled(true);   // 어느 화면에서든 홈 사용 가능(잠금은 서버가 계정 단위로 유지하므로 새로 스캔해도 풀리지 않음)
   setTimeout(fitToScreen, 0);
 }
 // 취소 → PC는 새 QR 재발급(서버가 pc-sid에 renew-session 중계), 휴대폰은 취소 안내
@@ -915,7 +915,7 @@ socket.on('account-unlocked', () => {
 socket.on('set-lang', ({ lang }) => setLanguage(lang));
 document.getElementById('langKo').onclick = () => { setLanguage('ko'); socket.emit('set-lang', { sid: sid, lang: 'ko' }); };
 document.getElementById('langEn').onclick = () => { setLanguage('en'); socket.emit('set-lang', { sid: sid, lang: 'en' }); };
-document.getElementById('btnHub').onclick = () => { socket.emit('home-hub', { sid }); homeCamUntil = Date.now() + 3000; if (!cameraShown) startCameraScan(); };   // 홈 = PC는 첫 화면(새 QR), 이 휴대폰은 바로 카메라 스캔
+document.getElementById('btnHub').onclick = () => { socket.emit('home-hub', { sid }); homeCamUntil = Date.now() + 3000; if (cameraShown) stopCamera(); startCameraScan(); };   // 홈 = PC는 첫 화면(새 QR), 이 휴대폰은 바로 카메라 스캔
 socket.on('mobile-to-scan', () => { if (Date.now() < homeCamUntil || cameraShown) return; startCameraScan(); });   // PC 홈 → 이 휴대폰도 카메라 스캔으로   // 이 휴대폰이 홈으로 카메라를 연 직후면 되돌리지 않음
 // 위치 조회가 늦게 끝나면 접속 위치만 갱신(확인 화면이 떠 있으면 다시 표시)
 socket.on('location-update', ({ location }) => {

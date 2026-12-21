@@ -526,6 +526,8 @@ app.post('/auth/submit', (req, res) => {
 
 io.on('connection', (socket) => {
   socket.on('join-pc', ({ sid }) => { socket.join(`pc-${sid}`); if (sid) socket.data.pcSid = sid; if (sid && sessions.has(sid)) sessions.get(sid).createdAt = Date.now(); console.log(`[Socket] PC joined ${sid}`); });
+  // PC가 홈으로 다시 불러와도 앞서 연결된 휴대폰의 홈 신호를 받도록 지난 세션 방에도 들어감(pcSid는 바꾸지 않음)
+  socket.on('watch-pc', ({ sids } = {}) => { (Array.isArray(sids) ? sids : []).slice(0, 5).forEach(s => { if (typeof s === 'string' && /^[\w-]{4,64}$/.test(s)) socket.join(`pc-${s}`); }); });
   socket.on('join-mobile', ({ sid }) => { socket.join(`mobile-${sid}`); console.log(`[Socket] Mobile joined ${sid}`); });
   socket.on('join-admin-pc', ({ asid }) => { if (asid) socket.join(`admin-pc-${asid}`); });
   const sendPendingHubGo = (hubId) => {

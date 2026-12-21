@@ -104,12 +104,12 @@ module.exports = function attachStudy(app, io) {
   app.post('/api/study/remote/start', async (req, res) => {
     if (!remoteOn()) return res.status(503).json({ error: 'remote-off' });
     const group = parseInt(req.body.group, 10);
-    if (!(group >= 1 && group <= 5)) return res.status(400).json({ error: 'group' });
+    if (!((group >= 1 && group <= 5) || group === 9)) return res.status(400).json({ error: 'group' });   // 9: 연령대 무응답
     let participant;
     const reqId = /^[0-9a-f]{16}$/.test(String(req.body.req || '')) ? String(req.body.req) : '';
     try { participant = (await sheetCall({ action: 'assign', group, req: reqId })).participant; }
     catch (e) { console.log('[Study] remote assign 실패:', e.message); return res.status(502).json({ error: 'sheet' }); }
-    if (!/^R[1-5]\d{3,4}$/.test(participant || '')) return res.status(502).json({ error: 'sheet' });
+    if (!/^R[1-59]\d{3,4}$/.test(participant || '')) return res.status(502).json({ error: 'sheet' });
     const pin = serverPin();
     const key = crypto.randomBytes(9).toString('hex');
     rooms.set(key, {

@@ -194,38 +194,24 @@ body:not(.remote) .remote-only{display:none!important}
     <div class="callout remote-only" data-i18n-html="introRemote">이 화면은 <b>PC나 태블릿</b>에서 열어 주세요. 입력에 쓸 <b>휴대폰 한 대</b>가 더 필요합니다. 진행자 없이 화면 안내만 따라 하시면 됩니다.</div>
     <div class="callout remote-only" data-i18n-html="introCallR">실제로 쓰시는 비밀번호는 절대 입력하지 마세요. 이 시험에서만 쓰는 <b>시험용 번호</b>가 화면에 자동으로 나옵니다.</div>
     <div class="callout local-only" data-i18n-html="introCall">실제로 쓰시는 비밀번호는 절대 입력하지 마세요. 진행자가 드리는 <b>시험용 번호</b>만 사용합니다.</div>
-    <h2 style="margin-top:22px" data-i18n-html="introH2">입력 방법: 숫자 대신 위치로 누르세요</h2>
-    <div class="demo-pads">
-      <div class="demo-pad"><small class="pad-dev" data-i18n-html="padVnkDev">VNK 화면</small><div class="demo-grid"><div>7</div><div>4</div><div>9</div><div class="hl">2</div><div>0</div><div>5</div><div>8</div><div>1</div><div>6</div><div class="x"></div><div>3</div><div class="x"></div></div></div>
-      <div class="demo-pad"><small class="pad-dev" data-i18n-html="padVikDev">VIK 화면</small><div class="demo-grid vik"><div></div><div></div><div></div><div class="hl"></div><div></div><div></div><div></div><div></div><div></div><div class="x"></div><div></div><div style="background:#CBD5E1">←</div></div></div>
-    </div>
-    <ol class="steps">
-      <li data-i18n-html="st1">VNK 화면에서 내 번호의 첫 숫자를 찾습니다. 예를 들어 번호가 2580이면 먼저 숫자 2가 어디 있는지 봅니다.</li>
-      <li data-i18n-html="st2">VIK 화면에서 같은 위치를 누릅니다. VNK 화면에서 2가 둘째 줄 왼쪽에 있으면, VIK 화면의 둘째 줄 왼쪽 칸을 누릅니다.</li>
-      <li data-i18n-html="st3">나머지 숫자도 같은 방법으로 누릅니다. 마지막 숫자를 누르면 자동으로 확인됩니다. 잘못 눌렀으면 VIK 화면 오른쪽 아래 [←]로 지우고 다시 누릅니다.</li>
-    </ol>
     <div class="hint" style="font-size:15px" data-i18n-html="introHint">VNK는 매번 새로 섞이니 지난번 위치를 외우지 말고 매번 VNK를 보고 누르세요. VNK와 VIK의 배치는 똑같습니다.<br>
       VTK로 5번 입력하며 약 10분 걸립니다. 입력 시간과 성공 여부는 자동으로 기록되고, 기록에는 이름 대신 참여자 번호만 씁니다.</div>
-    <div class="q-nav"><button class="btn btn-navy" id="btnIntroNext" data-i18n-html="introNext">다음 (참여 여부 선택)</button></div>
-    <div class="center local-only" style="margin-top:8px"><button class="link-btn" id="btnIntroAdmin" data-i18n-html="introAdmin">진행자 설정</button></div>
-  </div>
-
-  <!-- 1-2. 참여 동의 -->
-  <div class="panel" id="vConsent" style="display:none">
-    <h2 data-i18n-html="cH">참여 동의</h2>
+    <!-- 참여 동의(안내와 한 화면) -->
+    <h2 style="margin-top:22px" data-i18n-html="cH">참여 동의</h2>
     <div class="lead" data-i18n-html="cLead">아래 내용을 확인해 주세요.</div>
     <ul class="consent-list">
       <li data-i18n-html="c0">연구의 목적과 진행 방법을 안내받았습니다.</li>
       <li data-i18n-html="c1">실제 비밀번호를 쓰지 않고 시험용 번호만 쓴다는 것을 이해했습니다.</li>
       <li data-i18n-html="c2">스스로 원해서 참여하며, 언제든 불이익 없이 그만둘 수 있다는 것을 이해했습니다.</li>
       <li data-i18n-html="c3">시험 결과는 개인을 알아볼 수 없는 통계 형태로만 연구 보고서, 학술 논문, 표준 기고서에 실릴 수 있다는 것을 이해했습니다.</li>
-      <li data-i18n-html="c4">연구 참여에 필요한 필수 개인정보(만 나이, 성별, 기기 사용 경험, 시험 기록, 설문 응답) 수집·이용에 대해 안내받았습니다.</li>
+      <li data-i18n-html="c4">연구 참여에 필요한 필수 개인정보(연령대, 성별, 기기 사용 경험, 시험 기록, 설문 응답) 수집·이용에 대해 안내받았습니다.</li>
       <li class="remote-only" data-i18n-html="c6r">시험 결과(사전 문항 응답, 입력 시간과 성공 여부)는 이름·연락처 없이 참여자 번호로 <b>연구팀의 온라인 저장소에 전송·보관</b>된다는 것을 이해했습니다.</li>
       <li data-i18n-html="c5">나는 만 19세 이상입니다.</li>
     </ul>
     <div class="q-title" style="margin-top:18px" data-i18n-html="cQ">이 시험에 참여하시겠습니까?</div>
     <div class="yn"><button class="btn btn-yes" id="btnYes">Yes</button><button class="btn btn-no" id="btnNo">No</button></div>
     <div class="hint" data-i18n-html="cHint">No를 누르면 시험을 마칩니다. 이때는 어떤 답변이나 기록도 남기지 않고 참여하지 않은 건수만 셉니다.</div>
+    <div class="center local-only" style="margin-top:8px"><button class="link-btn" id="btnIntroAdmin" data-i18n-html="introAdmin">진행자 설정</button></div>
   </div>
 
   <!-- 1-3. 사전 문항 -->
@@ -1217,11 +1203,11 @@ function partLine(pid, p) {
   const a = p.answers || {};
   const note = [a.route === '기타' && a.route_other ? '모집 경로: 기타(' + a.route_other + ')' : '', '앱 동의 ' + (p.consent_at || '').replace('T', ' ').slice(0, 16), p.pin_display ? '번호 표시: ' + p.pin_display : '', p.end_note || ''].filter(Boolean).join(' / ');
   if (p.remote) {
-    return [pid, p.test_date, '원격', '', a.route, typeof a.age === 'number' ? a.age : '', ageLabel(a.age), a.gender === '응답하지 않음' ? '응답 안 함' : a.gender, a.skill ? +String(a.skill)[0] : '', a.years,
+    return [pid, p.test_date, '원격', '', a.route, typeof a.age === 'number' ? a.age : '', ageLabel(a.age), (a.gender === '응답하지 않음' || a.gender === '무응답') ? '응답 안 함' : a.gender, (/^\d/.test(a.skill || '') ? +String(a.skill)[0] : (a.skill || '')), a.years,
       a.bank, a.keypad, a.doorlock, a.vision === '안경·렌즈 착용' ? '안경·렌즈' : a.vision, a.hand, '', '', p.pin_len || '', '분리형(참여자 화면+휴대폰)', '데모 1 / ' + (p.dev || '원격'),
       '앱 안내만(원격, 진행자 없음)', '앱 자동 기록(데모 1)', 'Y', 'Y', '', '', '원격 / ' + note, a.prior, p.lang || 'ko'];
   }
-  return [pid, p.test_date, '', '', a.route, typeof a.age === 'number' ? a.age : '', ageLabel(a.age), a.gender === '응답하지 않음' ? '응답 안 함' : a.gender, a.skill ? +String(a.skill)[0] : '', a.years,
+  return [pid, p.test_date, '', '', a.route, typeof a.age === 'number' ? a.age : '', ageLabel(a.age), (a.gender === '응답하지 않음' || a.gender === '무응답') ? '응답 안 함' : a.gender, (/^\d/.test(a.skill || '') ? +String(a.skill)[0] : (a.skill || '')), a.years,
     a.bank, a.keypad, a.doorlock, a.vision === '안경·렌즈 착용' ? '안경·렌즈' : a.vision, a.hand, '', '', p.pin_len || '', '분리형(아이패드+휴대폰)', '데모 1 / iPad + 휴대폰',
     '앱 안내만', '앱 자동 기록(데모 1)', 'Y', 'Y', '', '', note, a.prior, p.lang || 'ko'];
 }
@@ -1248,9 +1234,10 @@ $('btnDl2').onclick = () => guard(() => { show('vRun'); dlAttempts(room && room.
 
 
 // ── 결과 보기(이 아이패드에 저장된 기록 기준) ──
-const AGE_GROUPS = [['1', '19-29세'], ['2', '30-39세'], ['3', '40-49세'], ['4', '50-64세'], ['5', '65세 이상']];
-function ageLabel(age) { return age == null || age === '' ? '' : AGE_GROUPS[ageDigit(age) - 1][1]; }
-const ageOf = (pid) => { const m = /^P([1-5])\d\d$/.exec(pid); return m ? m[1] : null; };
+const AGE_GROUPS = [['1', '19-29세'], ['2', '30-39세'], ['3', '40-49세'], ['4', '50-64세'], ['5', '65세 이상'], ['9', '무응답']];   // 9: 연령대 무응답(번호 P9xx·R9xxx)
+const ageName = (d) => { const g = AGE_GROUPS.find(x => x[0] === String(d)); return g ? g[1] : ''; };
+function ageLabel(age) { return age == null || age === '' ? '' : ageName(ageDigit(age)); }
+const ageOf = (pid) => { const m = /^[PR]([1-59])\d\d\d?$/.exec(pid); return m ? m[1] : null; };
 // 회차 단위로 묶기(같은 회차를 다시 했으면 마지막 것만)
 function trialRecords() {
   const groups = new Map();
@@ -1347,7 +1334,7 @@ function renderCurve(recs) {
 function renderPidSelect(all) {
   const sel = $('selPid'); const cur = sel.value;
   const pids = [...new Set(all.map(r => r.pid))];
-  sel.innerHTML = pids.map(p => `<option value="${p}">${p}${ageOf(p) ? ' · ' + AGE_GROUPS[+ageOf(p) - 1][1] : ' · 점검용'}</option>`).join('');
+  sel.innerHTML = pids.map(p => `<option value="${p}">${p}${ageOf(p) ? ' · ' + ageName(ageOf(p)) : ' · 점검용'}</option>`).join('');
   if (pids.includes(cur)) sel.value = cur;
   else if (room && pids.includes(room.participant)) sel.value = room.participant;
   renderPid(all);
@@ -1379,7 +1366,7 @@ $('btnDelPid').onclick = () => {
 
 // ── 화면 ──
 let curView = null;
-function show(view) { curView = view; if (view !== 'vConsent' && view !== 'vSurvey') { const rn = document.getElementById('resumeNote'); if (rn) rn.style.display = 'none'; } const bb = document.getElementById('btnBack'); if (bb) bb.style.display = (view === 'vConsent' || view === 'vSurvey') ? '' : 'none'; ['vLock', 'vSetup', 'vIntro', 'vPhoneOnly', 'vRemoteOff', 'vRemoteErr', 'vConsent', 'vSurvey', 'vNumber', 'vDeclined', 'vDone', 'vPair', 'vRun', 'vResults'].forEach(v => $(v).style.display = (v === view ? '' : 'none')); if (view === 'vConsent' || view === 'vSurvey') saveDraft(); }
+function show(view) { curView = view; if (view !== 'vSurvey') { const rn = document.getElementById('resumeNote'); if (rn) rn.style.display = 'none'; } const bb = document.getElementById('btnBack'); if (bb) bb.style.display = view === 'vSurvey' ? '' : 'none'; ['vLock', 'vSetup', 'vIntro', 'vPhoneOnly', 'vRemoteOff', 'vRemoteErr', 'vSurvey', 'vNumber', 'vDeclined', 'vDone', 'vPair', 'vRun', 'vResults'].forEach(v => $(v).style.display = (v === view ? '' : 'none')); if (view === 'vSurvey') saveDraft(); }
 function padHtml(pi) {
   const cellDigit = new Array(12).fill(null);
   for (let d = 0; d < 10; d++) cellDigit[NUMERIC_INDICES[pi[d]]] = d;
@@ -1438,6 +1425,22 @@ const QUESTIONS = [
   { k: 'hand', q: '주로 쓰는 손은 어느 쪽인가요?', opts: ['오른손', '왼손', '양손'] },
   { k: 'prior', q: '오늘 전에 VTK를 써 보거나 시연을 본 적이 있나요?', opts: ['없음', '있음'] }
 ];
+// 모든 문항 끝에 '무응답'을 둠(대표 요청 12/21). 성별 '응답하지 않음'→무응답, 경로 '기타'(직접 입력)와 보안키패드 '모르겠음'은 뺌
+(() => {
+  const NR = { ko: '무응답', en: 'No answer', zh: '不回答', es: 'Sin respuesta', ja: '無回答' };
+  const drop = { gender: '응답하지 않음', route: '기타', keypad: '모르겠음' };
+  QUESTIONS.forEach(Q => {
+    const di = drop[Q.k] ? Q.opts.indexOf(drop[Q.k]) : -1;
+    Object.keys(NR).forEach(l => {
+      const arr = I18N[l] && I18N[l]['o_' + Q.k];
+      if (!Array.isArray(arr)) return;
+      const c = arr.slice(); if (di >= 0) c.splice(di, 1); c.push(NR[l]); I18N[l]['o_' + Q.k] = c;
+    });
+    if (di >= 0) Q.opts.splice(di, 1);
+    Q.opts.push('무응답');
+    if (Q.other) delete Q.other;
+  });
+})();
 let pending = null;   // { participant, pin, startTrial, answers, consentAt } — 시험 세션을 열기 전까지 이 화면 메모리에만 있음
 let qi = 0;
 const nowLocal = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; };
@@ -1447,7 +1450,7 @@ function toIntro() { pending = null; clearDraft(); show('vIntro'); window.scroll
 // 사전 문항을 마치면(참여자 번호 배정) 또는 처음 화면으로 돌아가면 지움.
 const DRAFT_KEY = 'vtkStudyDraft', DRAFT_TTL_MS = 60 * 60 * 1000;
 function saveDraft() {
-  if (!pending || pending.manual || pending.participant || (curView !== 'vConsent' && curView !== 'vSurvey')) return;
+  if (!pending || pending.manual || pending.participant || curView !== 'vSurvey') return;
   try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ view: curView, answers: pending.answers || {}, consentAt: pending.consentAt || null, lang: LANG, mode: REMOTE ? 'r' : 'l', at: Date.now() })); } catch (_) {}
 }
 function clearDraft() { localStorage.removeItem(DRAFT_KEY); $('resumeNote').style.display = 'none'; }
@@ -1456,7 +1459,8 @@ function tryResume() {
   if (!d || Date.now() - d.at > DRAFT_TTL_MS || d.mode !== (REMOTE ? 'r' : 'l')) { clearDraft(); return false; }
   if (d.lang && I18N[d.lang] && d.lang !== LANG) setLanguage(d.lang);
   pending = { answers: d.answers || {}, startTrial: 1, consentAt: d.consentAt || undefined };
-  if (d.view === 'vSurvey' && pending.consentAt) { renderQ(); show('vSurvey'); } else show('vConsent');
+  if (d.view !== 'vSurvey' || !pending.consentAt) { pending = null; clearDraft(); return false; }
+  renderQ(); show('vSurvey');
   $('resumeNote').style.display = '';
   return true;
 }
@@ -1580,7 +1584,7 @@ $('lkOk').onclick = async () => {
 // 나이 → 연령대 번호(P1xx~P5xx), 이 기기에서 아직 안 쓴 다음 번호
 // 연령대: 선택값('19-29세' 등) 또는 예전 기록의 만 나이(숫자) → 1~5
 function ageDigit(age) {
-  if (typeof age === 'string') { const i = AGE_GROUPS.findIndex(g => g[1] === age); if (i >= 0) return i + 1; age = parseFloat(age); }
+  if (typeof age === 'string') { const g = AGE_GROUPS.find(x => x[1] === age); if (g) return +g[0]; age = parseFloat(age); }
   return age < 30 ? 1 : age < 40 ? 2 : age < 50 ? 3 : age < 65 ? 4 : 5;
 }
 function nextPid(age) {
@@ -1606,7 +1610,7 @@ $('btnStart').onclick = () => {
   $('inPin').value = '';
   show('vIntro'); window.scrollTo(0, 0);
 };
-$('btnIntroNext').onclick = () => { adminUntil = 0; $('endNote').style.display = 'none'; if (!pending) pending = { answers: {}, startTrial: 1 }; show('vConsent'); window.scrollTo(0, 0); };
+
 $('btnResumeReset').onclick = () => toIntro();
 $('btnNo').onclick = () => {
   clearDraft();
@@ -1615,7 +1619,7 @@ $('btnNo').onclick = () => {
   pending = null; updateCounts(); show('vDeclined'); window.scrollTo(0, 0);
 };
 $('btnDeclinedOk').onclick = () => { $('inPid').value = ''; $('inTrial').value = 1; toIntro(); };
-$('btnYes').onclick = () => { if (!pending) return toIntro(); pending.consentAt = nowLocal(); qi = 0; renderQ(); show('vSurvey'); window.scrollTo(0, 0); };
+$('btnYes').onclick = () => { adminUntil = 0; $('endNote').style.display = 'none'; if (!pending) pending = { answers: {}, startTrial: 1 }; pending.consentAt = nowLocal(); qi = 0; renderQ(); show('vSurvey'); window.scrollTo(0, 0); };
 
 // 사전 문항: 11개를 한 화면에 모두 보여 줌. 모두 답하면 [마치고 시험 시작]이 켜짐([이전]은 언제든 동의 화면으로)
 function qValid(Q, a) {
@@ -1665,11 +1669,10 @@ function nextQ() {
   finishSurvey();
 }
 $('btnQNext').onclick = nextQ;
-$('btnQPrev').onclick = () => { if (finishing) return; show('vConsent'); window.scrollTo(0, 0); };
+$('btnQPrev').onclick = () => { if (finishing) return; show('vIntro'); window.scrollTo(0, 0); };   // 안내·동의 화면으로(답변은 그대로 둠)
 // 위쪽 [← 뒤로]: 시험 시작 전 화면(동의·사전 문항)에서만 보임. 번호 배정 뒤(시험용 번호·휴대폰 연결·시험 중)에는 숨김
 $('btnBack').onclick = () => {
-  if (curView === 'vConsent') toIntro();
-  else if (curView === 'vSurvey') $('btnQPrev').onclick();
+  if (curView === 'vSurvey') $('btnQPrev').onclick();
   window.scrollTo(0, 0);
 };
 
@@ -1832,7 +1835,7 @@ function remoteSheets(pid, override) {
     part[15] = 'VTK만(원격)';                                 // P 조건 순서(자동): 원격은 대조 키패드 없음
     // Q 시험용 번호: 기록에 남기지 않는 원칙에 따라 비워 둠
     part[24] = '해당 없음';                                    // Y 영상 동의: 원격은 촬영 없음
-    part[25] = (/^R([1-5])/.exec(pid) || [])[1] === String(ageDigit((p.answers || {}).age)) ? '일치' : '확인 필요';   // Z 번호-연령대 확인(자동)
+    part[25] = (/^R([1-59])/.exec(pid) || [])[1] === String(ageDigit((p.answers || {}).age)) ? '일치' : '확인 필요';   // Z 번호-연령대 확인(자동)
   }
   const trials = trialLines(pid).map((t, i) => {
     t[1] = age;                                               // B 연령대(자동)

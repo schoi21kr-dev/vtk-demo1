@@ -324,6 +324,7 @@
 <script>
 const socket = io();
 let currentSid = null;
+const knownSids = [];
 let sessionUserId = null;
 let stage2Shown = false;
 const NUMERIC_INDICES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10]; // 9·11은 빈 셀
@@ -906,6 +907,7 @@ async function startSession() {
     if (!res.ok) { log('logSessionFail', 'warning', (data.error || '')); return; }
 
     currentSid = data.sid;
+    knownSids.push(currentSid); if (knownSids.length > 5) knownSids.shift();   // 앞서 연결된 휴대폰에도 홈을 알리기 위해 최근 세션 기억
 
     log('logSessionHead', 'info');
     log('logSessionId', 'system', currentSid);
@@ -1161,7 +1163,8 @@ socket.on('renew-session', () => { renewToQr(); });
 socket.on('set-lang', ({ lang }) => setLanguage(lang));
 document.getElementById('langKo').onclick = () => { setLanguage('ko'); socket.emit('set-lang', { sid: currentSid, lang: 'ko' }); };
 document.getElementById('langEn').onclick = () => { setLanguage('en'); socket.emit('set-lang', { sid: currentSid, lang: 'en' }); };
-document.getElementById('btnHub').onclick = () => { location.href = '/?lang=' + LANG + '&acct=' + account; };   // 집(홈) → 현재 계정의 첫 화면으로
+// 집(홈) → PC는 현재 계정의 첫 화면(새 QR), 연결돼 있던 휴대폰은 카메라 스캔 화면으로(휴대폰 홈과 같은 동작)
+document.getElementById('btnHub').onclick = () => { knownSids.forEach(s => socket.emit('home-hub', { sid: s })); setTimeout(() => { location.href = '/?lang=' + LANG + '&acct=' + account; }, 200); };
 socket.on('pc-to-hub', () => { location.href = '/?lang=' + LANG + '&acct=' + account; });
 
 // 서버 재시작 등으로 소켓이 끊겼다 다시 연결되면: 세션이 살아있으면 방에 재합류,

@@ -797,6 +797,7 @@ let authResult = null;      // 'fail' (전환 중)
 let failRetryTimer = null;  // 실패 후 VIK 재입력 복귀 타이머(화면 전환 시 취소)
 let successShown = false;   // 인증 성공(창 닫기) 화면 — 유지
 let cameraShown = false;    // 카메라 스캔 모드
+let homeCamUntil = 0;       // 홈으로 카메라를 연 시각(+3초) — 서버가 돌려보내는 '스캔 안내' 신호 무시용
 let scanGuideShown = false; // 홈 → '카메라로 스캔' 안내 화면 표시 여부
 let camStream = null, camRAF = null;
 function renderAuthResult() {   // 실패 배너
@@ -914,8 +915,8 @@ socket.on('account-unlocked', () => {
 socket.on('set-lang', ({ lang }) => setLanguage(lang));
 document.getElementById('langKo').onclick = () => { setLanguage('ko'); socket.emit('set-lang', { sid: sid, lang: 'ko' }); };
 document.getElementById('langEn').onclick = () => { setLanguage('en'); socket.emit('set-lang', { sid: sid, lang: 'en' }); };
-document.getElementById('btnHub').onclick = () => { socket.emit('home-hub', { sid }); showScanGuide(); };   // 집(홈) → PC는 허브 첫 화면으로, 이 휴대폰은 '카메라로 스캔' 안내 화면
-socket.on('mobile-to-scan', () => { showScanGuide(); });
+document.getElementById('btnHub').onclick = () => { socket.emit('home-hub', { sid }); homeCamUntil = Date.now() + 3000; if (!cameraShown) startCameraScan(); };   // 홈 = PC는 첫 화면(새 QR), 이 휴대폰은 바로 카메라 스캔
+socket.on('mobile-to-scan', () => { if (Date.now() < homeCamUntil || cameraShown) return; startCameraScan(); });   // PC 홈 → 이 휴대폰도 카메라 스캔으로   // 이 휴대폰이 홈으로 카메라를 연 직후면 되돌리지 않음
 // 위치 조회가 늦게 끝나면 접속 위치만 갱신(확인 화면이 떠 있으면 다시 표시)
 socket.on('location-update', ({ location }) => {
   if (!location) return;

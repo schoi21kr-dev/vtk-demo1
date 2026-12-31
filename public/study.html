@@ -170,7 +170,7 @@ body:not(.remote) .remote-only{display:none!important}
       <a href="#" id="lnkDlAll3">전체 엑셀 파일</a> · <a href="#" id="lnkDlAll1">회차별 CSV</a> · <a href="#" id="lnkDlAll2">시도별 CSV</a></div>
     <div style="margin-top:12px"><button class="btn btn-amber btn-big" id="btnDlLast" style="display:none"></button></div>
     <div style="margin-top:12px"><button class="btn btn-ghost btn-big" id="btnResults1">결과 보기</button></div>
-    <div class="hint" style="margin-top:14px;border-top:1px solid #E2E8F0;padding-top:12px">대기 휴대폰(VIK): <b id="stState">없음</b> — 휴대폰을 한 번 연결해 두고 화면을 켜 두면, 다음 참여자부터 QR 없이 번호 화면에서 바로 휴대폰으로 이어집니다. 첫 참여자 QR을 찍은 휴대폰도 끝나면 자동으로 대기 화면이 됩니다.
+    <div class="hint" style="margin-top:14px;border-top:1px solid #E2E8F0;padding-top:12px">대기 휴대폰(VIK): <b id="stState">없음</b> — 휴대폰을 한 번 연결해 두고 화면을 켜 두면, 다음 참여자부터 QR 없이 번호 화면에서 바로 휴대폰으로 이어집니다. 대기 휴대폰은 아래 [대기 연결 QR 보기]로 연결한 휴대폰만 됩니다. 참여자 QR로 연결한 휴대폰(참여자 본인 휴대폰)은 끝나면 종료 화면만 남고, 다음 시험에 붙지 않습니다.
       <div style="margin-top:8px"><button class="btn btn-ghost" id="btnStQr" style="font-size:15px;padding:8px 14px">대기 연결 QR 보기</button></div>
       <div id="stQr" class="center" style="display:none;margin-top:8px"></div></div>
     <div class="center" style="margin-top:6px"><button class="link-btn" id="btnPwChange">진행자 암호 바꾸기</button></div>
@@ -1057,7 +1057,7 @@ Object.keys(I18N_REMOTE2).forEach(l => Object.assign(I18N_REMOTE2[l], {"en": {"r
 Object.keys(I18N_REMOTE2).forEach(l => Object.assign(I18N_REMOTE[l], I18N_REMOTE2[l]));
 Object.keys(I18N_REMOTE).forEach(l => Object.assign(I18N[l], I18N_REMOTE[l]));
 I18N.ko.nLink = '대기 중인 휴대폰으로 연결하고 있습니다… 휴대폰에서 시험이 시작됩니다.';
-const I18N_QR = {"en": {"nLink": "Connecting to the waiting phone… The test will start on the phone.", "nPrep": "Preparing the phone connection…", "nScan": "Scan the QR code below with your phone camera and the test will start right away.", "nStandby": "This continues directly on the phone that is waiting.", "nOk": "OK · Next"}, "zh": {"nLink": "正在连接等待中的手机… 测试将在手机上开始。", "nPrep": "正在准备手机连接…", "nScan": "用手机相机扫描下方二维码，测试将立即开始。", "nStandby": "将直接在等待中的手机上继续。", "nOk": "确认 · 下一步"}, "es": {"nLink": "Conectando con el teléfono en espera… La prueba empezará en el teléfono.", "nPrep": "Preparando la conexión del teléfono…", "nScan": "Escanee el código QR de abajo con la cámara del teléfono y la prueba empezará enseguida.", "nStandby": "Continuará directamente en el teléfono que está en espera.", "nOk": "Aceptar · Siguiente"}, "ja": {"nLink": "待機中のスマートフォンに接続しています… テストはスマートフォンで始まります。", "nPrep": "スマートフォンの接続を準備しています…", "nScan": "下の QR コードをスマートフォンのカメラで読み取ると、すぐにテストが始まります。", "nStandby": "待機中のスマートフォンでそのまま続きます。", "nOk": "確認 · 次へ"}};
+Object.entries({"ko": "VIK \ud734\ub300\ud3f0\uc774 \uc5f0\uacb0\ub418\uc5c8\uc2b5\ub2c8\ub2e4. \ud734\ub300\ud3f0\uc5d0\uc11c [1\ud68c\ucc28 \uc2dc\uc791]\uc744 \ub204\ub974\uc138\uc694.<br>\ubcf8\uc778 \ud734\ub300\ud3f0\uc73c\ub85c \ud558\uc2dc\ub824\uba74 \uc544\ub798 QR\uc744 \uc2a4\uce94\ud558\uc138\uc694.", "en": "The VIK phone is connected. Press the start button on the phone.<br>To use your own phone instead, scan the QR code below.", "zh": "VIK \u624b\u673a\u5df2\u8fde\u63a5\u3002\u8bf7\u5728\u624b\u673a\u4e0a\u6309\u5f00\u59cb\u6309\u94ae\u3002<br>\u5982\u9700\u4f7f\u7528\u81ea\u5df1\u7684\u624b\u673a\uff0c\u8bf7\u626b\u63cf\u4e0b\u65b9\u4e8c\u7ef4\u7801\u3002", "es": "El tel\u00e9fono VIK est\u00e1 conectado. Pulse el bot\u00f3n de inicio en el tel\u00e9fono.<br>Si prefiere usar su propio tel\u00e9fono, escanee el c\u00f3digo QR de abajo.", "ja": "VIK \u30b9\u30de\u30fc\u30c8\u30d5\u30a9\u30f3\u304c\u63a5\u7d9a\u3055\u308c\u307e\u3057\u305f\u3002\u30b9\u30de\u30fc\u30c8\u30d5\u30a9\u30f3\u306e\u958b\u59cb\u30dc\u30bf\u30f3\u3092\u62bc\u3057\u3066\u304f\u3060\u3055\u3044\u3002<br>\u3054\u81ea\u8eab\u306e\u30b9\u30de\u30fc\u30c8\u30d5\u30a9\u30f3\u3092\u4f7f\u3046\u5834\u5408\u306f\u3001\u4e0b\u306e QR \u30b3\u30fc\u30c9\u3092\u8aad\u307f\u53d6\u3063\u3066\u304f\u3060\u3055\u3044\u3002"}).forEach(([l, v]) => { if (I18N[l]) I18N[l].nLink3 = v; }); Object.entries({"ko": "\ub300\uae30 \uc911\uc778 \ud734\ub300\ud3f0\uc73c\ub85c \uc5f0\uacb0\ud558\uace0 \uc788\uc2b5\ub2c8\ub2e4. \uc5f0\uacb0\ub418\uc9c0 \uc54a\uc73c\uba74 \uc544\ub798 QR\uc744 \ud734\ub300\ud3f0 \uce74\uba54\ub77c\ub85c \uc2a4\uce94\ud574 \uc8fc\uc138\uc694.", "en": "Connecting to the waiting phone. If it does not connect, scan the QR code below with your phone camera.", "zh": "\u6b63\u5728\u8fde\u63a5\u7b49\u5f85\u4e2d\u7684\u624b\u673a\u3002\u5982\u679c\u6ca1\u6709\u8fde\u63a5\uff0c\u8bf7\u7528\u624b\u673a\u76f8\u673a\u626b\u63cf\u4e0b\u65b9\u4e8c\u7ef4\u7801\u3002", "es": "Conectando con el tel\u00e9fono en espera. Si no se conecta, escanee el c\u00f3digo QR de abajo con la c\u00e1mara del tel\u00e9fono.", "ja": "\u5f85\u6a5f\u4e2d\u306e\u30b9\u30de\u30fc\u30c8\u30d5\u30a9\u30f3\u306b\u63a5\u7d9a\u3057\u3066\u3044\u307e\u3059\u3002\u3064\u306a\u304c\u3089\u306a\u3044\u5834\u5408\u306f\u3001\u4e0b\u306e QR \u30b3\u30fc\u30c9\u3092\u30b9\u30de\u30fc\u30c8\u30d5\u30a9\u30f3\u306e\u30ab\u30e1\u30e9\u3067\u8aad\u307f\u53d6\u3063\u3066\u304f\u3060\u3055\u3044\u3002"}).forEach(([l, v]) => { if (I18N[l]) I18N[l].nLink2 = v; }); const I18N_QR = {"en": {"nLink": "Connecting to the waiting phone… The test will start on the phone.", "nPrep": "Preparing the phone connection…", "nScan": "Scan the QR code below with your phone camera and the test will start right away.", "nStandby": "This continues directly on the phone that is waiting.", "nOk": "OK · Next"}, "zh": {"nLink": "正在连接等待中的手机… 测试将在手机上开始。", "nPrep": "正在准备手机连接…", "nScan": "用手机相机扫描下方二维码，测试将立即开始。", "nStandby": "将直接在等待中的手机上继续。", "nOk": "确认 · 下一步"}, "es": {"nLink": "Conectando con el teléfono en espera… La prueba empezará en el teléfono.", "nPrep": "Preparando la conexión del teléfono…", "nScan": "Escanee el código QR de abajo con la cámara del teléfono y la prueba empezará enseguida.", "nStandby": "Continuará directamente en el teléfono que está en espera.", "nOk": "Aceptar · Siguiente"}, "ja": {"nLink": "待機中のスマートフォンに接続しています… テストはスマートフォンで始まります。", "nPrep": "スマートフォンの接続を準備しています…", "nScan": "下の QR コードをスマートフォンのカメラで読み取ると、すぐにテストが始まります。", "nStandby": "待機中のスマートフォンでそのまま続きます。", "nOk": "確認 · 次へ"}};
 Object.keys(I18N_QR).forEach(l => Object.keys(I18N_QR[l]).forEach(k => { if (k !== 'nOk' || I18N[l].nOk === undefined) I18N[l][k] = I18N_QR[l][k]; }));
 document.querySelectorAll('[data-i18n-html]').forEach(el => { I18N.ko[el.dataset.i18nHtml] = el.innerHTML; });
 let LANG = (() => { const ok = (c) => I18N[c] ? c : null; return ok(new URLSearchParams(location.search).get('lang')) || ok(localStorage.getItem('vtkStudyLang')) || 'ko'; })();
@@ -1393,7 +1393,7 @@ function renderState() {
   $('sPhone').innerHTML = state.phoneConnected ? `<span class="ok">${T('ph_on')}</span>` : `<span class="ng">${T('ph_off')}</span>`;
   const showMain = (v) => { if ($('vResults').style.display !== 'none') resReturn = v; else if ($('vLock').style.display !== 'none') lkBack = v; else show(v); };   // 결과 보기 중에는 화면 유지
   if (!state.phoneConnected && state.state === 'paired-wait') { showMain(room && room.inline ? 'vNumber' : 'vPair'); return; }
-  if (room && room.inline) { const w = (room.holdUntil || 0) - Date.now(); if (w > 0) { clearTimeout(room.holdT); room.holdT = setTimeout(renderState, w + 20); showMain('vNumber'); return; } room.inline = false; clearNumScreen(); }   // 휴대폰이 붙으면 번호 화면을 지우고 시험 화면으로
+  if (room && room.inline && state.phoneConnected && state.phoneVia === 'auto') { if (state.state !== 'showing' && state.state !== 'retry') { $('numPrep').innerHTML = T('nLink3'); $('numPrep').style.display = ''; $('numQrBox').style.display = ''; showMain('vNumber'); return; } room.holdUntil = 0; }  if (room && room.inline) { const w = (room.holdUntil || 0) - Date.now(); if (w > 0) { clearTimeout(room.holdT); room.holdT = setTimeout(renderState, w + 20); showMain('vNumber'); return; } room.inline = false; clearNumScreen(); }   // 휴대폰이 붙으면 번호 화면을 지우고 시험 화면으로
   showMain('vRun');
   const busy = state.state === 'showing' || state.state === 'retry';
   const next = (state.trial || 0) + 1;
@@ -1732,11 +1732,11 @@ async function finishSurvey2() {
   if (STATION && stationPhones > 0) {   // 대면: 대기 중인 휴대폰이 있으면 버튼 없이 바로 그 휴대폰으로 이어 줌
     const r = room;
     r.holdUntil = Date.now() + 4000;     // 번호를 볼 수 있게 이 화면을 최소 4초 보여 줌
-    $('numPrep').innerHTML = T('nLink'); $('numPrep').style.display = '';
+    $('numPrep').innerHTML = T('nLink2'); $('numPrep').style.display = ''; $('numQrBox').style.display = '';
     socket.emit('station-go', { sid: STATION, key: r.key, lang: LANG }, (res) => {
       if (room !== r || !r.inline) return;
       if (!res || !res.phones) return showQr();
-      setTimeout(() => { if (room === r && r.inline) showQr(); }, 8000);   // 휴대폰이 안 붙으면 QR로
+      setTimeout(() => { if (room === r && r.inline && !(state && state.phoneConnected)) showQr(); }, 8000);   // 휴대폰이 안 붙으면 QR로
     });
   } else showQr();
 }
@@ -1766,7 +1766,7 @@ async function openSession(body, pre, inline) {
 
 function joinRoom() {
   return new Promise((resolve) => {
-    socket.emit('study-join', { key: room.key, role: 'display' }, (res) => {
+    const jt = setTimeout(() => resolve(true), 8000); socket.emit('study-join', { key: room.key, role: 'display' }, (res) => { clearTimeout(jt);
       if (!res || !res.ok) { sessionStorage.removeItem(ACTIVE_KEY); room = null; if (REMOTE) { show('vRemoteErr'); return resolve(false); } show('vSetup'); $('setupErr').textContent = (res && res.error) || '시험 세션 오류'; return resolve(false); }
       state = res.state; renderState(); renderTable(); syncClock(); resolve(true);
     });

@@ -52,7 +52,7 @@
 <script src="/socket.io/socket.io.js"></script>
 <script>
 const key = new URLSearchParams(location.search).get('k');
-const SID = /^[a-f0-9]{16,32}$/.test(new URLSearchParams(location.search).get('s') || '') ? new URLSearchParams(location.search).get('s') : null;   // 대기 연결(한 번 연결해 두면 다음 시험부터 자동)
+const SID = /^[a-f0-9]{16,32}$/.test(new URLSearchParams(location.search).get('s') || '') ? new URLSearchParams(location.search).get('s') : null; const DEV = (() => { let v = ''; try { v = localStorage.getItem('vtkStudyDev') || ''; if (!/^[a-f0-9]{16}$/.test(v)) { v = [...crypto.getRandomValues(new Uint8Array(8))].map(x => x.toString(16).padStart(2, '0')).join(''); localStorage.setItem('vtkStudyDev', v); } } catch (_) {} return v; })(); const AUTO = new URLSearchParams(location.search).get('a') === '1'; const ST_PHONE = (() => { if (!SID) return false; const k0 = new URLSearchParams(location.search).get('k'); try { if (!k0) localStorage.setItem('vtkStudyStPhone', SID); return !k0 || AUTO || localStorage.getItem('vtkStudyStPhone') === SID; } catch (_) { return !k0 || AUTO; } })();   // 대기 연결(한 번 연결해 두면 다음 시험부터 자동)
 // 언어별 문구 사전(아이패드에서 고른 언어가 주소의 lang으로 넘어옴). 언어를 늘릴 때 여기에 한 덩어리 추가
 const I18N = {
  "ko": {
@@ -314,22 +314,22 @@ let ended = false;
 socket.on('study-ended', () => {
   if (ended) return; ended = true;
   st = null; open = false; $('ctl').style.display = 'none'; $('hint').innerHTML = ''; $('progress').style.display = 'none'; $('padA').style.display = 'none';
-  const head = T(REMOTE_M ? 'ended_r' : 'ended');
+  const QUIT = REMOTE_M || (SID && !ST_PHONE); const head = T(QUIT ? 'ended_r' : 'ended');
   let left = 5;
   const tick = () => {
     if (left <= 0) {
       clearInterval(tm);
-      if (SID && !REMOTE_M) { location.replace(standbyUrl()); return; }   // 대면: 다음 참여자 대기 화면으로
-      setMsg(REMOTE_M ? T('closed') : T('ended'));
+      if (SID && ST_PHONE && !REMOTE_M) { location.replace(standbyUrl()); return; }   // 대면: 다음 참여자 대기 화면으로
+      setMsg(QUIT ? T('closed') : T('ended'));
       // 창을 스크립트로 닫으면 그 밑에 있던 다른 탭(예: VTK 데모)이 보여 헷갈리므로 닫지 않고 종료 화면만 남김
       return;
     }
-    setMsg(`${head}<div style="margin-top:12px;font-size:15px;font-weight:normal;color:#64748B">${T(SID && !REMOTE_M ? 'back_count' : 'count', { n: left })}</div>`); left--;
+    setMsg(`${head}<div style="margin-top:12px;font-size:15px;font-weight:normal;color:#64748B">${T(SID && ST_PHONE && !REMOTE_M ? 'back_count' : 'count', { n: left })}</div>`); left--;
   };
   const tm = setInterval(tick, 1000); tick();
   socket.disconnect();
 });
-function standbyUrl() { return `/study/m?s=${SID}&lang=${LANG}`; }
+Object.entries({"ko": {"busy": "\uc774 \uc2dc\ud5d8\uc5d0\ub294 \uc774\ubbf8 \ub2e4\ub978 \ud734\ub300\ud3f0\uc774 \uc5f0\uacb0\ub418\uc5b4 \uc788\uc2b5\ub2c8\ub2e4.<br>\uc9c4\ud589\uc790\uc5d0\uac8c \uc54c\ub824 \uc8fc\uc138\uc694.", "kicked": "\ub2e4\ub978 \ud734\ub300\ud3f0\uc774 \uc774 \uc2dc\ud5d8\uc5d0 \uc5f0\uacb0\ub418\uc5b4 \uc774 \ud654\uba74\uc740 \uc885\ub8cc\ub418\uc5c8\uc2b5\ub2c8\ub2e4."}, "en": {"busy": "Another phone is already connected to this test.<br>Please tell the facilitator.", "kicked": "Another phone has connected to this test, so this screen has closed."}, "zh": {"busy": "\u6b64\u6d4b\u8bd5\u5df2\u8fde\u63a5\u4e86\u53e6\u4e00\u90e8\u624b\u673a\u3002<br>\u8bf7\u544a\u77e5\u4e3b\u6301\u4eba\u3002", "kicked": "\u53e6\u4e00\u90e8\u624b\u673a\u5df2\u8fde\u63a5\u5230\u6b64\u6d4b\u8bd5\uff0c\u6b64\u9875\u9762\u5df2\u7ed3\u675f\u3002"}, "es": {"busy": "Ya hay otro tel\u00e9fono conectado a esta prueba.<br>Avise al moderador.", "kicked": "Otro tel\u00e9fono se ha conectado a esta prueba, por lo que esta pantalla se ha cerrado."}, "ja": {"busy": "\u3053\u306e\u30c6\u30b9\u30c8\u306b\u306f\u5225\u306e\u30b9\u30de\u30fc\u30c8\u30d5\u30a9\u30f3\u304c\u3059\u3067\u306b\u63a5\u7d9a\u3055\u308c\u3066\u3044\u307e\u3059\u3002<br>\u9032\u884c\u8005\u306b\u304a\u77e5\u3089\u305b\u304f\u3060\u3055\u3044\u3002", "kicked": "\u5225\u306e\u30b9\u30de\u30fc\u30c8\u30d5\u30a9\u30f3\u304c\u3053\u306e\u30c6\u30b9\u30c8\u306b\u63a5\u7d9a\u3057\u305f\u305f\u3081\u3001\u3053\u306e\u753b\u9762\u306f\u7d42\u4e86\u3057\u307e\u3057\u305f\u3002"}}).forEach(([l, v]) => { if (I18N[l]) Object.assign(I18N[l], v); }); socket.on('study-kicked', () => { if (ended) return; ended = true; if (SID && ST_PHONE) { location.replace(standbyUrl()); return; } st = null; open = false; $('ctl').style.display = 'none'; $('hint').innerHTML = ''; $('progress').style.display = 'none'; $('padA').style.display = 'none'; setMsg(T('kicked')); socket.disconnect(); }); function standbyUrl() { return `/study/m?s=${SID}&lang=${LANG}`; }
 function standbyView() {
   $('ctl').style.display = 'none'; $('hint').innerHTML = ''; $('progress').style.display = 'none'; $('padA').style.display = 'none';
   setMsg(T('standby')); keepAwake();
@@ -341,15 +341,15 @@ document.addEventListener('visibilitychange', () => { if (SID) keepAwake(); });
 // PC가 새 시험을 열면 그 시험으로 바로 들어감
 socket.on('station-go', (d) => {
   if (!SID || !d || !d.key || d.key === key) return;
-  location.replace(`/study/m?k=${encodeURIComponent(d.key)}&s=${SID}&lang=${d.lang || LANG}${d.r ? '&r=1' : ''}`);
+  location.replace(`/study/m?k=${encodeURIComponent(d.key)}&s=${SID}&a=1&lang=${d.lang || LANG}${d.r ? '&r=1' : ''}`);
 });
 socket.on('connect', () => {
-  if (SID) socket.emit('station-join', { sid: SID, role: 'phone' });
+  if (SID && ST_PHONE) socket.emit('station-join', { sid: SID, role: 'phone' });
   if (!key && SID) { standbyView(); return; }
   if (!key) { setMsg(T('rescan')); return; }
   if (ended) return;
-  socket.emit('study-join', { key, role: 'phone' }, (res) => {
-    if (!res || !res.ok) { setMsg((LANG === 'ko' && res && res.error) || T('conn_err')); return; }
+  socket.emit('study-join', { key, role: 'phone', dev: DEV, via: AUTO ? 'auto' : 'scan', own: SID ? (ST_PHONE ? 'staff' : 'other') : '' }, (res) => {
+    if (res && res.busy) { if (SID && ST_PHONE && AUTO) { location.replace(standbyUrl()); return; } setMsg(T('busy')); return; } if (!res || !res.ok) { setMsg((LANG === 'ko' && res && res.error) || T('conn_err')); return; }
     pinLen = res.state.pinLen; renderProgress();
     if (SID) keepAwake();
     if (/^\d{4,6}$/.test(res.hint || '')) $('hint').innerHTML = T('test_no') + '<b>' + res.hint + '</b>';

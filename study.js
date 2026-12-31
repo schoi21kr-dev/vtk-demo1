@@ -176,7 +176,7 @@ module.exports = function attachStudy(app, io) {
     return {
       participant: room.participant, condition: room.condition, trial: room.trial, attempt: room.attempt,
       state: room.state, pinLen: room.pinLen, phoneConnected: room.phoneConnected, target: TARGET_TRIALS,
-      deviceDisplay: room.deviceDisplay, devicePhone: room.devicePhone
+      deviceDisplay: room.deviceDisplay, devicePhone: room.devicePhone, phoneVia: room.phoneConnected ? room.phoneVia : null
     };
   }
   function broadcast(room) {
@@ -277,15 +277,15 @@ module.exports = function attachStudy(app, io) {
     });
     socket.on('station-leave', () => { const sid = socket.data.station; if (sid) { socket.leave(`station-${sid}`); socket.data.station = null; stationNotify(sid); } });
 
-    socket.on('study-join', ({ key, role, rtt }, ack) => {
+    socket.on('study-join', ({ key, role, rtt, dev, via, own } = {}, ack) => {
       const room = rooms.get(key);
       if (!room) { if (typeof ack === 'function') ack({ ok: false, error: '시험 세션이 없거나 끝났습니다' }); return; }
-      socket.join(`study-${key}`);
+      if (role === 'phone') { dev = /^[a-f0-9]{16}$/.test(dev || '') ? dev : ''; via = via === 'auto' ? 'auto' : 'scan'; const old = room.phoneSock && room.phoneSock !== socket.id ? io.sockets.sockets.get(room.phoneSock) : null; if (old && old.connected && !(dev && dev === room.phoneDev)) { if (via === 'scan' && room.phoneVia === 'auto' && !room.run) { old.leave(`study-${key}`); old.leave(`study-phone-${key}`); old.data.studyKey = null; old.emit('study-kicked'); } else { if (typeof ack === 'function') ack({ ok: false, busy: true }); return; } } room.phoneSock = socket.id; room.phoneDev = dev; room.phoneVia = via; room.phoneOwn = own === 'staff' ? 'staff' : (own === 'other' ? 'other' : ''); } socket.join(`study-${key}`);
       socket.join(role === 'display' ? `study-display-${key}` : `study-phone-${key}`);
       socket.data.studyKey = key; socket.data.studyRole = role;
       if (role === 'phone') {
         room.phoneConnected = true;
-        room.devicePhone = parseDevice(socket.handshake.headers['user-agent']);
+        room.devicePhone = parseDevice(socket.handshake.headers['user-agent']) + (room.phoneOwn === 'staff' ? ' \u00b7 \uc870\uc0ac\uc6d0 \ud734\ub300\ud3f0' : (room.phoneOwn === 'other' ? ' \u00b7 \ucc38\uc5ec\uc790 \ud734\ub300\ud3f0' : ''));
         if (room.state === 'paired-wait') room.state = 'ready';
       }
       // 휴대폰에만 시험용 번호를 보여 줌(실제 사용자가 자기 비밀번호를 기억하는 조건을 대신함). 로그·기록에는 남기지 않음.

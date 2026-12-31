@@ -29,6 +29,8 @@
   .a-cell.empty { background: #F1F5F9; border: 2px dashed #E2E8F0; cursor: default; }
   .a-cell.back { background: #E8EDF3; border: 2px solid #CBD5E1; color: #334155; font-size: 30px; font-weight: bold; line-height: 1; }
   .pad-a.off { opacity: .35; pointer-events: none; }
+  .pad-a { max-width: var(--padw, none); margin-left: auto; margin-right: auto; }
+  body.ios { padding-bottom: 64px; }   /* iPhone: 아래에 떠 있는 브라우저 버튼 줄에 키패드가 가리지 않게 */
   .banner { font-size: 20px; font-weight: bold; padding: 14px; border-radius: 12px; text-align: center; margin-bottom: 8px; }
   .banner.ok { background: var(--green-bg); color: var(--green); }
   .banner.ng { background: var(--red-bg); color: var(--red); }
@@ -326,6 +328,7 @@ socket.on('study-ended', () => {
     }
     setMsg(`${head}<div style="margin-top:12px;font-size:15px;font-weight:normal;color:#64748B">${T(SID && ST_PHONE && !REMOTE_M ? 'back_count' : 'count', { n: left })}</div>`); left--;
   };
+  if (QUIT) { setMsg(T('ended_r') + '<div style="margin-top:10px;font-size:15px">' + T('close_ok') + '</div>'); socket.disconnect(); return; }   // 창을 스크립트로 닫을 수 없으므로 카운트다운 없이 종료 안내 한 화면만
   const tm = setInterval(tick, 1000); tick();
   socket.disconnect();
 });
@@ -358,6 +361,26 @@ socket.on('connect', () => {
     syncClock();
   });
 });
+
+// 화면 높이에 맞춰 VIK 크기 자동 조정: 넘칠 때만 줄이고(잘리지 않던 기기는 그대로), 시험 중에는 크기를 바꾸지 않음(회차마다 같은 크기)
+Object.entries({"ko": "이 창은 닫으셔도 됩니다.", "en": "You may close this window.", "zh": "您可以关闭此窗口。", "es": "Puede cerrar esta ventana.", "ja": "この画面は閉じてかまいません。"}).forEach(([l, v]) => { if (I18N[l]) I18N[l].close_ok = v; });
+(() => {
+  if (/iPhone|iPod/.test(navigator.userAgent)) document.body.classList.add('ios');
+  const frame = document.querySelector('.phone-frame'), pad = $('padA'), root = document.documentElement;
+  let raf = 0, lastH = 0;
+  const avail = () => { const cs = getComputedStyle(document.body); return (window.visualViewport ? visualViewport.height : innerHeight) - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom); };
+  function fit() {
+    raf = 0;
+    if (pad.style.display === 'none' || !pad.offsetWidth) return;
+    const H = avail(), over = frame.offsetHeight - H;
+    if (over > 1) root.style.setProperty('--padw', Math.max(180, Math.floor(pad.offsetWidth - over * 0.75)) + 'px');
+  }
+  const later = () => { if (!raf) raf = requestAnimationFrame(fit); };
+  new MutationObserver(later).observe(frame, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['style', 'class'] });
+  const onResize = () => { const h = window.visualViewport ? visualViewport.height : innerHeight; if (Math.abs(h - lastH) < 40) return; lastH = h; if (!(st && open)) root.style.removeProperty('--padw'); later(); };
+  addEventListener('resize', onResize); if (window.visualViewport) visualViewport.addEventListener('resize', onResize);
+  lastH = window.visualViewport ? visualViewport.height : innerHeight; later();
+})();
 </script>
 </body>
 </html>

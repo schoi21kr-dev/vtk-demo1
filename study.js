@@ -285,7 +285,7 @@ module.exports = function attachStudy(app, io) {
       socket.data.studyKey = key; socket.data.studyRole = role;
       if (role === 'phone') {
         room.phoneConnected = true;
-        room.devicePhone = parseDevice(socket.handshake.headers['user-agent']) + (room.phoneOwn === 'staff' ? ' \u00b7 \uc870\uc0ac\uc6d0 \ud734\ub300\ud3f0' : (room.phoneOwn === 'other' ? ' \u00b7 \ucc38\uc5ec\uc790 \ud734\ub300\ud3f0' : ''));
+        room.devicePhone = parseDevice(socket.handshake.headers['user-agent']);
         if (room.state === 'paired-wait') room.state = 'ready';
       }
       // 휴대폰에만 시험용 번호를 보여 줌(실제 사용자가 자기 비밀번호를 기억하는 조건을 대신함). 로그·기록에는 남기지 않음.
